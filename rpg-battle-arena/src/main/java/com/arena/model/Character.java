@@ -1,6 +1,8 @@
 package com.arena.model;
 
 public abstract class Character {
+
+    // Attributes
     protected String name;
     protected int hp;
     protected int maxHp;
@@ -17,6 +19,7 @@ public abstract class Character {
         this.attack = attack;
     }
 
+    // Behaviors
     public int attack(Character target) {
         target.takeDamage(this.attack);
         return this.attack;
@@ -31,10 +34,38 @@ public abstract class Character {
         return hp > 0;
     }
 
+    public void heal() {
+        hp = Math.min(hp + 10, maxHp);
+    }
+
     public void restoreHp() {
-        hp += 10;
-        if (hp > maxHp) hp = maxHp;
+        hp = maxHp;
     }
 
     public abstract int specialAttack(Character target);
+    
+    // Getter and Setter
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public int getMaxHp() {
+        return maxHp;
+    }
+
+    public int getAttack() {
+        return attack;
+    }
+
+    public void setAttack(int attack) {
+        this.attack = attack;
+    }
 }
