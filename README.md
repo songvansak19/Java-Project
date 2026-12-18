@@ -151,9 +151,9 @@ rpg-battle-arena/
 
 | Member | Responsibilities |
 | :--- | :--- |
-| **Member 1** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
-| **Member 2** | `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
-| **Member 3** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, `style.css` |
+| **Member 1 — Lyfang** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
+| **Member 2 — Sak** | `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
+| **Member 3 — Setha** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, `style.css` |
 
 ---
 
