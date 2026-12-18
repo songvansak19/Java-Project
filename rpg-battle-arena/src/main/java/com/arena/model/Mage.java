@@ -8,16 +8,17 @@ public class Mage extends Character {
 
     public Mage(
         String name,
-        int maxHp,
-        int attack
+        String ownerUsername
     ) {
         super(name, 100, 30);
+        this.ownerUsername = ownerUsername;
     }
 
     public Mage(
         String name,
         int maxHp, 
         int attack,
+
         String ownerUsername,
         int gold,
         int wins, 
@@ -32,18 +33,49 @@ public class Mage extends Character {
 
     @Override
     public int specialAttack(Character target) {
+        target.takeDamage(attack * 2);
         return (int) (attack * 2);
     }
 
     public String toCsvLine() {
-        return null;
+        return name + "," + ownerUsername + ",Mage," + maxHp + "," + attack + "," + gold + "," + wins + "," + equippedItemName;
     }
 
+    
+    public boolean spendGold(int amount) {
+        if (amount <= gold) {
+            gold -= amount;
+            return true;
+        }
+        return false;   
+    }
+    
     public void addGold(int rewardGold) {
         this.gold += rewardGold;
     }
 
+    // Getter and Setter
+    public String getOwnerUsername() {
+        return ownerUsername;
+    }
+
+    public int getGold() {
+        return gold;
+    }
+
+    public int getWin() {
+        return wins;
+    }
+
     public void addWin() {
         this.wins += 1;
+    }
+
+    public String getEquippedItemName() {
+        return equippedItemName;
+    }
+
+    public void setEquippedItemName(String item) {
+        this.equippedItemName = item;
     }
 }
