@@ -41,12 +41,4 @@
             </plugin>
         </plugins>
     </build>
-    <profiles>
-        <profile>
-            <id>battle</id>
-            <properties>
-                <main.class>com.arena.ui.BattleTestApp</main.class>
-            </properties>
-        </profile>
-    </profiles>
 </project>
