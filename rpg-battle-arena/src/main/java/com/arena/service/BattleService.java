@@ -7,30 +7,39 @@ import com.arena.model.Mage;
 
 public class BattleService {
     public Monster createMonster(int difficulty) {
-        return new Monster(null, 0, 0, 0);
+        switch (difficulty) {
+            case 1 -> {
+                return new Monster("Goblin", 50, 10, 25);
+            }
+            case 2 -> {
+                return new Monster("Orc", 120, 30, 60);
+            }
+            case 3 -> {
+                return new Monster("Dragon", 250, 70, 150);
+            }
+            default -> {
+                return new Monster("Goblin", 50, 10, 25);
+            }
+        }
     }
 
     public int playerAttack(Character hero, Monster monster) {
-        hero.attack(monster);
-        return 0;
+        return hero.attack(monster);
     }
 
     public int playerSpecialSkill(Character hero, Monster monster) {
-        hero.specialAttack(monster);
-        return 0;
+        return hero.specialAttack(monster);
     }
 
-    public int monsterTurn(Monster monster, Character hero) {
+    public int monsterAttack(Monster monster, Character hero) {
         if (Math.random() >= 0.3) {
-            monster.attack(hero);
-        } else {
-            monster.specialAttack(hero);
+            return monster.attack(hero);
         }
-        return 0;
+        return monster.specialAttack(hero);
     }
 
-    public void applyVictoryRewards(Character hero, Monster monster) {
-        hero.restoreHp();
+    public void victoryRewards(Character hero, Monster monster) {
+        hero.heal();
         if (hero instanceof Warrior warrior) {
             warrior.addGold(monster.getRewardGold());
             warrior.addWin();
