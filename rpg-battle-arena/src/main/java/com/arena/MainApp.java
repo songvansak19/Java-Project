@@ -1,3 +1,5 @@
+// JavaFX Application entry point & scene switching
+
 package com.arena;
 
 public class MainApp {
