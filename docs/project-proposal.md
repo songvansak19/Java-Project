@@ -35,8 +35,8 @@ Players register and log into their accounts, create and manage custom heroes (`
 | Profile Picture | Member Name | Role | Description & Responsibilities |
 | :---: | :--- | :--- | :--- |
 | `[Photo 1]` | **Lyfang** *(Member 1)* | **Auth, Security & Storage Lead** | `[Short description / student ID]`. Owns `pom.xml`, `User.java`, `AuthService.java` (SHA-256 hashing, duplicate check, 3-attempt lockout), `FileManager.java` (CSV File I/O), and `LoginView.java`. |
-| `[Photo 2]` | **Sak** *(Member 2)* | **Game Engine & OOP Lead** | `[Short description / student ID]`. Owns `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (turn-based combat & Enemy factory), `BattleView.java`, and game sprites/animations. |
-| `[Photo 3]` | **Setha** *(Member 3)* | **CRUD, Search & UI Lead** | `[Short description / student ID]`. Owns `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced multi-filter search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, and `style.css`. |
+| `[Photo 2]` | **Sak** *(Member 2)* | **Game Engine & OOP Lead** | `[Short description / student ID]`. Owns `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (turn-based combat & Enemy factory), `BattleView.java`, and game sprites/animations. |
+| `[Photo 3]` | **Setha** *(Member 3)* | **CRUD, Search & UI Lead** | `[Short description / student ID]`. Owns `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced multi-filter search), `DashboardView.java`, `ShopView.java`, and `style.css`. |
 
 ---
 
