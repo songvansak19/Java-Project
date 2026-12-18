@@ -19,9 +19,11 @@ cd rpg-battle-arena
 mvn javafx:run
 ```
 
-To test a specific JavaFX view/class without editing `pom.xml` or `MainApp.java`, override `-Dmain.class`:
+To test a specific JavaFX view/class without editing `pom.xml` or `MainApp.java`, override `-Dmain.class` (or use a Maven profile like `-Pbattle`):
 
 ```bash
+mvn javafx:run -Pbattle
+# or any class:
 mvn javafx:run -Dmain.class=com.arena.ui.BattleTestApp
 ```
 
