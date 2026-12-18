@@ -1,0 +1,170 @@
+# RPG Battle Arena
+
+A Java + JavaFX turn-based RPG Battle Arena team project built for **PDI2026 (AIECS)** by a team of 3 students.
+
+## Tech Stack & Setup
+
+- **Language & GUI:** Java 17+ (`maven.compiler.release: 17`) + **JavaFX 21** (`javafx-controls`, `javafx-fxml`, non-modular setup — no `module-info.java`)
+- **Build Tool:** **Maven** (`rpg-battle-arena/pom.xml`, `javafx-maven-plugin` `0.0.8`) — no Docker required
+- **IDE:** VS Code with **Extension Pack for Java**
+- **Game Assets:** Free sprites & UI assets from [Kenney.nl](https://kenney.nl/) (CC0) / [itch.io](https://itch.io/)
+- **Storage:** CSV File I/O (`data/*.csv`) + optional SQLite (`sqlite-jdbc`) for +Bonus Database
+
+### How to Run
+
+Make sure **Java 17+** and **Maven** (`mvn`) are installed (on Arch/CachyOS: `sudo pacman -S maven`), then run from inside `rpg-battle-arena/`:
+
+```bash
+cd rpg-battle-arena
+mvn javafx:run
+```
+
+## Core Gameplay Loop
+
+1. **Sign In:** Players register or log in securely with password hashing and brute-force protection.
+2. **Create a Hero:** Choose a class (`Warrior` or `Mage`) with unique base stats and special skills.
+3. **Battle Monsters:** Fight preset enemies (e.g., Goblin, Orc, Dragon) in turn-based combat using **Basic Attack** or **Special Skill**.
+4. **Earn Gold & Upgrade:** Winning awards **Gold** and **+1 Win**. Search and filter the **Item Shop** to buy gear that boosts Attack, and climb the **Leaderboard**.
+5. **Auto-Save:** Accounts, heroes, and shop items persist automatically via File I/O (CSV).
+
+---
+
+## Project Features
+
+| Module | Feature | Description |
+| :--- | :--- | :--- |
+| **Authentication & Security** | Register account | Create a new user account with **duplicate username check** and friendly feedback. |
+| | Secure password storage | Hash passwords using **SHA-256** before saving; never store plain text. |
+| | Login & brute-force protection | Hide password characters while typing and lock out after **3 failed attempts**. |
+| **Hero Management (CRUD)** | Create hero | Choose class (`Warrior` or `Mage`), enter a unique name (**duplicate check**), and start with default stats & Gold. |
+| | View heroes | Display all owned heroes with class, HP, Attack, Gold, Wins, and equipped item. |
+| | Update hero | Rename a hero or equip a purchased item to increase Attack. |
+| | Delete hero | Remove an existing hero with confirmation and friendly status messages. |
+| | Leaderboard | Display heroes ranked from highest to lowest total wins. |
+| **Item Shop & Search (CRUD)** | Manage shop items | **Create, Read, Update, Delete** shop items (`ID`, `Name`, `Category`, `Price`, `Bonus ATK`) with **duplicate ID/name check**. |
+| | Basic search | Search items by a single field: **ID**, **Name**, or **Category** (e.g., Sword, Staff, Ring). |
+| | Advanced search | Filter items using **multiple criteria at once** (e.g., Category + Min/Max Price + Minimum Bonus Attack). |
+| | Buy item | Purchase an item using Hero Gold, deduct the price, and equip/apply its Attack bonus. |
+| **Battle Arena** | Choose opponent | Pick a difficulty/enemy (e.g., Goblin, Orc, Dragon) generated via a **Factory** method. |
+| | Turn-based combat | Take turns choosing **Attack** or **Special Skill** (different behavior for `Warrior` vs. `Mage` via **Polymorphism**) until HP reaches 0. |
+| | Battle rewards | Award Gold and increment the Hero's win count upon victory; display battle summary. |
+| **Data Persistence (File I/O)** | Save & load data | Read/write `users.csv`, `heroes.csv`, and `items.csv` automatically on startup and after every change. |
+| **Bonus** | GUI (JavaFX) | Visual screens for Login (`PasswordField`), Dashboard, Shop/Search (`TableView`), and Battle (`ImageView`, `ProgressBar`, hit/attack animations). |
+| | Database (SQLite) *(Optional)* | Store users, heroes, and items in a local `game.db` SQLite database alongside CSV export. |
+
+---
+
+## OOP & Data Structures Used
+
+- **Encapsulation:** Private fields with getters/setters and validation across all model classes.
+- **Abstraction:** Abstract `Character` base class with abstract `useSpecialSkill()` method.
+- **Inheritance:** `Warrior`, `Mage`, and `Monster` extend `Character`.
+- **Polymorphism:** `attack()` and `useSpecialSkill()` behave differently for each subclass during combat.
+- **Design Pattern:** Factory method in `BattleService` to spawn preset monsters by difficulty.
+- **Data Structures:** `ArrayList` (storing heroes/items), `HashMap` (fast lookup by username/item ID & duplicate checks), and sorting/`PriorityQueue` (leaderboard ranking).
+
+---
+
+## Folder Structure (Maven + JavaFX)
+
+```text
+rpg-battle-arena/
+├── pom.xml                           # Maven config (Java 17, JavaFX + optional SQLite)
+├── data/
+│   ├── users.csv
+│   ├── heroes.csv
+│   └── items.csv
+└── src/
+    ├── main/
+    │   ├── java/com/arena/
+    │   │   ├── MainApp.java          # JavaFX Application entry point & scene switching
+    │   │   ├── model/
+    │   │   │   ├── User.java
+    │   │   │   ├── Character.java    # Abstract class (Encapsulation + Abstraction)
+    │   │   │   ├── Warrior.java      # Inheritance + Polymorphism
+    │   │   │   ├── Mage.java         # Inheritance + Polymorphism
+    │   │   │   ├── Monster.java      # Inheritance + Polymorphism
+    │   │   │   └── Item.java
+    │   │   ├── service/
+    │   │   │   ├── AuthService.java  # Login, register, hashing, attempt limit
+    │   │   │   ├── HeroService.java  # Hero CRUD + duplicate check + leaderboard
+    │   │   │   ├── ItemService.java  # Item CRUD + basic & advanced search
+    │   │   │   └── BattleService.java# Turn-based battle + Enemy factory
+    │   │   ├── storage/
+    │   │   │   └── FileManager.java  # Read/Write the 3 CSV files
+    │   │   └── ui/
+    │   │       ├── LoginView.java    # Login/Register screen (PasswordField)
+    │   │       ├── DashboardView.java# Hero CRUD, Leaderboard, Navigation
+    │   │       ├── ShopView.java     # Item CRUD, Basic & Advanced Search, Buy
+    │   │       └── BattleView.java   # Arena visuals, HP bars, Attack/Skill buttons
+    │   └── resources/
+    │       ├── style.css             # JavaFX theme & button/table styling
+    │       └── assets/               # PNG sprites & backgrounds (kenney.nl / itch.io)
+    │           ├── heroes/           # warrior.png, mage.png
+    │           ├── monsters/         # goblin.png, orc.png, dragon.png
+    │           ├── items/            # sword.png, staff.png, ring.png
+    │           └── backgrounds/      # arena_bg.png
+    └── test/java/                    # Unit tests
+```
+
+---
+
+## File-by-File Breakdown
+
+### 1. Root & `data/` — Config & CSV Storage
+- **`pom.xml`** — Configures Java version, `javafx-controls`, `javafx-maven-plugin` (`mvn javafx:run`), and optional `sqlite-jdbc`.
+- **`data/users.csv`** — Registered accounts (`username,passwordHash`). Passwords are never stored in plain text.
+- **`data/heroes.csv`** — Saved heroes (`heroName,ownerUsername,heroClass,hp,attack,gold,wins,equippedItemName`).
+- **`data/items.csv`** — Shop items (`id,name,category,price,bonusAtk`).
+
+### 2. `src/main/java/com/arena/model/` — OOP Data Classes
+- **`User.java`** *(Encapsulation)* — Fields: `username`, `passwordHash`. Methods: constructor, getters, `toCsvLine()`, `fromCsvLine()`.
+- **`Character.java`** *(Abstract Base Class — Abstraction & Encapsulation)* — Fields: `name`, `hp`, `maxHp`, `attack`. Methods: `attack(target)`, `takeDamage(amount)`, `isAlive()`, and `abstract int useSpecialSkill(target)`.
+- **`Warrior.java`** *(extends `Character` — Inheritance & Polymorphism)* — High HP (`150`), balanced Attack (`20`). Overrides `useSpecialSkill()` (*Power Strike*: `1.5x` damage + heal `10` HP). Also tracks `ownerUsername`, `gold`, `wins`, and `equippedItemName`.
+- **`Mage.java`** *(extends `Character` — Inheritance & Polymorphism)* — Lower HP (`100`), high Attack (`30`). Overrides `useSpecialSkill()` (*Fireball*: `2x` damage).
+- **`Monster.java`** *(extends `Character` — Inheritance & Polymorphism)* — Field: `rewardGold`. Overrides `useSpecialSkill()` (*Savage Bite*: `1.3x` damage).
+- **`Item.java`** *(Encapsulation)* — Fields: `id`, `name`, `category`, `price`, `bonusAtk`. Methods: getters/setters, `toCsvLine()`, `fromCsvLine()`, `toString()`.
+
+### 3. `src/main/java/com/arena/storage/` — File I/O
+- **`FileManager.java`** — Reads/writes `users.csv`, `heroes.csv`, and `items.csv` using `BufferedReader`/`BufferedWriter` (auto-creates `data/` and empty files if missing). Methods: `loadUsers()` / `saveUsers()`, `loadHeroes()` / `saveHeroes()`, `loadItems()` / `saveItems()`.
+
+### 4. `src/main/java/com/arena/service/` — Core Logic
+- **`AuthService.java`** *(Security)* — Uses `HashMap<String, User>` for fast lookup and duplicate username checks. Implements `hashPassword()` (SHA-256 via `MessageDigest`), `register()`, and `login()` with a **3-attempt lockout**.
+- **`HeroService.java`** *(Hero CRUD + Leaderboard)* — Uses `ArrayList<Character>`. Implements `createHero()` (duplicate name check), `getHeroesByUser()`, `updateHeroName()`, `equipItem()`, `deleteHero()`, and `getLeaderboard()` (sorted by wins descending).
+- **`ItemService.java`** *(Item CRUD + Basic & Advanced Search)* — Uses `HashMap<String, Item>`. Implements `addItem()` (duplicate ID/name check), `viewAllItems()`, `updateItem()`, `deleteItem()`, basic search (`searchById`, `searchByName`, `searchByCategory`), `advancedSearch(category, minPrice, maxPrice, minAtk)`, and `buyItem(hero, itemId)`.
+- **`BattleService.java`** *(Gameplay + Factory Pattern)* — Implements `createMonster(difficulty)` factory (`1` Goblin, `2` Orc, `3` Dragon) and turn resolution logic (`playerTurn()`, `monsterTurn()`, `applyRewards()`).
+
+### 5. `src/main/java/com/arena/ui/` & `MainApp.java` — JavaFX GUI
+- **`MainApp.java`** — Extends JavaFX `Application`, initializes `FileManager` and services, loads `style.css`, and switches scenes between views.
+- **`LoginView.java`** — Login & Register form using `PasswordField` (hidden password typing), friendly error/success labels, and 3-attempt lockout feedback.
+- **`DashboardView.java`** — Displays the player's heroes (with sprites & stats), Hero CRUD dialogs (Create/Rename/Delete), Leaderboard `TableView`, and navigation buttons to Shop and Battle Arena.
+- **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
+- **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, **Attack** & **Special Skill** buttons, battle log, and simple `TranslateTransition` / `FadeTransition` hit animations.
+
+### 6. `src/main/resources/` — Styles & Assets
+- **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io).
+
+---
+
+## Team Task Division (3 Members)
+
+| Member | Responsibilities |
+| :--- | :--- |
+| **Member 1** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
+| **Member 2** | `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
+| **Member 3** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, `style.css` |
+
+---
+
+## Project Timeline
+
+| Milestone | Date | Deliverable | Weight |
+| :--- | :--- | :--- | :---: |
+| Project proposal submission | 21-Dec-26 | Proposal PDF | 10% |
+| Progress follow-up 1 | 29-Dec-26 | Live update + video | 10% |
+| Progress follow-up 2 | 05-Jan-27 | Live update + video | 10% |
+| Progress follow-up 3 | 12-Jan-27 | Live update + video | 10% |
+| Progress follow-up 4 | 19-Jan-27 | Live update + video | 10% |
+| Final submission | 23-Jan-27 | Code + Report PDF + Demo video | 30% |
+| Presentation + Demo | TBD | Live presentation & video | 20% |
