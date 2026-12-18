@@ -1,30 +1,24 @@
 package com.arena.ui;
 
-import javafx.application.Application;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
+import com.arena.model.Character;
+import com.arena.model.Monster;
+import com.arena.service.BattleService;
 import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+import javafx.scene.layout.BorderPane;
 
-public class BattleView extends Application {
-    @Override
-    public void start(Stage stage) {
-        Label title = new Label("RPG Battle Arena");
-        Button btn = new Button("Click Me");
-        btn.setOnAction(e -> title.setText("Ready to fight!"));
+public class BattleView extends BorderPane {
+    private final Character hero;
+    private final Monster monster;
+    private final BattleService battleService;
 
-        VBox root = new VBox(15, title, btn); // 15px vertical gap
-        root.setAlignment(Pos.CENTER);
+    public BattleView(Character hero, int difficulty, BattleService battleService, Runnable onBack) {
+        this.hero = hero;
+        this.battleService = battleService;
+        this.monster = battleService.createMonster(difficulty);
 
-        Scene scene = new Scene(root, 800, 600);
-        stage.setTitle("RPG Battle Arena");
-        stage.setScene(scene);
-        stage.show();
-    }
-
-    public static void main(String[] args) {
-        launch(args);
+        // Build your UI inside this BorderPane:
+        setTop(new Label("Battle: " + hero.getName() + " vs " + monster.getName()));
+        // setCenter(...);  // Arena (Canvas + Hero/Monster sprites + HP bars)
+        // setBottom(...);  // Attack, Special Skill, Back buttons + Battle Log
     }
 }
