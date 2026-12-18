@@ -149,11 +149,15 @@ rpg-battle-arena/
 
 ## Team Task Division (3 Members)
 
-| Member | Responsibilities |
-| :--- | :--- |
-| **Member 1 — Lyfang** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
-| **Member 2 — Sak** | `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
-| **Member 3 — Setha** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, `style.css` |
+| Member | Branch | Responsibilities |
+| :--- | :--- | :--- |
+| **Member 1 — Lyfang** | `member1` | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
+| **Member 2 — Sak** | `member2` | `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
+| **Member 3 — Setha** | `member3` | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, `style.css` |
+
+### Git Workflow
+- Each member develops on their own branch (`member1`, `member2`, `member3`) and merges completed work into `main` via Pull Request.
+- Sync with `main` regularly (`git fetch origin && git merge origin/main`) before pushing new changes.
 
 ---
 
