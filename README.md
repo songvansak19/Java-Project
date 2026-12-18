@@ -19,11 +19,9 @@ cd rpg-battle-arena
 mvn javafx:run
 ```
 
-To test a specific JavaFX view/class without editing `pom.xml` or `MainApp.java`, override `-Dmain.class` (or use a Maven profile like `-Pbattle`):
+To test a specific JavaFX view/class without editing `pom.xml` or `MainApp.java`, override `-Dmain.class`:
 
 ```bash
-mvn javafx:run -Pbattle
-# or any class:
 mvn javafx:run -Dmain.class=com.arena.ui.BattleView
 ```
 
@@ -160,8 +158,8 @@ rpg-battle-arena/
 | Member | Branch | Responsibilities |
 | :--- | :--- | :--- |
 | **Member 1 — Lyfang** | `member1` | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
-| **Member 2 — Sak** | `member2` | `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
-| **Member 3 — Setha** | `member3` | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, `style.css` |
+| **Member 2 — Sak** | `member2` | `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
+| **Member 3 — Setha** | `member3` | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `DashboardView.java`, `ShopView.java`, `style.css` |
 
 ### Git Workflow
 - Each member develops on their own branch (`member1`, `member2`, `member3`) and merges completed work into `main` via Pull Request.
