@@ -24,7 +24,7 @@ To test a specific JavaFX view/class without editing `pom.xml` or `MainApp.java`
 ```bash
 mvn javafx:run -Pbattle
 # or any class:
-mvn javafx:run -Dmain.class=com.arena.ui.BattleTestApp
+mvn javafx:run -Dmain.class=com.arena.ui.BattleView
 ```
 
 ## Core Gameplay Loop

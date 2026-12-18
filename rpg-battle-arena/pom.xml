@@ -45,7 +45,7 @@
         <profile>
             <id>battle</id>
             <properties>
-                <main.class>com.arena.ui.BattleTestApp</main.class>
+                <main.class>com.arena.ui.BattleView</main.class>
             </properties>
         </profile>
     </profiles>
