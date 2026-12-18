@@ -161,7 +161,7 @@ rpg-battle-arena/
 
 | Milestone | Date | Deliverable | Weight |
 | :--- | :--- | :--- | :---: |
-| Project proposal submission | 21-Dec-26 | Proposal PDF | 10% |
+| Project proposal submission | 21-Dec-26 | Proposal PDF ([draft](docs/project-proposal.md)) | 10% |
 | Progress follow-up 1 | 29-Dec-26 | Live update + video | 10% |
 | Progress follow-up 2 | 05-Jan-27 | Live update + video | 10% |
 | Progress follow-up 3 | 12-Jan-27 | Live update + video | 10% |
