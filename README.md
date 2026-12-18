@@ -19,6 +19,12 @@ cd rpg-battle-arena
 mvn javafx:run
 ```
 
+To test a specific JavaFX view/class without editing `pom.xml` or `MainApp.java`, override `-Dmain.class`:
+
+```bash
+mvn javafx:run -Dmain.class=com.arena.ui.BattleTestApp
+```
+
 ## Core Gameplay Loop
 
 1. **Sign In:** Players register or log in securely with password hashing and brute-force protection.
