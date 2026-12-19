@@ -2,19 +2,23 @@
 
 package com.arena;
 
-import com.arena.service.BattleService;
+import java.io.IOException;
+
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 public class MainApp extends Application {
     private Scene scene;
-    private final BattleService battleService = new BattleService();
+    private Parent root;
 
     @Override
-    public void start(Stage stage) {
-        scene = new Scene(new StackPane(), 900, 600);
+    public void start(Stage stage) throws IOException {
+        root = FXMLLoader.load(getClass().getResource("/screen.fxml"));
+
+        scene = new Scene(root, 900, 600);
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         stage.setScene(scene);
