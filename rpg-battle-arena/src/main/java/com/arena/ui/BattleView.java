@@ -46,7 +46,7 @@ public class BattleView extends Pane {
 
     }
 
-    public void movement(Scene scene) {
+    public void update(Scene scene) {
         scene.setOnKeyPressed(e -> keys.add(e.getCode()));
         scene.setOnKeyReleased(e -> {
             keys.remove(e.getCode());
