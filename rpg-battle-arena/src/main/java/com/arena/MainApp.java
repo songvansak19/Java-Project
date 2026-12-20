@@ -7,7 +7,10 @@ import java.io.IOException;
 import com.arena.ui.BattleView;
 
 import javafx.application.Application;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 public class MainApp extends Application {
@@ -15,14 +18,27 @@ public class MainApp extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-
         BattleView battleView = new BattleView();
-        scene = new Scene(battleView, 800, 600);
+        double mapWidth = battleView.getMapWidth();
+        double mapHeight = battleView.getMapHeight();
+
+        battleView.setMinSize(mapWidth, mapHeight);
+        battleView.setPrefSize(mapWidth, mapHeight);
+        battleView.setMaxSize(mapWidth, mapHeight);
+
+        StackPane root = new StackPane(battleView);
+        root.setAlignment(Pos.CENTER);
+        root.setStyle("-fx-background-color: #111116;");
+
+        scene = new Scene(root, mapWidth, mapHeight, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         battleView.update(scene);
 
+        stage.setTitle("RPG Battle Arena");
+        stage.setResizable(false);
         stage.setScene(scene);
+        stage.centerOnScreen();
         stage.show();
     }
 
