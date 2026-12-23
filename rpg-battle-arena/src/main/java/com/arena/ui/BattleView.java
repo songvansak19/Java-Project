@@ -2,14 +2,11 @@ package com.arena.ui;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -19,43 +16,32 @@ import javafx.scene.shape.Rectangle;
 
 public class BattleView extends Pane {
     private Set<KeyCode> keys = new HashSet<>(); // Store all the keys pressed with no indexs + no duplicates.
-    private Canvas mapCanvas = new Canvas();
-    private GraphicsContext gc = mapCanvas.getGraphicsContext2D();
-
+    
     private final double SCALEX = 1;
     private final double SCALEY = 1;
-
+    
     private final double BASE_SPEED = 0.5;
     private double speed = BASE_SPEED;
-
+    
     private final double BASE_SPRINT = 4;
     private double sprint = BASE_SPRINT;
-
+    
     private ImageView imageView;
-
+    
     private Rectangle hitbox;
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;
-
+    
     private Image idleImage = new Image("assets/heroes/Soldier_Idle.png", 0, 200, true, false);
     private Image walkImage = new Image("assets/heroes/Soldier_Walk.png", 0, 200, true, false);
     private Image attackImage = new Image("assets/heroes/Soldier_Attack01.png", 0, 200, true, false);
-    private Image tileset = new Image("assets/backgrounds/Dungeon_Tileset.png");
-
+    
     private ArrayList<Rectangle2D> currentFrames;
     private ArrayList<Rectangle2D> idleFrames;
     private ArrayList<Rectangle2D> walkFrames;
     private ArrayList<Rectangle2D> attackFrames;
 
-    private ArrayList<Rectangle2D> floors;
-    private ArrayList<Rectangle2D> Twall;
-    private ArrayList<Rectangle2D> Bwall;
-    private ArrayList<Rectangle2D> Lwall;
-    private ArrayList<Rectangle2D> Rwall;
-    private ArrayList<Rectangle2D> LBcorner;
-    private ArrayList<Rectangle2D> RBcorner;
-
-    private ArrayList<Rectangle> Walls = new ArrayList<>();
+    private MapView mapView;
 
     private int frameIndex = 0;
     private long lastTimer = 0;
@@ -64,7 +50,9 @@ public class BattleView extends Pane {
     private boolean isShift = false;
 
     public BattleView() {
-        gc.setImageSmoothing(false);
+        mapView = new MapView();
+
+        // gc.setImageSmoothing(false);
         imageView = new ImageView(idleImage);
         imageView.setScaleX(SCALEX);
         imageView.setScaleY(SCALEY);
@@ -75,86 +63,23 @@ public class BattleView extends Pane {
         idleFrames = getFrames(idleImage);
         walkFrames = getFrames(walkImage);
         attackFrames = getFrames(attackImage);
-        
-        floors = getTiles(6, 0, 4, 3);
-        Twall = getTiles(1, 0, 4, 1);
-        Bwall = getTiles(1, 4, 4, 1);
-        Lwall = getTiles(0, 0, 1, 4);
-        Rwall = getTiles(5, 0, 1, 4);
-        LBcorner = getTiles(0, 4, 1, 1);
-        RBcorner = getTiles(5, 4, 1, 1);
-
-        drawMap();
 
         currentFrames = idleFrames;
 
         hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
         hitbox.setFill(Color.TRANSPARENT);
 
-        getChildren().add(mapCanvas);
+        getChildren().add(mapView.getCanvas());
         getChildren().add(hitbox);
         getChildren().add(imageView);
     }
 
-    public void DrawImage(ArrayList<Rectangle2D> walls, int row, int col, double TILE_SIZE) {
-        Rectangle2D tile = walls.get((int) Math.floor(Math.random() * walls.size()));
-        gc.drawImage(tileset, tile.getMinX(), tile.getMinY(), tile.getWidth(), tile.getHeight(),
-                col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-
-    }
-
-    public void drawMap() {
-        final double TILE_SIZE = 50.0;
-        Map<Integer, ArrayList<Rectangle2D>> walls = Map.of(0, Twall, 1, floors, 2, Lwall, 3, Rwall,
-                4, Bwall, 5, LBcorner, 6, RBcorner);
-
-        int[][] map = {
-                { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 },
-                { 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6 }
-        };
-
-        mapCanvas.setWidth(Math.min(1280, map[0].length * TILE_SIZE));
-        mapCanvas.setHeight(Math.min(720 + 20, map.length * TILE_SIZE + 20));
-
-        for (int row = 0; row < map.length; row++) {
-            for (int col = 0; col < map[row].length; col++) {
-                DrawImage(walls.get(map[row][col]), row, col, TILE_SIZE);
-                if (map[row][col] != 1) {
-                    Walls.add(new Rectangle(col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE));
-                }
-            }
-        }
-    }
-
     public double getMapWidth() {
-        return mapCanvas.getWidth();
+        return mapView.getCanvas().getWidth();
     }
 
     public double getMapHeight() {
-        return mapCanvas.getHeight();
-    }
-
-    public ArrayList<Rectangle2D> getTiles(int x, int y, int width, int height) {
-        ArrayList<Rectangle2D> tiles = new ArrayList<>();
-        for (int i = y; i < height + y; i++) {
-            for (int j = x; j < width + x; j++) {
-                tiles.add(new Rectangle2D(j * 16, i * 16, 16, 16));
-            }
-        }
-        return tiles;
+        return mapView.getCanvas().getHeight();
     }
 
     public ArrayList<Rectangle2D> getFrames(Image image) {
@@ -168,7 +93,7 @@ public class BattleView extends Pane {
     }
 
     public boolean isCollision(Rectangle hitbox) {
-        for (Rectangle w : Walls) {
+        for (Rectangle w : mapView.getWalls()) {
             if (w.getBoundsInParent().intersects(hitbox.getBoundsInParent()))
                 return true;
         }
