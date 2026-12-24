@@ -12,17 +12,24 @@ A Java + JavaFX turn-based RPG Battle Arena team project built for **PDI2026 (AI
 
 ### How to Run
 
-Make sure **Java 17+** and **Maven** (`mvn`) are installed (on Arch/CachyOS: `sudo pacman -S maven`), then run from inside `rpg-battle-arena/`:
+Only **Java 17+** is required (no Maven installation needed thanks to the included **Maven Wrapper**). From inside `rpg-battle-arena/`:
 
 ```bash
 cd rpg-battle-arena
-mvn javafx:run
+
+# Linux / macOS / Windows (Git Bash):
+./mvnw javafx:run
+
+# Windows (PowerShell / CMD):
+.\mvnw.cmd javafx:run
 ```
+
+*(If you already have `mvn` installed globally, `mvn javafx:run` also works.)*
 
 To test a specific JavaFX view/class without editing `pom.xml` or `MainApp.java`, override `-Dmain.class`:
 
 ```bash
-mvn javafx:run -Dmain.class=com.arena.ui.BattleView
+./mvnw javafx:run -Dmain.class=com.arena.ui.BattleView
 ```
 
 ## Core Gameplay Loop
