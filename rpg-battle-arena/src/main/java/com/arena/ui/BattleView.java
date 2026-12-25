@@ -109,6 +109,8 @@ public class BattleView extends Pane {
         scene.setOnMousePressed(e -> {
             if (e.getButton() == MouseButton.PRIMARY && !isAttack)
                 isAttack = true;
+            if (e.getButton() == MouseButton.SECONDARY && !isShift) 
+                isShift = true;
         });
 
         AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
@@ -155,7 +157,7 @@ public class BattleView extends Pane {
                 }
 
                 if (isShift) {
-                    speed = Math.max(sprint -= 100, BASE_SPEED);
+                    speed = Math.max(sprint -= 10000 * dt, BASE_SPEED);
                     if (sprint <= 0) {
                         sprint = BASE_SPRINT;
                         speed = BASE_SPEED;
