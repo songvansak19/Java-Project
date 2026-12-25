@@ -1,11 +1,9 @@
 package com.arena.ui;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
 import javafx.animation.AnimationTimer;
-import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -28,6 +26,7 @@ public class BattleView extends Pane {
     private double sprint = BASE_SPRINT;
 
     private ImageView imageView;
+    private Animator heroAnim;
 
     private Rectangle hitbox;
     private final double HITBOX_W = 30;
@@ -37,11 +36,6 @@ public class BattleView extends Pane {
     private Image walkImage = new Image("assets/heroes/Soldier_Walk.png", 0, 200, true, false);
     private Image attackImage = new Image("assets/heroes/Soldier_Attack01.png", 0, 200, true, false);
 
-    private ArrayList<Rectangle2D> currentFrames;
-    private ArrayList<Rectangle2D> idleFrames;
-    private ArrayList<Rectangle2D> walkFrames;
-    private ArrayList<Rectangle2D> attackFrames;
-
     private MapView mapView;
 
     private boolean isAttack = false;
@@ -50,7 +44,6 @@ public class BattleView extends Pane {
     public BattleView() {
         mapView = new MapView();
 
-        // gc.setImageSmoothing(false);
         imageView = new ImageView(idleImage);
         imageView.setScaleX(SCALEX);
         imageView.setScaleY(SCALEY);
@@ -58,11 +51,11 @@ public class BattleView extends Pane {
         imageView.setLayoutY(100);
         imageView.setSmooth(false);
 
-        idleFrames = getFrames(idleImage);
-        walkFrames = getFrames(walkImage);
-        attackFrames = getFrames(attackImage);
-
-        currentFrames = idleFrames;
+        heroAnim = new Animator(imageView);
+        heroAnim.addAnimation("idle", idleImage);
+        heroAnim.addAnimation("walk", walkImage);
+        heroAnim.addAnimation("attack", attackImage);
+        heroAnim.switchAnimation("idle", true);
 
         hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
         hitbox.setFill(Color.TRANSPARENT);
@@ -78,16 +71,6 @@ public class BattleView extends Pane {
 
     public double getMapHeight() {
         return mapView.getCanvas().getHeight();
-    }
-
-    public ArrayList<Rectangle2D> getFrames(Image image) {
-        int size = (int) image.getHeight();
-        ArrayList<Rectangle2D> frames = new ArrayList<>();
-        for (int i = 0; i < (int) image.getWidth() / size; i++) {
-            Rectangle2D frame = new Rectangle2D(size * i, 0, size, size);
-            frames.add(frame);
-        }
-        return frames;
     }
 
     public boolean isCollision(Rectangle hitbox) {
@@ -107,30 +90,23 @@ public class BattleView extends Pane {
         scene.setOnKeyReleased(e -> keys.remove(e.getCode()));
 
         scene.setOnMousePressed(e -> {
-            if (e.getButton() == MouseButton.PRIMARY && !isAttack)
+            if (e.getButton() == MouseButton.PRIMARY && !isAttack) {
                 isAttack = true;
-            if (e.getButton() == MouseButton.SECONDARY && !isShift) 
+                heroAnim.switchAnimation("attack", false);
+            }
+            if (e.getButton() == MouseButton.SECONDARY && !isShift)
                 isShift = true;
         });
 
         AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
-            private int frameIndex = 0;
-            private long lastAnimaitonFrame = 0;
-            private double lastTime = 0;
+            private long lastTime = 0;
             private double dt;
-
-            private void switchAnimation(Image image, ArrayList<Rectangle2D> frames) {
-                if (imageView.getImage() != image)
-                    frameIndex = 0;
-                imageView.setImage(image);
-                currentFrames = frames;
-            }
 
             private void updateMovement() {
                 double oldX = imageView.getLayoutX();
                 double oldY = imageView.getLayoutY();
 
-                // X direction
+                // Y direction
                 if (keys.contains(KeyCode.W))
                     imageView.setLayoutY(imageView.getLayoutY() - speed * dt);
                 if (keys.contains(KeyCode.S))
@@ -141,7 +117,7 @@ public class BattleView extends Pane {
                     hitbox.setLayoutY(oldY);
                 }
 
-                // Y direction
+                // X direction
                 if (keys.contains(KeyCode.A)) {
                     imageView.setLayoutX(imageView.getLayoutX() - speed * dt);
                     imageView.setScaleX(-SCALEX);
@@ -168,27 +144,25 @@ public class BattleView extends Pane {
 
             @Override
             public void handle(long now) {
-                dt = (now - lastTime) / 1_000_000_000;
-                lastTime = now;
-                if (now - lastAnimaitonFrame >= 100_000_000L) {
-                    frameIndex++;
-                    if (frameIndex >= currentFrames.size()) {
-                        frameIndex = 0;
-                        isAttack = false;
-                    }
-                    lastAnimaitonFrame = now;
+                if (lastTime == 0) {
+                    lastTime = now;
+                    return;
                 }
+                dt = (now - lastTime) / 1_000_000_000.0;
+                lastTime = now;
 
                 // Character state
                 if (isAttack) {
-                    switchAnimation(attackImage, attackFrames);
+                    if (heroAnim.isFinished()) {
+                        isAttack = false;
+                    }
                 } else if (keys.contains(KeyCode.W) || keys.contains(KeyCode.S) || keys.contains(KeyCode.A)
                         || keys.contains(KeyCode.D)) {
-                    switchAnimation(walkImage, walkFrames);
+                    heroAnim.switchAnimation("walk", true);
                 } else {
-                    switchAnimation(idleImage, idleFrames);
+                    heroAnim.switchAnimation("idle", true);
                 }
-                imageView.setViewport(currentFrames.get(frameIndex));
+                heroAnim.update(now);
 
                 updateMovement();
             }
