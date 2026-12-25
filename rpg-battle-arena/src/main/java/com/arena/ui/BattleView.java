@@ -10,41 +10,39 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class BattleView extends Pane {
     private Set<KeyCode> keys = new HashSet<>(); // Store all the keys pressed with no indexs + no duplicates.
-    
+
     private final double SCALEX = 1;
     private final double SCALEY = 1;
-    
-    private final double BASE_SPEED = 0.5;
+
+    private final double BASE_SPEED = 300;
     private double speed = BASE_SPEED;
-    
-    private final double BASE_SPRINT = 4;
+
+    private final double BASE_SPRINT = 1500;
     private double sprint = BASE_SPRINT;
-    
+
     private ImageView imageView;
-    
+
     private Rectangle hitbox;
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;
-    
+
     private Image idleImage = new Image("assets/heroes/Soldier_Idle.png", 0, 200, true, false);
     private Image walkImage = new Image("assets/heroes/Soldier_Walk.png", 0, 200, true, false);
     private Image attackImage = new Image("assets/heroes/Soldier_Attack01.png", 0, 200, true, false);
-    
+
     private ArrayList<Rectangle2D> currentFrames;
     private ArrayList<Rectangle2D> idleFrames;
     private ArrayList<Rectangle2D> walkFrames;
     private ArrayList<Rectangle2D> attackFrames;
 
     private MapView mapView;
-
-    private int frameIndex = 0;
-    private long lastTimer = 0;
 
     private boolean isAttack = false;
     private boolean isShift = false;
@@ -103,14 +101,22 @@ public class BattleView extends Pane {
     public void update(Scene scene) {
         scene.setOnKeyPressed(e -> {
             keys.add(e.getCode());
-            if (e.getCode() == KeyCode.J && !isAttack)
-                isAttack = true;
             if (e.getCode() == KeyCode.SHIFT && !isShift)
                 isShift = true;
         });
         scene.setOnKeyReleased(e -> keys.remove(e.getCode()));
 
+        scene.setOnMousePressed(e -> {
+            if (e.getButton() == MouseButton.PRIMARY && !isAttack)
+                isAttack = true;
+        });
+
         AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
+            private int frameIndex = 0;
+            private long lastAnimaitonFrame = 0;
+            private double lastTime = 0;
+            private double dt;
+
             private void switchAnimation(Image image, ArrayList<Rectangle2D> frames) {
                 if (imageView.getImage() != image)
                     frameIndex = 0;
@@ -124,9 +130,9 @@ public class BattleView extends Pane {
 
                 // X direction
                 if (keys.contains(KeyCode.W))
-                    imageView.setLayoutY(imageView.getLayoutY() - speed);
+                    imageView.setLayoutY(imageView.getLayoutY() - speed * dt);
                 if (keys.contains(KeyCode.S))
-                    imageView.setLayoutY(imageView.getLayoutY() + speed);
+                    imageView.setLayoutY(imageView.getLayoutY() + speed * dt);
                 hitbox.setLayoutY(imageView.getLayoutY());
                 if (isCollision(hitbox)) {
                     imageView.setLayoutY(oldY);
@@ -135,11 +141,11 @@ public class BattleView extends Pane {
 
                 // Y direction
                 if (keys.contains(KeyCode.A)) {
-                    imageView.setLayoutX(imageView.getLayoutX() - speed);
+                    imageView.setLayoutX(imageView.getLayoutX() - speed * dt);
                     imageView.setScaleX(-SCALEX);
                 }
                 if (keys.contains(KeyCode.D)) {
-                    imageView.setLayoutX(imageView.getLayoutX() + speed);
+                    imageView.setLayoutX(imageView.getLayoutX() + speed * dt);
                     imageView.setScaleX(SCALEX);
                 }
                 hitbox.setLayoutX(imageView.getLayoutX());
@@ -149,10 +155,10 @@ public class BattleView extends Pane {
                 }
 
                 if (isShift) {
-                    speed = Math.max(sprint -= 0.1, BASE_SPEED);
+                    speed = Math.max(sprint -= 100, BASE_SPEED);
                     if (sprint <= 0) {
                         sprint = BASE_SPRINT;
-                        speed = 1;
+                        speed = BASE_SPEED;
                         isShift = false;
                     }
                 }
@@ -160,17 +166,15 @@ public class BattleView extends Pane {
 
             @Override
             public void handle(long now) {
-                if (lastTimer == 0) {
-                    lastTimer = now;
-                    return;
-                }
-                if (now - lastTimer >= 100_000_000L) {
+                dt = (now - lastTime) / 1_000_000_000;
+                lastTime = now;
+                if (now - lastAnimaitonFrame >= 100_000_000L) {
                     frameIndex++;
                     if (frameIndex >= currentFrames.size()) {
                         frameIndex = 0;
                         isAttack = false;
                     }
-                    lastTimer = now;
+                    lastAnimaitonFrame = now;
                 }
 
                 // Character state
