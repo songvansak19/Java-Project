@@ -41,7 +41,10 @@ public class Animator {
         this.frameIndex = 0;
         this.lastAnimationFrame = 0;
 
-        target.setImage(images.get(name));
+        Image img = images.get(name);
+        double size = img.getHeight();
+        target.setImage(img);
+        target.setViewport(new Rectangle2D(0, 0, size, size));
     }
 
     public void update(long now) {
@@ -59,7 +62,7 @@ public class Animator {
 
         if (now - lastAnimationFrame >= 100_000_000L) {
             frameIndex++;
-            if (frameIndex >= images.get(currentName).getWidth() / size) {
+            if (frameIndex >= frames) {
                 if (loop) {
                     frameIndex = 0;
                 } else {
