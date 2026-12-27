@@ -1,6 +1,5 @@
 package com.arena.ui;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -9,11 +8,8 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 
 public class Animator {
-    private static final long FRAME_DURATION_NS = 100_000_000L; // 100ms (10 FPS)
-
-    private final ImageView target;
-    private final Map<String, Image> images = new HashMap<>();
-    private final Map<String, ArrayList<Rectangle2D>> states = new HashMap<>();
+    private ImageView target;
+    private Map<String, Image> images = new HashMap<>();
 
     private String currentName;
     private int frameIndex = 0;
@@ -27,12 +23,6 @@ public class Animator {
 
     public void addAnimation(String name, Image image) {
         images.put(name, image);
-        int size = (int) image.getHeight();
-        ArrayList<Rectangle2D> frames = new ArrayList<>();
-        for (int i = 0; i < (int) image.getWidth() / size; i++) {
-            frames.add(new Rectangle2D(size * i, 0, size, size));
-        }
-        states.put(name, frames);
     }
 
     public void switchAnimation(String name, boolean loop) {
@@ -40,6 +30,7 @@ public class Animator {
         if (name.equals(currentName) && !finished) {
             return;
         }
+        // In case the animation does not exist!
         if (!images.containsKey(name)) {
             return;
         }
@@ -51,29 +42,32 @@ public class Animator {
         this.lastAnimationFrame = 0;
 
         target.setImage(images.get(name));
-        target.setViewport(states.get(name).get(0));
     }
 
     public void update(long now) {
         if (currentName == null || finished) {
             return;
         }
+
+        double size = images.get(currentName).getHeight();
+        int frames = (int) (images.get(currentName).getWidth() / size);
+
         if (lastAnimationFrame == 0) {
             lastAnimationFrame = now;
             return;
         }
-        if (now - lastAnimationFrame >= FRAME_DURATION_NS) {
-            ArrayList<Rectangle2D> frames = states.get(currentName);
+
+        if (now - lastAnimationFrame >= 100_000_000L) {
             frameIndex++;
-            if (frameIndex >= frames.size()) {
+            if (frameIndex >= images.get(currentName).getWidth() / size) {
                 if (loop) {
                     frameIndex = 0;
                 } else {
-                    frameIndex = frames.size() - 1;
+                    frameIndex = frames - 1;
                     finished = true;
                 }
             }
-            target.setViewport(frames.get(frameIndex));
+            target.setViewport(new Rectangle2D(frameIndex * size, 0, size, size));
             lastAnimationFrame = now;
         }
     }
