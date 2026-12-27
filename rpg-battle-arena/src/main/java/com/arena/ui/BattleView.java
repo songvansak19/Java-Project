@@ -14,16 +14,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class BattleView extends Pane {
-    private Set<KeyCode> keys = new HashSet<>(); // Store all the keys pressed with no indexs + no duplicates.
 
     private final double SCALEX = 1;
     private final double SCALEY = 1;
-
-    private final double BASE_SPEED = 300;
-    private double speed = BASE_SPEED;
-
-    private final double BASE_SPRINT = 1500;
-    private double sprint = BASE_SPRINT;
 
     private ImageView imageView;
     private Animator heroAnim;
@@ -37,6 +30,8 @@ public class BattleView extends Pane {
     private Image attackImage = new Image("assets/heroes/Soldier_Attack01.png", 0, 200, true, false);
 
     private MapView mapView;
+
+    private Movement movement;
 
     private boolean isAttack = false;
     private boolean isShift = false;
@@ -59,6 +54,8 @@ public class BattleView extends Pane {
 
         hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
         hitbox.setFill(Color.TRANSPARENT);
+
+        movement = new Movement(imageView, SCALEX, hitbox, mapView.getWalls());
 
         getChildren().add(mapView.getCanvas());
         getChildren().add(hitbox);
@@ -83,11 +80,11 @@ public class BattleView extends Pane {
 
     public void update(Scene scene) {
         scene.setOnKeyPressed(e -> {
-            keys.add(e.getCode());
+            movement.getKeys().add(e.getCode());
             if (e.getCode() == KeyCode.SHIFT && !isShift)
-                isShift = true;
+                movement.setShift();
         });
-        scene.setOnKeyReleased(e -> keys.remove(e.getCode()));
+        scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode()));
 
         scene.setOnMousePressed(e -> {
             if (e.getButton() == MouseButton.PRIMARY && !isAttack) {
@@ -95,52 +92,12 @@ public class BattleView extends Pane {
                 heroAnim.switchAnimation("attack", false);
             }
             if (e.getButton() == MouseButton.SECONDARY && !isShift)
-                isShift = true;
+                movement.setShift();
         });
 
         AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
             private long lastTime = 0;
             private double dt;
-
-            private void updateMovement() {
-                double oldX = imageView.getLayoutX();
-                double oldY = imageView.getLayoutY();
-
-                // Y direction
-                if (keys.contains(KeyCode.W))
-                    imageView.setLayoutY(imageView.getLayoutY() - speed * dt);
-                if (keys.contains(KeyCode.S))
-                    imageView.setLayoutY(imageView.getLayoutY() + speed * dt);
-                hitbox.setLayoutY(imageView.getLayoutY());
-                if (isCollision(hitbox)) {
-                    imageView.setLayoutY(oldY);
-                    hitbox.setLayoutY(oldY);
-                }
-
-                // X direction
-                if (keys.contains(KeyCode.A)) {
-                    imageView.setLayoutX(imageView.getLayoutX() - speed * dt);
-                    imageView.setScaleX(-SCALEX);
-                }
-                if (keys.contains(KeyCode.D)) {
-                    imageView.setLayoutX(imageView.getLayoutX() + speed * dt);
-                    imageView.setScaleX(SCALEX);
-                }
-                hitbox.setLayoutX(imageView.getLayoutX());
-                if (isCollision(hitbox)) {
-                    imageView.setLayoutX(oldX);
-                    hitbox.setLayoutX(oldX);
-                }
-
-                if (isShift) {
-                    speed = Math.max(sprint -= 10000 * dt, BASE_SPEED);
-                    if (sprint <= 0) {
-                        sprint = BASE_SPRINT;
-                        speed = BASE_SPEED;
-                        isShift = false;
-                    }
-                }
-            }
 
             @Override
             public void handle(long now) {
@@ -156,15 +113,15 @@ public class BattleView extends Pane {
                     if (heroAnim.isFinished()) {
                         isAttack = false;
                     }
-                } else if (keys.contains(KeyCode.W) || keys.contains(KeyCode.S) || keys.contains(KeyCode.A)
-                        || keys.contains(KeyCode.D)) {
+                } else if (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
+                        || movement.getKeys().contains(KeyCode.A)
+                        || movement.getKeys().contains(KeyCode.D)) {
                     heroAnim.switchAnimation("walk", true);
                 } else {
                     heroAnim.switchAnimation("idle", true);
                 }
                 heroAnim.update(now);
-
-                updateMovement();
+                movement.update(scene, dt);
             }
         };
         loop.start();
