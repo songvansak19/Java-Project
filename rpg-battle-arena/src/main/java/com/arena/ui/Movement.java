@@ -14,10 +14,10 @@ public class Movement {
     private Rectangle hitbox;
     private ArrayList<Rectangle> walls;
 
-    private final double BASE_SPEED = 300;
+    private final double BASE_SPEED = 200;
     private double speed = BASE_SPEED;
 
-    private final double BASE_SPRINT = 1500;
+    private final double BASE_SPRINT = 1200;
     private double sprint = BASE_SPRINT;
 
     private final double SCALEX;
