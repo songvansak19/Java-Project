@@ -1,8 +1,5 @@
 package com.arena.ui;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import javafx.animation.AnimationTimer;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
@@ -34,7 +31,6 @@ public class BattleView extends Pane {
     private Movement movement;
 
     private boolean isAttack = false;
-    private boolean isShift = false;
 
     public BattleView() {
         mapView = new MapView();
@@ -70,18 +66,10 @@ public class BattleView extends Pane {
         return mapView.getCanvas().getHeight();
     }
 
-    public boolean isCollision(Rectangle hitbox) {
-        for (Rectangle w : mapView.getWalls()) {
-            if (w.getBoundsInParent().intersects(hitbox.getBoundsInParent()))
-                return true;
-        }
-        return false;
-    }
-
     public void update(Scene scene) {
         scene.setOnKeyPressed(e -> {
             movement.getKeys().add(e.getCode());
-            if (e.getCode() == KeyCode.SHIFT && !isShift)
+            if (e.getCode() == KeyCode.SHIFT && !movement.getShift())
                 movement.setShift();
         });
         scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode()));
@@ -91,7 +79,7 @@ public class BattleView extends Pane {
                 isAttack = true;
                 heroAnim.switchAnimation("attack", false);
             }
-            if (e.getButton() == MouseButton.SECONDARY && !isShift)
+            if (e.getButton() == MouseButton.SECONDARY && !movement.getShift())
                 movement.setShift();
         });
 
@@ -121,7 +109,7 @@ public class BattleView extends Pane {
                     heroAnim.switchAnimation("idle", true);
                 }
                 heroAnim.update(now);
-                movement.update(scene, dt);
+                movement.update(dt);
             }
         };
         loop.start();

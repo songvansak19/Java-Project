@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
-import javafx.scene.Scene;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.shape.Rectangle;
@@ -40,7 +39,7 @@ public class Movement {
         return false;
     }
 
-    public void update(Scene scene, double dt) {
+    public void update(double dt) {
         double oldX = imageView.getLayoutX();
         double oldY = imageView.getLayoutY();
 
@@ -86,5 +85,9 @@ public class Movement {
 
     public void setShift() {
         isShift = true;
+    }
+
+    public boolean getShift() {
+        return isShift;
     }
 }
