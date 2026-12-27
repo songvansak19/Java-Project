@@ -82,4 +82,8 @@ public class Animator {
     public String getCurrentName() {
         return currentName;
     }
+
+    public int getFrameIndex() {
+        return frameIndex;
+    }
 }
