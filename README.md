@@ -12,12 +12,8 @@ A Java + JavaFX turn-based RPG Battle Arena team project built for **PDI2026 (AI
 
 ### How to Run
 
-Make sure **Java 17+** and **Maven** (`mvn`) are installed (on Arch/CachyOS: `sudo pacman -S maven`), then run from inside `rpg-battle-arena/`:
-
-```bash
-cd rpg-battle-arena
-mvn javafx:run
-```
+**VS Code (1-click Run / Debug — recommended):**
+   Open `rpg-battle-arena/src/main/java/com/arena/Launcher.java` and click **Run** or **Debug** *(no global Maven install required—uses VS Code's Extension Pack for Java)*.
 
 ## Core Gameplay Loop
 
@@ -77,6 +73,7 @@ rpg-battle-arena/
 └── src/
     ├── main/
     │   ├── java/com/arena/
+    │   │   ├── Launcher.java         # 1-click VS Code Run/Debug entry point (launches MainApp)
     │   │   ├── MainApp.java          # JavaFX Application entry point & scene switching
     │   │   ├── model/
     │   │   │   ├── User.java
@@ -149,11 +146,15 @@ rpg-battle-arena/
 
 ## Team Task Division (3 Members)
 
-| Member | Responsibilities |
-| :--- | :--- |
-| **Member 1** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
-| **Member 2** | `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
-| **Member 3** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, `style.css` |
+| Member | Branch | Responsibilities |
+| :--- | :--- | :--- |
+| **Member 1 — Lyfang** | `member1` | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
+| **Member 2 — Sak** | `member2` | `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
+| **Member 3 — Setha** | `member3` | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `DashboardView.java`, `ShopView.java`, `style.css` |
+
+### Git Workflow
+- Each member develops on their own branch (`member1`, `member2`, `member3`) and merges completed work into `main` via Pull Request.
+- Sync with `main` regularly (`git fetch origin && git merge origin/main`) before pushing new changes.
 
 ---
 

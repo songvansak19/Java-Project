@@ -19,9 +19,11 @@
 ## 1. Introduction to Project Topic
 
 ### a. Topic Name
+
 **RPG Battle Arena** — A Java + JavaFX Turn-Based Role-Playing Game with Hero Management, Item Shop, and Secure Player Accounts.
 
 ### b. Objective
+
 The objective of **RPG Battle Arena** is to build an interactive, user-friendly desktop RPG application in Java that demonstrates core Object-Oriented Programming (OOP) principles (**Encapsulation, Abstraction, Inheritance, Polymorphism**), clean data structures, persistent **File I/O** (CSV storage), and **security best practices** (SHA-256 password hashing, hidden password input, and login attempt limits).
 
 Players register and log into their accounts, create and manage custom heroes (`Warrior` or `Mage`), battle preset monsters in turn-based combat to earn Gold and Wins, search and filter items in the Item Shop to upgrade their heroes, and compete on a global Leaderboard—all inside a **JavaFX GUI** (+Bonus).
@@ -32,11 +34,11 @@ Players register and log into their accounts, create and manage custom heroes (`
 
 ### a. Team Member Information & Roles
 
-| Profile Picture | Member Name | Role | Description & Responsibilities |
-| :---: | :--- | :--- | :--- |
-| `[Photo 1]` | `[Member 1 Name]` | **Auth, Security & Storage Lead** | `[Short description / student ID]`. Owns `pom.xml`, `User.java`, `AuthService.java` (SHA-256 hashing, duplicate check, 3-attempt lockout), `FileManager.java` (CSV File I/O), and `LoginView.java`. |
-| `[Photo 2]` | `[Member 2 Name]` | **Game Engine & OOP Lead** | `[Short description / student ID]`. Owns `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (turn-based combat & Enemy factory), `BattleView.java`, and game sprites/animations. |
-| `[Photo 3]` | `[Member 3 Name]` | **CRUD, Search & UI Lead** | `[Short description / student ID]`. Owns `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced multi-filter search), `MainApp.java`, `DashboardView.java`, `ShopView.java`, and `style.css`. |
+| Member Name | Role | Description & Responsibilities |
+| :--- | :--- | :--- |
+| **Lyfang** *(Member 1)* | **Auth, Security & Storage Lead** | `[Short description / student ID]`. Owns `pom.xml`, `User.java`, `AuthService.java` (SHA-256 hashing, duplicate check, 3-attempt lockout), `FileManager.java` (CSV File I/O), and `LoginView.java`. |
+| **Sak** *(Member 2)* | **Game Engine & OOP Lead** | `[Short description / student ID]`. Owns `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (turn-based combat & Enemy factory), `BattleView.java`, and game sprites/animations. |
+| **Setha** *(Member 3)* | **CRUD, Search & UI Lead** | `[Short description / student ID]`. Owns `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced multi-filter search), `DashboardView.java`, `ShopView.java`, and `style.css`. |
 
 ---
 
@@ -70,9 +72,9 @@ Players register and log into their accounts, create and manage custom heroes (`
 | Week | Dates | Milestone | Planned Features & Tasks | Assigned To |
 | :---: | :--- | :--- | :--- | :--- |
 | **Week 1** | 15-Dec – 21-Dec | **Proposal Submission** | Finalize topic, features, UML class diagram, Maven + JavaFX project skeleton, and submit Proposal PDF. | All Members |
-| **Week 2** | 22-Dec – 29-Dec | **Progress Follow-up 1** | Implement all `model/` classes (`User`, `Character`, `Warrior`, `Mage`, `Monster`, `Item`), `FileManager` CSV I/O, and `AuthService` (hashing + 3-attempt lockout) + `LoginView`. | Member 1 & Member 2 |
-| **Week 3** | 30-Dec – 05-Jan | **Progress Follow-up 2** | Implement `HeroService` (Hero CRUD + duplicate check + leaderboard), `ItemService` (Item CRUD + basic & advanced search), and `DashboardView` + `ShopView`. | Member 3 & Member 1 |
-| **Week 4** | 06-Jan – 12-Jan | **Progress Follow-up 3** | Implement `BattleService` (turn-based combat + Monster factory + rewards) and `BattleView` (sprites, HP bars, Attack/Special Skill buttons, hit animations). | Member 2 & Member 3 |
+| **Week 2** | 22-Dec – 29-Dec | **Progress Follow-up 1** | Implement all `model/` classes (`User`, `Character`, `Warrior`, `Mage`, `Monster`, `Item`), `FileManager` CSV I/O, and `AuthService` (hashing + 3-attempt lockout) + `LoginView`. | Lyfang & Sak |
+| **Week 3** | 30-Dec – 05-Jan | **Progress Follow-up 2** | Implement `HeroService` (Hero CRUD + duplicate check + leaderboard), `ItemService` (Item CRUD + basic & advanced search), and `DashboardView` + `ShopView`. | Setha & Lyfang |
+| **Week 4** | 06-Jan – 12-Jan | **Progress Follow-up 3** | Implement `BattleService` (turn-based combat + Monster factory + rewards) and `BattleView` (sprites, HP bars, Attack/Special Skill buttons, hit animations). | Sak & Setha |
 | **Week 5** | 13-Jan – 19-Jan | **Progress Follow-up 4** | Integrate all screens in `MainApp`, apply `style.css` & Kenney.nl/itch.io assets, test edge cases (duplicates, invalid inputs, lockout, file persistence), optional SQLite bonus. | All Members |
 | **Week 6** | 20-Jan – 23-Jan | **Final Submission & Demo** | Bug fixes, code cleanup, record demo video, write Final Report PDF (with screenshots & meeting history), package `TeamNumber-RPGBattleArena.zip`, prepare 10-min presentation. | All Members |
 
