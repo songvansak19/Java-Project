@@ -86,4 +86,8 @@ public class Animator {
     public int getFrameIndex() {
         return frameIndex;
     }
+
+    public void setFrameIndex(int index) {
+        frameIndex = index;
+    }
 }
