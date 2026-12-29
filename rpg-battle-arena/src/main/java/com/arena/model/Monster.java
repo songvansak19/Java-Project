@@ -19,7 +19,7 @@ public class Monster extends Character {
 
     @Override
     public int specialAttack(Character target) {
-        target.takeDamage((int) (attack * 1.3));
-        return (int) (attack * 1.3);
+        target.takeDamage((int) (attack * 2.5));
+        return (int) (attack * 2.5);
     }
 }
