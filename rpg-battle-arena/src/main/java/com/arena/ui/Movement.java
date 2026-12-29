@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
+import javafx.scene.control.ProgressBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.shape.Rectangle;
@@ -15,7 +16,7 @@ public class Movement {
     private Rectangle attackHitbox;
     private ArrayList<Rectangle> walls;
 
-    private final double BASE_SPEED = 200;
+    private final double BASE_SPEED = 100;
     private double speed = BASE_SPEED;
 
     private final double BASE_SPRINT = 1500;
@@ -27,13 +28,16 @@ public class Movement {
     private double attackAngle = 0;
     private final double ATTACK_RADIUS = 35;
 
+    private ProgressBar heroHpBar;
+
     public Movement(ImageView imageView, double SCALEX, Rectangle hitbox, Rectangle attackHitbox,
-            ArrayList<Rectangle> walls) {
+            ArrayList<Rectangle> walls, ProgressBar heroHpBar) {
         this.imageView = imageView;
         this.SCALEX = SCALEX;
         this.hitbox = hitbox;
         this.attackHitbox = attackHitbox;
         this.walls = walls;
+        this.heroHpBar = heroHpBar;
     }
 
     public boolean isCollision(Rectangle hitbox) {
@@ -51,7 +55,7 @@ public class Movement {
         attackAngle = Math.atan2(Y - py, X - px);
         updateAttackHitboxPosition();
     }
-    
+
     private void updateAttackHitboxPosition() {
         double px = imageView.getLayoutX() + 100;
         double py = imageView.getLayoutY() + 100;
@@ -72,24 +76,30 @@ public class Movement {
         if (keys.contains(KeyCode.S))
             imageView.setLayoutY(imageView.getLayoutY() + speed * dt);
         hitbox.setLayoutY(imageView.getLayoutY());
+        heroHpBar.setLayoutY(imageView.getLayoutY() + 50);
         if (isCollision(hitbox)) {
             imageView.setLayoutY(oldY);
             hitbox.setLayoutY(oldY);
+            heroHpBar.setLayoutY(oldY + 50);
         }
 
         // X direction
         if (keys.contains(KeyCode.A)) {
             imageView.setLayoutX(imageView.getLayoutX() - speed * dt);
-            if (!isAttack) imageView.setScaleX(-SCALEX);
+            if (!isAttack)
+                imageView.setScaleX(-SCALEX);
         }
         if (keys.contains(KeyCode.D)) {
             imageView.setLayoutX(imageView.getLayoutX() + speed * dt);
-            if (!isAttack) imageView.setScaleX(SCALEX);
+            if (!isAttack)
+                imageView.setScaleX(SCALEX);
         }
         hitbox.setLayoutX(imageView.getLayoutX());
+        heroHpBar.setLayoutX(imageView.getLayoutX() + 60);
         if (isCollision(hitbox)) {
             imageView.setLayoutX(oldX);
             hitbox.setLayoutX(oldX);
+            heroHpBar.setLayoutX(oldX + 60);
         }
 
         if (isShift) {
