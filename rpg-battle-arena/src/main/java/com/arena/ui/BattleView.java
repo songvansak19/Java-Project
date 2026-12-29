@@ -32,6 +32,7 @@ public class BattleView extends Pane {
     private Image walkImage = new Image("assets/heroes/Soldier_Walk.png", 0, 200, true, false);
     private Image attackImage = new Image("assets/heroes/Soldier_Attack01.png", 0, 200, true, false);
     private Image hurtImage = new Image("assets/heroes/Soldier_Hurt.png", 0, 200, true, false);
+    private Image deathImage = new Image("assets/heroes/Soldier_Death.png", 0, 200, true, false);
 
     private Rectangle hitbox;
     private Rectangle attackHitbox;
@@ -58,6 +59,7 @@ public class BattleView extends Pane {
     private boolean isMonsAttack = false;
     private boolean isMonsSpecAttack = false;
     private boolean isMonsDeath = false;
+    private boolean isDeath = false;
 
     private boolean heroTakeDamage = false;
     private boolean monsTakeDamage = false;
@@ -81,6 +83,7 @@ public class BattleView extends Pane {
         heroAnim.addAnimation("walk", walkImage);
         heroAnim.addAnimation("attack", attackImage);
         heroAnim.addAnimation("hurt", hurtImage);
+        heroAnim.addAnimation("death", deathImage);
         heroAnim.switchAnimation("idle", true);
 
         hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
@@ -154,27 +157,29 @@ public class BattleView extends Pane {
     }
 
     public void update(Scene scene) {
-        scene.setOnKeyPressed(e -> {
-            movement.getKeys().add(e.getCode());
-            if (e.getCode() == KeyCode.SHIFT && !movement.getShift()
-                    && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
-                            || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
-                movement.isShift();
-        });
-        scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode()));
+        if (warrior.getHp() > 0 && !isDeath) {
+            scene.setOnKeyPressed(e -> {
+                movement.getKeys().add(e.getCode());
+                if (e.getCode() == KeyCode.SHIFT && !movement.getShift()
+                        && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
+                                || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
+                    movement.isShift();
+            });
+            scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode()));
 
-        scene.setOnMousePressed(e -> {
-            if (e.getButton() == MouseButton.PRIMARY && !isAttack) {
-                isAttack = true;
-                heroAnim.switchAnimation("attack", false);
-                javafx.geometry.Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
-                movement.setMousePos(pos.getX(), pos.getY());
-            }
-            if (e.getButton() == MouseButton.SECONDARY && !movement.getShift()
-                    && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
-                            || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
-                movement.isShift();
-        });
+            scene.setOnMousePressed(e -> {
+                if (e.getButton() == MouseButton.PRIMARY && !isAttack) {
+                    isAttack = true;
+                    heroAnim.switchAnimation("attack", false);
+                    javafx.geometry.Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
+                    movement.setMousePos(pos.getX(), pos.getY());
+                }
+                if (e.getButton() == MouseButton.SECONDARY && !movement.getShift()
+                        && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
+                                || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
+                    movement.isShift();
+            });
+        }
         loop.start();
     }
 
@@ -228,7 +233,9 @@ public class BattleView extends Pane {
             boolean activeHitFrame = (heroAnim.getFrameIndex() == 3 || heroAnim.getFrameIndex() == 4) && isAttack ? true
                     : false;
             attackHitbox.setVisible(activeHitFrame);
-            if (monster.getHp() <= 0) {
+            if (isDeath && warrior.getHp() <= 0) {
+                monsAnim.switchAnimation("idle", true);
+            } else if (monster.getHp() <= 0) {
                 if (!isMonsDeath) {
                     isMonsDeath = true;
                     isMonsAttack = false;
@@ -263,7 +270,7 @@ public class BattleView extends Pane {
                 if (monsAnim.isFinished()) {
                     monsAnim.switchAnimation("walk", true);
                 }
-                if ("walk".equals(monsAnim.getCurrentName())) {
+                if ("walk".equals(monsAnim.getCurrentName()) || isDeath) {
                     monsImageView.setLayoutX(monsImageView.getLayoutX() + (dx / dist) * 75 * dt);
                     monsImageView.setLayoutY(monsImageView.getLayoutY() + (dy / dist) * 75 * dt);
                     monsHitbox.setLayoutX(monsImageView.getLayoutX());
@@ -283,7 +290,12 @@ public class BattleView extends Pane {
                 ;
 
             // Character state
-            if (isAttack) {
+            if (warrior.getHp() <= 0) {
+                if (!isDeath) {
+                    isDeath = true;
+                    heroAnim.switchAnimation("death", false);
+                }
+            } else if (isAttack) {
                 if (heroAnim.isFinished()) {
                     isAttack = false;
                 }
@@ -295,7 +307,8 @@ public class BattleView extends Pane {
             }
             heroAnim.update(now);
             monsAnim.update(now);
-            movement.update(dt, isAttack);
+            if (!isDeath && warrior.getAttack() > 0)
+                movement.update(dt, isAttack);
         }
     };
 }
