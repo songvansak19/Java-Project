@@ -6,6 +6,7 @@ import com.arena.service.BattleService;
 
 import javafx.animation.AnimationTimer;
 import javafx.scene.Scene;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -17,9 +18,12 @@ import javafx.scene.shape.Rectangle;
 public class BattleView extends Pane {
     private final double SCALEX = 1;
     private final double SCALEY = 1;
-    BattleService battleService = new BattleService();
-    Warrior warrior = new Warrior("Warrior", "Sak");
-    Monster monster = battleService.createMonster(2);
+    private BattleService battleService = new BattleService();
+    private Warrior warrior = new Warrior("Warrior", "Sak");
+    private Monster monster = battleService.createMonster(2);
+
+    private ProgressBar heroHpBar = new ProgressBar(1.0);
+    private ProgressBar monsHpBar = new ProgressBar(1.0);
 
     // Player
     private ImageView imageView;
@@ -31,6 +35,7 @@ public class BattleView extends Pane {
 
     private Rectangle hitbox;
     private Rectangle attackHitbox;
+    private Rectangle monsAttackHitbox;
     private Rectangle monsHitbox;
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;
@@ -41,7 +46,9 @@ public class BattleView extends Pane {
     private Image monsIdleImage = new Image("assets/monsters/Orc_Idle.png", 0, 200, true, false);
     private Image monsWalkImage = new Image("assets/monsters/Orc_Walk.png", 0, 200, true, false);
     private Image monsAttackImage = new Image("assets/monsters/Orc_Attack01.png", 0, 200, true, false);
+    private Image monsSpecAttackImage = new Image("assets/monsters/Orc_Attack02.png", 0, 200, true, false);
     private Image monsHurt = new Image("assets/monsters/Orc_Hurt.png", 0, 200, true, false);
+    private Image monsDeath = new Image("assets/monsters/Orc_Death.png", 0, 200, true, false);
 
     private MapView mapView;
 
@@ -49,6 +56,11 @@ public class BattleView extends Pane {
 
     private boolean isAttack = false;
     private boolean isMonsAttack = false;
+    private boolean isMonsSpecAttack = false;
+    private boolean isMonsDeath = false;
+
+    private boolean heroTakeDamage = false;
+    private boolean monsTakeDamage = false;
 
     public BattleView() {
         mapView = new MapView();
@@ -56,6 +68,13 @@ public class BattleView extends Pane {
         // Player
         imageView = new ImageView(idleImage);
         characterConfig(imageView, 100, 100);
+
+        heroHpBar.setPrefWidth(70);
+        heroHpBar.setPrefSize(70, 10);
+        heroHpBar.setStyle("-fx-border-width: 1px; -fx-accent: #2ec42e;");
+
+        // Whenever HP changes:
+        heroHpBar.setProgress((double) warrior.getHp() / warrior.getMaxHp());
 
         heroAnim = new Animator(imageView);
         heroAnim.addAnimation("idle", idleImage);
@@ -67,27 +86,43 @@ public class BattleView extends Pane {
         hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
         hitbox.setFill(Color.TRANSPARENT);
 
-        // attackHitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H * 3) /
-        // 2.0, HITBOX_W * 2, HITBOX_H * 3);
         attackHitbox = new Rectangle(HITBOX_W, HITBOX_H);
         attackHitbox.setFill(Color.TRANSPARENT);
-        // attackHitbox.setVisible(isAttack);
+        attackHitbox.setVisible(isAttack);
 
         // Monster
         monsImageView = new ImageView(monsIdleImage);
         characterConfig(monsImageView, 500, 100);
 
+        monsHpBar.setPrefWidth(70);
+        monsHpBar.setPrefSize(70, 10);
+        monsHpBar.setStyle("-fx-border-width: 1px; -fx-accent: #c42e2e;");
+
+        // Whenever HP changes:
+        monsHpBar.setProgress((double) monster.getHp() / monster.getMaxHp());
+
         monsAnim = new Animator(monsImageView);
         monsAnim.addAnimation("idle", monsIdleImage);
         monsAnim.addAnimation("walk", monsWalkImage);
         monsAnim.addAnimation("attack", monsAttackImage);
+        monsAnim.addAnimation("spec_attack", monsSpecAttackImage);
         monsAnim.addAnimation("hurt", monsHurt);
+        monsAnim.addAnimation("death", monsDeath);
         monsAnim.switchAnimation("idle", false);
 
         monsHitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
         monsHitbox.setFill(Color.TRANSPARENT);
 
-        movement = new Movement(imageView, SCALEX, hitbox, attackHitbox, mapView.getWalls());
+        monsAttackHitbox = new Rectangle(HITBOX_W, HITBOX_H);
+        monsAttackHitbox.setFill(Color.TRANSPARENT);
+        monsAttackHitbox.setVisible(isMonsAttack);
+
+        monsHitbox.setLayoutX(monsImageView.getLayoutX());
+        monsHitbox.setLayoutY(monsImageView.getLayoutY());
+        monsHpBar.setLayoutX(monsImageView.getLayoutX() + 60);
+        monsHpBar.setLayoutY(monsImageView.getLayoutY() + 50);
+
+        movement = new Movement(imageView, SCALEX, hitbox, attackHitbox, mapView.getWalls(), heroHpBar);
 
         getChildren().add(mapView.getCanvas());
         getChildren().add(attackHitbox);
@@ -95,7 +130,11 @@ public class BattleView extends Pane {
 
         getChildren().add(monsHitbox);
         getChildren().add(monsImageView);
+        getChildren().add(monsAttackHitbox);
+
         getChildren().add(imageView);
+        getChildren().add(heroHpBar);
+        getChildren().add(monsHpBar);
     }
 
     public void characterConfig(ImageView imageView, int posX, int posY) {
@@ -117,7 +156,9 @@ public class BattleView extends Pane {
     public void update(Scene scene) {
         scene.setOnKeyPressed(e -> {
             movement.getKeys().add(e.getCode());
-            if (e.getCode() == KeyCode.SHIFT && !movement.getShift())
+            if (e.getCode() == KeyCode.SHIFT && !movement.getShift()
+                    && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
+                            || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
                 movement.isShift();
         });
         scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode()));
@@ -126,9 +167,12 @@ public class BattleView extends Pane {
             if (e.getButton() == MouseButton.PRIMARY && !isAttack) {
                 isAttack = true;
                 heroAnim.switchAnimation("attack", false);
-                movement.setMousePos(e.getSceneX(), e.getSceneY());
+                javafx.geometry.Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
+                movement.setMousePos(pos.getX(), pos.getY());
             }
-            if (e.getButton() == MouseButton.SECONDARY && !movement.getShift())
+            if (e.getButton() == MouseButton.SECONDARY && !movement.getShift()
+                    && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
+                            || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
                 movement.isShift();
         });
         loop.start();
@@ -153,28 +197,90 @@ public class BattleView extends Pane {
             double dist = Math.hypot(dx, dy);
 
             // Monster movement & state
-            boolean activeHitFrame = (heroAnim.getFrameIndex() == 3 || heroAnim.getFrameIndex() == 4) && isAttack ? true : false;
-            // attackHitbox.setVisible(activeHitFrame);
-            if (activeHitFrame && isAttack && attackHitbox.getBoundsInParent().intersects(monsHitbox.getBoundsInParent())) {
+            final double ATTACK_RADIUS = 30;
+            double px = monsImageView.getLayoutX() + 100;
+            double py = monsImageView.getLayoutY() + 100;
+            double attackAngle = Math.atan2(dy, dx);
+            double hitX = px + Math.cos(attackAngle) * ATTACK_RADIUS - (monsAttackHitbox.getWidth() / 2.0);
+            double hitY = py + Math.sin(attackAngle) * ATTACK_RADIUS - (monsAttackHitbox.getHeight() / 2.0);
+
+            // ============================= //
+            boolean activeMonsHitFrame = (monsAnim.getFrameIndex() == 3 || monsAnim.getFrameIndex() == 4)
+                    && isMonsAttack ? true
+                            : false;
+            monsAttackHitbox.setVisible(activeMonsHitFrame);
+            if (activeMonsHitFrame && isMonsAttack && !heroTakeDamage
+                    && monsAttackHitbox.getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
+                if (!movement.getShift()) {
+                    if (isMonsSpecAttack) {
+                        monster.specialAttack(warrior);
+                    } else {
+                        monster.attack(warrior);
+                    }
+                }
+                heroTakeDamage = true;
+                heroHpBar.setProgress((double) warrior.getHp() / warrior.getMaxHp());
+            }
+            if (!activeMonsHitFrame)
+                heroTakeDamage = false;
+            // ============================= //
+
+            boolean activeHitFrame = (heroAnim.getFrameIndex() == 3 || heroAnim.getFrameIndex() == 4) && isAttack ? true
+                    : false;
+            attackHitbox.setVisible(activeHitFrame);
+            if (monster.getHp() <= 0) {
+                if (!isMonsDeath) {
+                    isMonsDeath = true;
+                    isMonsAttack = false;
+                    monsAnim.switchAnimation("death", false);
+                }
+            } else if (activeHitFrame && isAttack
+                    && attackHitbox.getBoundsInParent().intersects(monsHitbox.getBoundsInParent())) {
                 monsAnim.switchAnimation("hurt", false);
                 isMonsAttack = false;
+                if (!monsTakeDamage) {
+                    warrior.attack(monster);
+                    monsHpBar.setProgress((double) monster.getHp() / monster.getMaxHp());
+                    monsTakeDamage = true;
+                }
             } else if (isMonsAttack) {
                 if (monsAnim.isFinished()) {
                     isMonsAttack = false;
                 }
             } else if (dist <= 50) {
                 isMonsAttack = true;
-                monsAnim.switchAnimation("attack", false);
+                monsImageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
+                monsAttackHitbox.setLayoutX(hitX);
+                monsAttackHitbox.setLayoutY(hitY);
+                monsAttackHitbox.setRotate(Math.toDegrees(attackAngle));
+                isMonsSpecAttack = Math.random() < 0.3;
+                if (isMonsSpecAttack) {
+                    monsAnim.switchAnimation("spec_attack", false);
+                } else {
+                    monsAnim.switchAnimation("attack", false);
+                }
             } else {
                 if (monsAnim.isFinished()) {
                     monsAnim.switchAnimation("walk", true);
                 }
-                monsImageView.setLayoutX(monsImageView.getLayoutX() + (dx / dist) * 75 * dt);
-                monsImageView.setLayoutY(monsImageView.getLayoutY() + (dy / dist) * 75 * dt);
-                monsHitbox.setLayoutX(monsImageView.getLayoutX());
-                monsHitbox.setLayoutY(monsImageView.getLayoutY());
-                monsImageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
+                if ("walk".equals(monsAnim.getCurrentName())) {
+                    monsImageView.setLayoutX(monsImageView.getLayoutX() + (dx / dist) * 75 * dt);
+                    monsImageView.setLayoutY(monsImageView.getLayoutY() + (dy / dist) * 75 * dt);
+                    monsHitbox.setLayoutX(monsImageView.getLayoutX());
+                    monsHitbox.setLayoutY(monsImageView.getLayoutY());
+                    monsHpBar.setLayoutX(monsImageView.getLayoutX() + 60);
+                    monsHpBar.setLayoutY(monsImageView.getLayoutY() + 50);
+                    monsImageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
+
+                    monsAttackHitbox.setLayoutX(hitX);
+                    monsAttackHitbox.setLayoutY(hitY);
+                    monsAttackHitbox.setRotate(Math.toDegrees(attackAngle));
+                }
             }
+            if (!activeHitFrame)
+                monsTakeDamage = false;
+            if (isMonsDeath)
+                ;
 
             // Character state
             if (isAttack) {
@@ -182,8 +288,7 @@ public class BattleView extends Pane {
                     isAttack = false;
                 }
             } else if (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
-                    || movement.getKeys().contains(KeyCode.A)
-                    || movement.getKeys().contains(KeyCode.D)) {
+                    || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)) {
                 heroAnim.switchAnimation("walk", true);
             } else {
                 heroAnim.switchAnimation("idle", true);
