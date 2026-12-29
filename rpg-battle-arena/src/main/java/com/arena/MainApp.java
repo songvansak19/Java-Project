@@ -15,10 +15,14 @@ import javafx.stage.Stage;
 
 public class MainApp extends Application {
     private Scene scene;
+    private final double SCALEX = 2;
+    private final double SCALEY = 2;
 
     @Override
     public void start(Stage stage) throws IOException {
         BattleView battleView = new BattleView();
+        battleView.setScaleX(SCALEX);
+        battleView.setScaleY(SCALEY);
         double mapWidth = battleView.getMapWidth();
         double mapHeight = battleView.getMapHeight();
 
@@ -30,7 +34,7 @@ public class MainApp extends Application {
         root.setAlignment(Pos.CENTER);
         root.setStyle("-fx-background-color: #111116;");
 
-        scene = new Scene(root, mapWidth, mapHeight, Color.web("#111116"));
+        scene = new Scene(root, mapWidth * SCALEX, mapHeight * SCALEY, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         battleView.update(scene);
