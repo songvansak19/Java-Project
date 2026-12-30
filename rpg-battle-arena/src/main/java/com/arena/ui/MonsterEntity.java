@@ -87,7 +87,6 @@ public class MonsterEntity {
     public void update(long now, double dt, ImageView character, Warrior warrior, boolean isHeroAttack, Rectangle heroHitbox,
             Rectangle heroAttackHitbox,
             Animator heroAnim,
-            boolean heroTakeDamage,
             boolean isHeroDeath) {
         animator.update(now);
 
@@ -107,9 +106,10 @@ public class MonsterEntity {
         // attacking hero //
         boolean activeHitFrame = (animator.getFrameIndex() == 3 || animator.getFrameIndex() == 4) && isAttack ? true
                 : false;
-        if (activeHitFrame && isAttack && !heroTakeDamage
+        if (activeHitFrame && isAttack && !isHeroTakeDamage
                 && attackHitbox.getBoundsInParent().intersects(heroHitbox.getBoundsInParent())) {
-            if (Math.random() < 0.3) {
+            isSpecAttack = Math.random() < 0.3;
+            if (isSpecAttack) {
                 data.specialAttack(warrior);
             } else data.attack(warrior);
             isHeroTakeDamage = true;
@@ -150,7 +150,6 @@ public class MonsterEntity {
             attackHitbox.setLayoutX(hitX);
             attackHitbox.setLayoutY(hitY);
             attackHitbox.setRotate(Math.toDegrees(attackAngle));
-            isSpecAttack = Math.random() < 0.3;
             if (isSpecAttack) {
                 animator.switchAnimation("spec_attack", false);
             } else {
