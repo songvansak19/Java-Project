@@ -1,8 +1,10 @@
 package com.arena.ui;
 
+import com.arena.model.Item;
 import com.arena.model.Monster;
 import com.arena.model.Warrior;
 import com.arena.service.BattleService;
+import com.arena.service.ItemService;
 
 import javafx.animation.AnimationTimer;
 import javafx.scene.Scene;
@@ -10,6 +12,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
@@ -194,7 +197,7 @@ public class BattleView extends Pane {
                 lastTime = now;
                 return;
             }
-
+            // Camera
             double playerCenterX = imageView.getLayoutX() + 100;
             double playerCenterY = imageView.getLayoutY() + 100;
 
@@ -207,17 +210,32 @@ public class BattleView extends Pane {
             setTranslateX(getTranslateX() + (targetX - getTranslateX()) * 2 * dt);
             setTranslateY(getTranslateY() + (targetY - getTranslateY()) * 2 * dt);
 
+            // monster movement & state
             double dx = imageView.getLayoutX() - monsImageView.getLayoutX();
             double dy = imageView.getLayoutY() - monsImageView.getLayoutY();
             double dist = Math.hypot(dx, dy);
 
-            // Monster movement & state
             final double ATTACK_RADIUS = 30;
             double px = monsImageView.getLayoutX() + 100;
             double py = monsImageView.getLayoutY() + 100;
             double attackAngle = Math.atan2(dy, dx);
             double hitX = px + Math.cos(attackAngle) * ATTACK_RADIUS - (monsAttackHitbox.getWidth() / 2.0);
             double hitY = py + Math.sin(attackAngle) * ATTACK_RADIUS - (monsAttackHitbox.getHeight() / 2.0);
+
+            // F1 opens and closes the shop menu
+            ItemService shop = new ItemService();
+            shop.addItem(new Item("S1", "Iron Sword", "Sword", 30, 5));
+            shop.addItem(new Item("R1", "Power Ring", "Ring", 50, 8));
+            // MenuView menu = new MenuView(shop, battleView.getHero());
+            // menu.setMaxSize(720, 600);
+            // menu.setOnMousePressed(e -> e.consume()); // clicks don't reach the game
+            // scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            //     if (e.getCode() != KeyCode.F1)
+            //         return;
+            //     if (!root.getChildren().remove(menu))
+            //         root.getChildren().add(menu);
+            //     e.consume();
+            // });
 
             // ============================= //
             boolean activeMonsHitFrame = (monsAnim.getFrameIndex() == 3 || monsAnim.getFrameIndex() == 4)
@@ -320,4 +338,9 @@ public class BattleView extends Pane {
                 movement.update(dt, isAttack);
         }
     };
+
+    public Warrior getHero() {
+        return warrior;
+    }
+
 }
