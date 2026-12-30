@@ -1,4 +1,7 @@
 package com.arena.service;
+import com.arena.model.Character;
+import com.arena.model.Mage;
+import com.arena.model.Warrior;
 
 import com.arena.model.Item;
 import java.util.ArrayList;
@@ -66,6 +69,32 @@ public class ItemService {
         return result;
     }
 
+        // Buy and equip: the new item replaces the old one
+    public boolean buyItem(Character hero, String itemId) {
+        Item item = items.get(itemId);
+        if (item == null) return false;
+
+        String equipped;
+        if (hero instanceof Warrior w) equipped = w.getEquippedItemName();
+        else equipped = ((Mage) hero).getEquippedItemName();
+        if (item.getName().equals(equipped)) return false; // already equipped
+
+        boolean paid;
+        if (hero instanceof Warrior w) paid = w.spendGold(item.getPrice());
+        else paid = ((Mage) hero).spendGold(item.getPrice());
+        if (!paid) return false; // not enough gold
+
+        int oldBonus = 0;
+        for (Item i : items.values()) {
+            if (i.getName().equals(equipped)) oldBonus = i.getBonusAtk();
+        }
+        hero.setAttack(hero.getAttack() - oldBonus + item.getBonusAtk());
+
+        if (hero instanceof Warrior w) w.setEquippedItemName(item.getName());
+        else ((Mage) hero).setEquippedItemName(item.getName());
+        return true;
+    }
+
     private boolean nameTaken(String name, String ownId) {
         for (Item i : items.values()) {
             if (!i.getId().equals(ownId) && i.getName().equalsIgnoreCase(name.trim())) return true;
@@ -73,11 +102,5 @@ public class ItemService {
         return false;
     }
 
-    // Temporary test: delete after checking
-    public static void main(String[] args) {
-        ItemService shop = new ItemService();
-        shop.addItem(new Item("S1", "Iron Sword", "Sword", 50, 5));
-        shop.addItem(new Item("R1", "Power Ring", "Ring", 120, 8));
-        System.out.println(shop.advancedSearch("", 0, 100, 1));
-    }
+    
 }
