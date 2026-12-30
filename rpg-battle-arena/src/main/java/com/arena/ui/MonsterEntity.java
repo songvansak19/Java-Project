@@ -159,7 +159,7 @@ public class MonsterEntity {
             if (animator.isFinished()) {
                 animator.switchAnimation("walk", true);
             }
-            if ("walk".equals(animator.getCurrentName()) || isDeath) {
+            if ("walk".equals(animator.getCurrentName()) || !isDeath) {
                 imageView.setLayoutX(imageView.getLayoutX() + (dx / dist) * 75 * dt);
                 imageView.setLayoutY(imageView.getLayoutY() + (dy / dist) * 75 * dt);
                 hitbox.setLayoutX(imageView.getLayoutX());
@@ -171,7 +171,7 @@ public class MonsterEntity {
                 attackHitbox.setLayoutX(hitX);
                 attackHitbox.setLayoutY(hitY);
                 attackHitbox.setRotate(Math.toDegrees(attackAngle));
-            }
+            } else animator.switchAnimation("idle", true);
         }
         if (!activeHeroHitFrame)
             takeDamge = false;

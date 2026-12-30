@@ -139,6 +139,7 @@ public class BattleView extends Pane {
     AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
         private long lastTime = 0;
         private double dt;
+        private long spawnTime = 0;
 
         @Override
         public void handle(long now) {
@@ -146,6 +147,17 @@ public class BattleView extends Pane {
                 lastTime = now;
                 return;
             }
+
+            if (now - spawnTime >= 3_000_000_000L && !isDeath) {
+                spawnTime = now;
+                double spawnX = Math.random() * (getMapWidth() - 200);
+                double spawnY = Math.random() * (getMapHeight() - 200);
+                MonsterEntity newMonsterEntity = new MonsterEntity(new BattleService().createMonster(2), spawnX, spawnY,
+                        SCALEX, SCALEY);
+                monsters.add(newMonsterEntity);
+                newMonsterEntity.addToPane(BattleView.this);
+            }
+            
             // Camera
             double playerCenterX = imageView.getLayoutX() + 100;
             double playerCenterY = imageView.getLayoutY() + 100;
