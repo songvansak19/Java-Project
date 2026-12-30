@@ -20,12 +20,12 @@ public class MonsterEntity {
     private ProgressBar hpBar = new ProgressBar(1.0);
     private boolean isAttack, isSpecAttack, isDeath, takeDamge, isHeroTakeDamage;
 
-    private static final Image IDLE_IMG = new Image("assets/monsters/Orc_Idle.png", 0, 200, true, false);
-    private static final Image WALK_IMG = new Image("assets/monsters/Orc_Walk.png", 0, 200, true, false);
-    private static final Image ATTACK_IMG = new Image("assets/monsters/Orc_Attack01.png", 0, 200, true, false);
-    private static final Image SPEC_ATTACK_IMG = new Image("assets/monsters/Orc_Attack02.png", 0, 200, true, false);
-    private static final Image HURT_IMG = new Image("assets/monsters/Orc_Hurt.png", 0, 200, true, false);
-    private static final Image DEATH_IMG = new Image("assets/monsters/Orc_Death.png", 0, 200, true, false);
+    private final Image IDLE_IMG = new Image("assets/monsters/Orc_Idle.png", 0, 200, true, false);
+    private final Image WALK_IMG = new Image("assets/monsters/Orc_Walk.png", 0, 200, true, false);
+    private final Image ATTACK_IMG = new Image("assets/monsters/Orc_Attack01.png", 0, 200, true, false);
+    private final Image SPEC_ATTACK_IMG = new Image("assets/monsters/Orc_Attack02.png", 0, 200, true, false);
+    private final Image HURT_IMG = new Image("assets/monsters/Orc_Hurt.png", 0, 200, true, false);
+    private final Image DEATH_IMG = new Image("assets/monsters/Orc_Death.png", 0, 200, true, false);
 
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;

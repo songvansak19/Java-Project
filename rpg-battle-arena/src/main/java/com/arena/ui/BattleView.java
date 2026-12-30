@@ -126,7 +126,7 @@ public class BattleView extends Pane {
                     movement.isShift();
             });
         }
-        // Start the animation loop from the below AnimationTimer class
+        // Start the animation loop and timer from the below AnimationTimer class
         loop.start();
     }
 
