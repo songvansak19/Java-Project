@@ -100,7 +100,7 @@ public class MonsterEntity {
 
         attackHitbox.setRotate(Math.toDegrees(attackAngle));
 
-        // attacking hero //
+        // Monster attacking hero
         boolean activeHitFrame = (animator.getFrameIndex() == 3 || animator.getFrameIndex() == 4) && isAttack ? true
                 : false;
         if (activeHitFrame && isAttack && !isHeroTakeDamage
@@ -114,7 +114,7 @@ public class MonsterEntity {
         if (!activeHitFrame)
             isHeroTakeDamage = false;
 
-        // taking damage & other state
+        // Mosnter taking damage & other states 
         boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack() ? true
                 : false;
         if (battleView.isDeath()) {
@@ -174,6 +174,7 @@ public class MonsterEntity {
             takeDamge = false;
     }
 
+    // Getter methods
     public boolean isDead() {
         return isDeath && animator.isFinished();
     }
