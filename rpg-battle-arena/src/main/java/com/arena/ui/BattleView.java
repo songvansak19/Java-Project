@@ -16,6 +16,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class BattleView extends Pane {
+    private Scene scene;
+
     private final double SCALEX = 1;
     private final double SCALEY = 1;
     private BattleService battleService = new BattleService();
@@ -157,6 +159,7 @@ public class BattleView extends Pane {
     }
 
     public void update(Scene scene) {
+        this.scene = scene;
         if (warrior.getHp() > 0 && !isDeath) {
             scene.setOnKeyPressed(e -> {
                 movement.getKeys().add(e.getCode());
@@ -186,7 +189,7 @@ public class BattleView extends Pane {
     AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
         private long lastTime = 0;
         private double dt;
-
+        
         @Override
         public void handle(long now) {
             if (lastTime == 0) {
@@ -194,8 +197,17 @@ public class BattleView extends Pane {
                 return;
             }
 
+            double playerCenterX = imageView.getLayoutX() + 100;
+            double playerCenterY = imageView.getLayoutY() + 100;
+
+            double targetX = -(playerCenterX - getMapWidth() / 2.0) * getScaleX();
+            double targetY = -(playerCenterY - getMapHeight() / 2.0) * getScaleY();
+
             dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.05);
             lastTime = now;
+
+            setTranslateX(getTranslateX() + (targetX - getTranslateX()) * 2 * dt);
+            setTranslateY(getTranslateY() + (targetY - getTranslateY()) * 2 * dt);
 
             double dx = imageView.getLayoutX() - monsImageView.getLayoutX();
             double dy = imageView.getLayoutY() - monsImageView.getLayoutY();

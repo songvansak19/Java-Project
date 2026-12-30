@@ -34,7 +34,7 @@ public class MainApp extends Application {
         root.setAlignment(Pos.CENTER);
         root.setStyle("-fx-background-color: #111116;");
 
-        scene = new Scene(root, mapWidth * SCALEX, mapHeight * SCALEY, Color.web("#111116"));
+        scene = new Scene(root, 1920, 1280, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         battleView.update(scene);
