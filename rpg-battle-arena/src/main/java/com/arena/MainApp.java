@@ -5,6 +5,7 @@ package com.arena;
 import java.io.IOException;
 
 import com.arena.ui.BattleView;
+import com.arena.ui.LoginView;
 import com.arena.ui.MenuView;
 
 import javafx.application.Application;
@@ -15,7 +16,10 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 import com.arena.model.Item;
+import com.arena.service.AuthService;
 import com.arena.service.ItemService;
+import com.arena.storage.FileManager;
+
 // import com.arena.ui.MenuView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -27,6 +31,15 @@ public class MainApp extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        AuthService auth = new AuthService(new FileManager());
+        LoginView login = new LoginView(auth, user -> {
+            System.out.println("Logged in: " + user.getUsername());
+            // later: switch to DashboardView here
+        });
+        stage.setScene(new Scene(login, 600, 400));
+        stage.setTitle("Dungeon Game");
+        stage.show();
+
         BattleView battleView = new BattleView();
         battleView.setScaleX(SCALEX);
         battleView.setScaleY(SCALEY);
