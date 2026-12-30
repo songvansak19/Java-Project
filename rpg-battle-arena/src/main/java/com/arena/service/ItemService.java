@@ -1,15 +1,17 @@
 package com.arena.service;
+
 import com.arena.model.Character;
+import com.arena.model.Item;
 import com.arena.model.Mage;
 import com.arena.model.Warrior;
-
-import com.arena.model.Item;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
 public class ItemService {
     private final HashMap<String, Item> items = new HashMap<>();
+    private final HashMap<Character, Integer> appliedBonus = new HashMap<>();
+    private final HashMap<Character, List<Item>> inventory = new HashMap<>();
 
     // Create (no duplicate ID or name)
     public boolean addItem(Item item) {
@@ -69,30 +71,62 @@ public class ItemService {
         return result;
     }
 
-        // Buy and equip: the new item replaces the old one
+    // Buy: pay once, the item goes to the inventory
     public boolean buyItem(Character hero, String itemId) {
         Item item = items.get(itemId);
-        if (item == null) return false;
-
-        String equipped;
-        if (hero instanceof Warrior w) equipped = w.getEquippedItemName();
-        else equipped = ((Mage) hero).getEquippedItemName();
-        if (item.getName().equals(equipped)) return false; // already equipped
+        if (item == null || owns(hero, itemId)) return false;
 
         boolean paid;
         if (hero instanceof Warrior w) paid = w.spendGold(item.getPrice());
         else paid = ((Mage) hero).spendGold(item.getPrice());
         if (!paid) return false; // not enough gold
 
-        int oldBonus = 0;
-        for (Item i : items.values()) {
-            if (i.getName().equals(equipped)) oldBonus = i.getBonusAtk();
-        }
-        hero.setAttack(hero.getAttack() - oldBonus + item.getBonusAtk());
-
-        if (hero instanceof Warrior w) w.setEquippedItemName(item.getName());
-        else ((Mage) hero).setEquippedItemName(item.getName());
+        inventory.computeIfAbsent(hero, h -> new ArrayList<>()).add(item);
         return true;
+    }
+
+    public List<Item> getInventory(Character hero) {
+        return new ArrayList<>(inventory.getOrDefault(hero, new ArrayList<>()));
+    }
+
+    public boolean owns(Character hero, String itemId) {
+        for (Item i : getInventory(hero)) {
+            if (i.getId().equals(itemId)) return true;
+        }
+        return false;
+    }
+
+    // Equip an owned item: it replaces the old one
+    public boolean equipItem(Character hero, Item item) {
+        if (!getInventory(hero).contains(item)) return false;
+        unequip(hero);
+        hero.setAttack(hero.getAttack() + item.getBonusAtk());
+        appliedBonus.put(hero, item.getBonusAtk());
+        setEquipped(hero, item.getName());
+        return true;
+    }
+
+    public void unequip(Character hero) {
+        hero.setAttack(hero.getAttack() - appliedBonus.getOrDefault(hero, 0));
+        appliedBonus.remove(hero);
+        setEquipped(hero, "None");
+    }
+
+    // Remove from the inventory only, never from the shop
+    public boolean discardItem(Character hero, Item item) {
+        if (!getInventory(hero).contains(item)) return false;
+        if (item.getName().equals(getEquipped(hero))) unequip(hero);
+        return inventory.get(hero).remove(item);
+    }
+
+    public String getEquipped(Character hero) {
+        if (hero instanceof Warrior w) return w.getEquippedItemName();
+        return ((Mage) hero).getEquippedItemName();
+    }
+
+    private void setEquipped(Character hero, String name) {
+        if (hero instanceof Warrior w) w.setEquippedItemName(name);
+        else ((Mage) hero).setEquippedItemName(name);
     }
 
     private boolean nameTaken(String name, String ownId) {
@@ -101,6 +135,4 @@ public class ItemService {
         }
         return false;
     }
-
-    
 }

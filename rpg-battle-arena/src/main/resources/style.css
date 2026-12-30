@@ -1,0 +1,31 @@
+.shop { -fx-background-color: #1e1e2e; }
+
+.shop .label {
+    -fx-text-fill: #f5d76e;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.shop .text-field {
+    -fx-background-color: #2b2b3d;
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #9999aa;
+}
+.shop .button {
+    -fx-background-color: #c0392b;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 8 24;
+}
+.shop .button:hover { -fx-background-color: #e74c3c; }
+
+.shop .table-view,
+.shop .table-row-cell { -fx-background-color: #2b2b3d; }
+.shop .table-row-cell:selected { -fx-background-color: #6c4ab6; }
+.shop .table-cell { -fx-text-fill: white; }
+
+.shop .column-header,
+.shop .column-header-background,
+.shop .filler { -fx-background-color: #44445a; }
+.shop .column-header .label { -fx-text-fill: white; }
+.shop .nav-button { -fx-background-color: #6c4ab6; -fx-padding: 0; }
+.shop .nav-button:hover { -fx-background-color: #8a63d2; }

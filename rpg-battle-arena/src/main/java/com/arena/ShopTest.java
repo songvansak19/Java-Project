@@ -7,6 +7,7 @@ import com.arena.ui.ShopView;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import com.arena.ui.MenuView;
 
 // Temporary: opens only the shop
 public class ShopTest {
@@ -18,7 +19,9 @@ public class ShopTest {
 
             Stage stage = new Stage();
             stage.setTitle("Shop Test");
-            stage.setScene(new Scene(new ShopView(shop, new Warrior("Test", "setha")), 520, 400));
+            Scene scene = new Scene(new MenuView(shop, new Warrior("Test", "setha")), 720, 600);
+            scene.getStylesheets().add(ShopTest.class.getResource("/style.css").toExternalForm());
+            stage.setScene(scene);
             stage.show();
         });
     }
