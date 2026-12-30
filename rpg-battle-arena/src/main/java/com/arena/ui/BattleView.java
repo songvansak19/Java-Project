@@ -173,8 +173,7 @@ public class BattleView extends Pane {
 
             // monster movement & state
             for (MonsterEntity monsterEntity : monsters) {
-                monsterEntity.update(now, dt, imageView, warrior, isAttack, hitbox, attackHitbox, heroAnim,
-                        isDeath);
+                monsterEntity.update(now, dt, warrior, BattleView.this);
             }
             heroHpBar.setProgress((double) warrior.getHp() / warrior.getMaxHp());
 
@@ -205,4 +204,27 @@ public class BattleView extends Pane {
         return warrior;
     }
 
+    public ImageView getImageView() {
+        return imageView;
+    }
+
+    public Animator getHeroAnim() {
+        return heroAnim;
+    }
+
+    public Rectangle getHitbox() {
+        return hitbox;
+    }
+
+    public Rectangle getAttackHitbox() {
+        return attackHitbox;
+    }
+
+    public boolean isAttack() {
+        return isAttack;
+    }
+
+    public boolean isDeath() {
+        return isDeath;
+    }
 }

@@ -84,14 +84,11 @@ public class MonsterEntity {
             pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
     }
 
-    public void update(long now, double dt, ImageView character, Warrior warrior, boolean isHeroAttack, Rectangle heroHitbox,
-            Rectangle heroAttackHitbox,
-            Animator heroAnim,
-            boolean isHeroDeath) {
+    public void update(long now, double dt, Warrior warrior, BattleView battleView) {
         animator.update(now);
 
-        double dx = character.getLayoutX() - imageView.getLayoutX();
-        double dy = character.getLayoutY() - imageView.getLayoutY();
+        double dx = battleView.getImageView().getLayoutX() - imageView.getLayoutX();
+        double dy = battleView.getImageView().getLayoutY() - imageView.getLayoutY();
         double dist = Math.hypot(dx, dy);
 
         final double ATTACK_RADIUS = 30;
@@ -107,7 +104,7 @@ public class MonsterEntity {
         boolean activeHitFrame = (animator.getFrameIndex() == 3 || animator.getFrameIndex() == 4) && isAttack ? true
                 : false;
         if (activeHitFrame && isAttack && !isHeroTakeDamage
-                && attackHitbox.getBoundsInParent().intersects(heroHitbox.getBoundsInParent())) {
+                && attackHitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent())) {
             isSpecAttack = Math.random() < 0.3;
             if (isSpecAttack) {
                 data.specialAttack(warrior);
@@ -118,9 +115,9 @@ public class MonsterEntity {
             isHeroTakeDamage = false;
 
         // taking damage & other state
-        boolean activeHeroHitFrame = (heroAnim.getFrameIndex() == 3 || heroAnim.getFrameIndex() == 4) && isHeroAttack ? true
+        boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack() ? true
                 : false;
-        if (isHeroDeath) {
+        if (battleView.isDeath()) {
             if (animator.isFinished())
                 animator.switchAnimation("idle", true);
         } else if (data.getHp() <= 0) {
@@ -132,7 +129,7 @@ public class MonsterEntity {
                 animator.switchAnimation("death", false);
             }
         } else if (activeHeroHitFrame
-                && heroAttackHitbox.getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
+                && battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
             animator.switchAnimation("hurt", false);
             isAttack = false;
             if (!takeDamge) {
