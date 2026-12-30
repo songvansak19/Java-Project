@@ -5,6 +5,7 @@ package com.arena;
 import java.io.IOException;
 
 import com.arena.ui.BattleView;
+import com.arena.ui.MenuView;
 
 import javafx.application.Application;
 import javafx.geometry.Pos;
@@ -44,6 +45,20 @@ public class MainApp extends Application {
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         battleView.update(scene);
+        // press "I" opens and closes the shop menu
+        ItemService shop = new ItemService();
+        shop.addItem(new Item("S1", "Iron Sword", "Sword", 30, 5));
+        shop.addItem(new Item("R1", "Power Ring", "Ring", 50, 8));
+        MenuView menu = new MenuView(shop, battleView.getHero());
+        menu.setMaxSize(1280, 720);
+        menu.setOnMousePressed(e -> e.consume()); // clicks don't reach the game
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() != KeyCode.I)
+                return;
+            if (!root.getChildren().remove(menu))
+                root.getChildren().add(menu);
+            e.consume();
+        });
 
         stage.setTitle("RPG Battle Arena");
         stage.setResizable(false);
