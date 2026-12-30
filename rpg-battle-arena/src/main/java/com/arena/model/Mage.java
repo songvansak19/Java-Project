@@ -2,7 +2,7 @@ package com.arena.model;
 
 public class Mage extends Character {
     private String ownerUsername;
-    private int gold = 50;
+    private int gold = 500;
     private int wins = 0;
     private String equippedItemName = "None";
 
