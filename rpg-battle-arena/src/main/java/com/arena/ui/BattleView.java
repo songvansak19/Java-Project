@@ -286,8 +286,6 @@ public class BattleView extends Pane {
             }
             if (!activeHitFrame)
                 monsTakeDamage = false;
-            if (isMonsDeath)
-                ;
 
             // Character state
             if (warrior.getHp() <= 0) {
