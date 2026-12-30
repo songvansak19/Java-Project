@@ -1,6 +1,8 @@
 package com.arena.ui;
 
-import com.arena.model.Monster;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.arena.model.Warrior;
 import com.arena.service.BattleService;
 
@@ -18,9 +20,7 @@ import javafx.scene.shape.Rectangle;
 public class BattleView extends Pane {
     private final double SCALEX = 1;
     private final double SCALEY = 1;
-    private BattleService battleService = new BattleService();
     private Warrior warrior = new Warrior("Warrior", "Sak");
-    private Monster monster = battleService.createMonster(2);
 
     private ProgressBar heroHpBar = new ProgressBar(1.0);
 
@@ -39,7 +39,9 @@ public class BattleView extends Pane {
     private final double HITBOX_H = 40;
 
     // Mosnter
-    private MonsterEntity monsterEntity;
+    private ArrayList<MonsterEntity> monsters = new ArrayList<>(List.of(
+            new MonsterEntity(new BattleService().createMonster(2), 500, 500, SCALEX, SCALEY),
+            new MonsterEntity(new BattleService().createMonster(2), 500, 100, SCALEX, SCALEY)));
 
     private MapView mapView;
 
@@ -47,8 +49,6 @@ public class BattleView extends Pane {
 
     private boolean isAttack = false;
     private boolean isDeath = false;
-
-    private boolean heroTakeDamage = false;
 
     public BattleView() {
         mapView = new MapView();
@@ -79,16 +79,15 @@ public class BattleView extends Pane {
         attackHitbox.setFill(Color.TRANSPARENT);
         attackHitbox.setVisible(isAttack);
 
-        // Monster
-        monsterEntity = new MonsterEntity(monster, 500, 500, SCALEX, SCALEY);
-
         movement = new Movement(imageView, SCALEX, hitbox, attackHitbox, mapView.getWalls(), heroHpBar);
 
         getChildren().add(mapView.getCanvas());
         getChildren().add(attackHitbox);
         getChildren().add(hitbox);
 
-        monsterEntity.addToPane(this);
+        for (MonsterEntity monsterEntity : monsters) {
+            monsterEntity.addToPane(this);
+        }
 
         getChildren().add(imageView);
         getChildren().add(heroHpBar);
@@ -161,11 +160,11 @@ public class BattleView extends Pane {
             setTranslateY(getTranslateY() + (targetY - getTranslateY()) * 2 * dt);
 
             // monster movement & state
-            monsterEntity.update(now, dt, imageView, warrior, isAttack, hitbox, attackHitbox, heroAnim, heroTakeDamage, isDeath);
-            heroTakeDamage = monsterEntity.getHeroTakeDamage();
-            if (heroTakeDamage) {
-                heroHpBar.setProgress((double) warrior.getHp() / warrior.getMaxHp());
+            for (MonsterEntity monsterEntity : monsters) {
+                monsterEntity.update(now, dt, imageView, warrior, isAttack, hitbox, attackHitbox, heroAnim,
+                        isDeath);
             }
+            heroHpBar.setProgress((double) warrior.getHp() / warrior.getMaxHp());
 
             // Character state
             if (warrior.getHp() <= 0) {
