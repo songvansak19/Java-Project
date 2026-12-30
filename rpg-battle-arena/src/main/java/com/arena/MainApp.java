@@ -34,12 +34,18 @@ public class MainApp extends Application {
         AuthService auth = new AuthService(new FileManager());
         LoginView login = new LoginView(auth, user -> {
             System.out.println("Logged in: " + user.getUsername());
-            // later: switch to DashboardView here
+            showBattle(stage);
         });
-        stage.setScene(new Scene(login, 600, 400));
-        stage.setTitle("Dungeon Game");
-        stage.show();
+        Scene loginScene = new Scene(login, 600, 400);
 
+        stage.setTitle("RPG Battle Arena");
+        stage.setResizable(false);
+        stage.setScene(loginScene);
+        stage.centerOnScreen();
+        stage.show();
+    }
+
+    private void showBattle(Stage stage) {
         BattleView battleView = new BattleView();
         battleView.setScaleX(SCALEX);
         battleView.setScaleY(SCALEY);
@@ -73,11 +79,8 @@ public class MainApp extends Application {
             e.consume();
         });
 
-        stage.setTitle("RPG Battle Arena");
-        stage.setResizable(false);
         stage.setScene(scene);
         stage.centerOnScreen();
-        stage.show();
     }
 
     public static void main(String[] args) {
