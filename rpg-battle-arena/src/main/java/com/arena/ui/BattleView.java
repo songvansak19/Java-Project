@@ -16,7 +16,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class BattleView extends Pane {
-    private Scene scene;
 
     private final double SCALEX = 1;
     private final double SCALEY = 1;
@@ -159,7 +158,6 @@ public class BattleView extends Pane {
     }
 
     public void update(Scene scene) {
-        this.scene = scene;
         if (warrior.getHp() > 0 && !isDeath) {
             scene.setOnKeyPressed(e -> {
                 movement.getKeys().add(e.getCode());
@@ -171,7 +169,7 @@ public class BattleView extends Pane {
             scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode()));
 
             scene.setOnMousePressed(e -> {
-                if (e.getButton() == MouseButton.PRIMARY && !isAttack) {
+                if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDeath) {
                     isAttack = true;
                     heroAnim.switchAnimation("attack", false);
                     javafx.geometry.Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
@@ -189,7 +187,7 @@ public class BattleView extends Pane {
     AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
         private long lastTime = 0;
         private double dt;
-        
+
         @Override
         public void handle(long now) {
             if (lastTime == 0) {
@@ -246,7 +244,8 @@ public class BattleView extends Pane {
                     : false;
             attackHitbox.setVisible(activeHitFrame);
             if (isDeath && warrior.getHp() <= 0) {
-                monsAnim.switchAnimation("idle", true);
+                if (monsAnim.isFinished())
+                    monsAnim.switchAnimation("idle", true);
             } else if (monster.getHp() <= 0) {
                 if (!isMonsDeath) {
                     isMonsDeath = true;
