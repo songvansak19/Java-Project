@@ -1,20 +1,24 @@
 package com.arena.ui;
 
 import com.arena.model.Monster;
+import com.arena.model.Warrior;
 
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class MonsterEntity {
+    private Pane pane;
+
     private Monster data;
     private ImageView imageView;
     private Animator animator;
     private Rectangle hitbox, attackHitbox;
-    private ProgressBar hpBar;
-    private boolean isAttack, isMonsSpecAttack, isDeath, takeDamge;
+    private ProgressBar hpBar = new ProgressBar(1.0);
+    private boolean isAttack, isSpecAttack, isDeath, takeDamge, isHeroTakeDamage;
 
     private static final Image IDLE_IMG = new Image("assets/monsters/Orc_Idle.png", 0, 200, true, false);
     private static final Image WALK_IMG = new Image("assets/monsters/Orc_Walk.png", 0, 200, true, false);
@@ -23,11 +27,43 @@ public class MonsterEntity {
     private static final Image HURT_IMG = new Image("assets/monsters/Orc_Hurt.png", 0, 200, true, false);
     private static final Image DEATH_IMG = new Image("assets/monsters/Orc_Death.png", 0, 200, true, false);
 
-    public MonsterEntity(Monster data) {
+    private final double HITBOX_W = 30;
+    private final double HITBOX_H = 40;
+
+    private double SCALEX;
+
+    private long lastTime = 0;
+
+    public MonsterEntity(Monster data, double spawnX, double spawnY, double SCALEX, double SCALEY) {
         this.data = data;
+        this.SCALEX = SCALEX;
 
         imageView = new ImageView(IDLE_IMG);
         animator = new Animator(imageView);
+
+        imageView.setScaleX(SCALEX);
+        imageView.setScaleY(SCALEY);
+        imageView.setLayoutX(spawnX);
+        imageView.setLayoutY(spawnY);
+        imageView.setSmooth(false);
+
+        hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
+        hitbox.setFill(Color.TRANSPARENT);
+
+        attackHitbox = new Rectangle(HITBOX_W, HITBOX_H);
+        attackHitbox.setFill(Color.TRANSPARENT);
+        attackHitbox.setVisible(isAttack);
+
+        hitbox.setLayoutX(imageView.getLayoutX());
+        hitbox.setLayoutY(imageView.getLayoutY());
+
+        hpBar.setLayoutX(imageView.getLayoutX() + 60);
+        hpBar.setLayoutY(imageView.getLayoutY() + 50);
+        hpBar.setPrefWidth(70);
+        hpBar.setPrefSize(70, 10);
+        hpBar.setStyle("-fx-border-width: 1px; -fx-accent: #c42e2e;");
+
+        hpBar.setProgress((double) data.getHp() / data.getMaxHp());
 
         animator.addAnimation("idle", IDLE_IMG);
         animator.addAnimation("walk", WALK_IMG);
@@ -35,26 +71,118 @@ public class MonsterEntity {
         animator.addAnimation("spec_attack", SPEC_ATTACK_IMG);
         animator.addAnimation("hurt", HURT_IMG);
         animator.addAnimation("death", DEATH_IMG);
-
-    }
-
-    MonsterEntity(Monster data, double spawnX, double spawnY) {
-        this.data = data;
+        animator.switchAnimation("idle", false);
     }
 
     public void addToPane(Pane pane) {
-
+        this.pane = pane;
+        pane.getChildren().addAll(imageView, hitbox, attackHitbox, hpBar);
     }
 
-    public void removeFromePane() {
-
+    public void removeFromePane(long now) {
+        if (isDeath && animator.isFinished() && now - lastTime >= 3_000_000_000L)
+            pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
     }
 
-    public void update(long now, double dt) {
+    public void update(long now, double dt, ImageView character, Warrior warrior, boolean isHeroAttack, Rectangle heroHitbox,
+            Rectangle heroAttackHitbox,
+            Animator heroAnim,
+            boolean heroTakeDamage,
+            boolean isHeroDeath) {
+        animator.update(now);
 
+        double dx = character.getLayoutX() - imageView.getLayoutX();
+        double dy = character.getLayoutY() - imageView.getLayoutY();
+        double dist = Math.hypot(dx, dy);
+
+        final double ATTACK_RADIUS = 30;
+        double px = imageView.getLayoutX() + 100;
+        double py = imageView.getLayoutY() + 100;
+        double attackAngle = Math.atan2(dy, dx);
+        double hitX = px + Math.cos(attackAngle) * ATTACK_RADIUS - (attackHitbox.getWidth() / 2.0);
+        double hitY = py + Math.sin(attackAngle) * ATTACK_RADIUS - (attackHitbox.getHeight() / 2.0);
+
+        attackHitbox.setRotate(Math.toDegrees(attackAngle));
+
+        // attacking hero //
+        boolean activeHitFrame = (animator.getFrameIndex() == 3 || animator.getFrameIndex() == 4) && isAttack ? true
+                : false;
+        if (activeHitFrame && isAttack && !heroTakeDamage
+                && attackHitbox.getBoundsInParent().intersects(heroHitbox.getBoundsInParent())) {
+            if (Math.random() < 0.3) {
+                data.specialAttack(warrior);
+            } else data.attack(warrior);
+            isHeroTakeDamage = true;
+        }
+        if (!activeHitFrame)
+            isHeroTakeDamage = false;
+
+        // taking damage & other state
+        boolean activeHeroHitFrame = (heroAnim.getFrameIndex() == 3 || heroAnim.getFrameIndex() == 4) && isHeroAttack ? true
+                : false;
+        if (isHeroDeath) {
+            if (animator.isFinished())
+                animator.switchAnimation("idle", true);
+        } else if (data.getHp() <= 0) {
+            removeFromePane(now);
+            if (!isDeath) {
+                lastTime = now;
+                isDeath = true;
+                isAttack = false;
+                animator.switchAnimation("death", false);
+            }
+        } else if (activeHeroHitFrame
+                && heroAttackHitbox.getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
+            animator.switchAnimation("hurt", false);
+            isAttack = false;
+            if (!takeDamge) {
+                takeDamge = true;
+                warrior.attack(data);
+                hpBar.setProgress((double) data.getHp() / data.getMaxHp());
+            }
+        } else if (isAttack) {
+            if (animator.isFinished()) {
+                isAttack = false;
+            }
+        } else if (dist <= 50) {
+            isAttack = true;
+            imageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
+            attackHitbox.setLayoutX(hitX);
+            attackHitbox.setLayoutY(hitY);
+            attackHitbox.setRotate(Math.toDegrees(attackAngle));
+            isSpecAttack = Math.random() < 0.3;
+            if (isSpecAttack) {
+                animator.switchAnimation("spec_attack", false);
+            } else {
+                animator.switchAnimation("attack", false);
+            }
+        } else {
+            if (animator.isFinished()) {
+                animator.switchAnimation("walk", true);
+            }
+            if ("walk".equals(animator.getCurrentName()) || isDeath) {
+                imageView.setLayoutX(imageView.getLayoutX() + (dx / dist) * 75 * dt);
+                imageView.setLayoutY(imageView.getLayoutY() + (dy / dist) * 75 * dt);
+                hitbox.setLayoutX(imageView.getLayoutX());
+                hitbox.setLayoutY(imageView.getLayoutY());
+                hpBar.setLayoutX(imageView.getLayoutX() + 60);
+                hpBar.setLayoutY(imageView.getLayoutY() + 50);
+                imageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
+
+                attackHitbox.setLayoutX(hitX);
+                attackHitbox.setLayoutY(hitY);
+                attackHitbox.setRotate(Math.toDegrees(attackAngle));
+            }
+        }
+        if (!activeHeroHitFrame)
+            takeDamge = false;
     }
 
     public boolean isDead() {
         return isDeath && animator.isFinished();
+    }
+
+    public boolean getHeroTakeDamage() {
+        return isHeroTakeDamage;
     }
 }
