@@ -29,6 +29,9 @@ public class MainApp extends Application {
     private final double SCALEX = 2;
     private final double SCALEY = 2;
 
+    private final int SCREEN_W = 800;
+    private final int SCREEN_H = 600;
+
     @Override
     public void start(Stage stage) throws IOException {
         AuthService auth = new AuthService(new FileManager());
@@ -60,7 +63,7 @@ public class MainApp extends Application {
         root.setAlignment(Pos.CENTER);
         root.setStyle("-fx-background-color: #111116;");
 
-        scene = new Scene(root, 1920, 1280, Color.web("#111116"));
+        scene = new Scene(root, SCREEN_W, SCREEN_H, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         battleView.update(scene);
@@ -69,7 +72,7 @@ public class MainApp extends Application {
         shop.addItem(new Item("S1", "Iron Sword", "Sword", 30, 5));
         shop.addItem(new Item("R1", "Power Ring", "Ring", 50, 8));
         MenuView menu = new MenuView(shop, battleView.getHero());
-        menu.setMaxSize(1280, 720);
+        menu.setMaxSize(SCREEN_W, SCREEN_H);
         menu.setOnMousePressed(e -> e.consume()); // clicks don't reach the game
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() != KeyCode.I)
