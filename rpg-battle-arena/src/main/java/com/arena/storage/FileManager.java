@@ -21,7 +21,7 @@ public class FileManager {
     }
 
     public FileManager(Path dataDir) {
-        this.usersFile = dataDir.resolve("users.csv");
+        this.usersFile = dataDir.resolve("D:/JavaProject/Java-Project/rpg-battle-arena/data/users.csv");
     }
 
     public List<User> loadUsers() throws IOException {
