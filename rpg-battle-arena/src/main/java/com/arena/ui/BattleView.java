@@ -69,6 +69,12 @@ public class BattleView extends Pane {
     private boolean isDeath = false;
     private boolean hasShot = false; // one fireball per attack
 
+    private boolean isPaused = false; // true while the menu is open
+
+    // Runs once, a moment after the hero dies
+    private Runnable onGameOver;
+    private double gameOverDelay = 1; // seconds
+
     public BattleView(Character hero) {
         this.hero = hero;
         // Player sprite
@@ -231,6 +237,36 @@ public class BattleView extends Pane {
         aimArc.setVisible(!isDeath);
     }
 
+    // Stop the whole battle (used by the menu)
+    public void pause() {
+        isPaused = true;
+        movement.getKeys().clear(); // forget held keys
+        loop.stop();
+    }
+
+    public void resume() {
+        isPaused = false;
+        movement.getKeys().clear();
+        loop.start();
+    }
+
+    public void setOnGameOver(Runnable action) {
+        onGameOver = action;
+    }
+
+    // Count down after the hero dies, then show the Game Over screen
+    private void updateGameOver(double dt) {
+        if (!isDeath || onGameOver == null)
+            return;
+
+        gameOverDelay -= dt;
+        if (gameOverDelay <= 0) {
+            Runnable action = onGameOver;
+            onGameOver = null; // only run it once
+            action.run();
+        }
+    }
+
     private void saveMousePosition(MouseEvent e) {
         mouseX = e.getSceneX();
         mouseY = e.getSceneY();
@@ -253,6 +289,8 @@ public class BattleView extends Pane {
 
         if (hero.getHp() > 0 && !isDeath) {
             scene.setOnKeyPressed(e -> {
+                if (isPaused)
+                    return;
                 // add() returns false when the key is already held down
                 boolean firstPress = movement.getKeys().add(e.getCode());
                 if (e.getCode() == KeyCode.SHIFT && firstPress)
@@ -261,6 +299,8 @@ public class BattleView extends Pane {
             scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode())); // Remove key when keyboard release
             // get all keyborad input event
             scene.setOnMousePressed(e -> {
+                if (isPaused)
+                    return;
                 // Attack on the left mouse click
                 if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDeath && hasAttackStamina()) {
                     isAttack = true;
@@ -281,13 +321,21 @@ public class BattleView extends Pane {
     AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
         private long lastTime = 0;
         private double dt;
+        private final long SPAWN_DELAY = 3_000_000_000L; // 3 seconds
         private long spawnTime = 0;
+        // Game clock: stands still while paused. Starts at 3s so the first monster spawns at once.
+        private long gameTime = SPAWN_DELAY;
 
         @Override
         public void handle(long now) {
+            // time between frames (use to set system FPS)
+            dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.05);
+            lastTime = now;
+            gameTime += (long) (dt * 1_000_000_000L);
+
             // Monster spawn timer
-            if (now - spawnTime >= 3_000_000_000L && !isDeath) {
-                spawnTime = now;
+            if (gameTime - spawnTime >= SPAWN_DELAY && !isDeath) {
+                spawnTime = gameTime;
                 double spawnX = Math.random() * (getMapWidth() - 200);
                 double spawnY = Math.random() * (getMapHeight() - 200);
                 MonsterEntity newMonsterEntity = new MonsterEntity(new BattleService().createMonster(2), spawnX, spawnY,
@@ -303,18 +351,14 @@ public class BattleView extends Pane {
             double targetX = -(playerCenterX - getMapWidth() / 2.0) * getScaleX();
             double targetY = -(playerCenterY - getMapHeight() / 2.0) * getScaleY();
 
-            // time between frames (use to set system FPS)
-            dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.05);
-            lastTime = now;
-
             setTranslateX(getTranslateX() + (targetX - getTranslateX()) * 2 * dt);
             setTranslateY(getTranslateY() + (targetY - getTranslateY()) * 2 * dt);
 
             // update monster movement & state
             for (MonsterEntity monsterEntity : monsters) {
-                monsterEntity.update(now, dt, hero, BattleView.this);
+                monsterEntity.update(gameTime, dt, hero, BattleView.this);
             }
-            updateFireBalls(now, dt);
+            updateFireBalls(gameTime, dt);
             monsters.removeIf(monster -> monster.isDead());
 
             // Update player hp bar
@@ -339,13 +383,14 @@ public class BattleView extends Pane {
             }
             // The Mage attacks about 2x faster than the normal animation speed
             heroAnim.setFrameTime(hero instanceof Mage && isAttack ? 45 : 100);
-            heroAnim.update(now);
+            heroAnim.update(gameTime);
             shootFireBall();
 
             if (!isDeath && hero.getAttack() > 0)
                 movement.update(dt, isAttack);
             updateStamina(dt);
             updateAimArc();
+            updateGameOver(dt);
         }
     };
 

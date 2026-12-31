@@ -5,14 +5,17 @@ package com.arena;
 import java.io.IOException;
 
 import com.arena.ui.BattleView;
+import com.arena.ui.GameOverView;
 import com.arena.ui.LoginView;
 import com.arena.ui.MenuView;
 import com.arena.model.Character;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -45,13 +48,7 @@ public class MainApp extends Application {
         AuthService auth = new AuthService(new FileManager());
         LoginView login = new LoginView(auth, user -> {
             System.out.println("Logged in: " + user.getUsername());
-            Character hero;
-            if (PLAY_AS_MAGE) {
-                hero = new Mage("Mage", user.getUsername());
-            } else {
-                hero = new Warrior("Warrior", user.getUsername());
-            }
-            showBattle(stage, hero);
+            showBattle(stage, user.getUsername());
         });
         Scene loginScene = new Scene(login, 800, 600);
 
@@ -62,8 +59,16 @@ public class MainApp extends Application {
         stage.show();
     }
 
-    private void showBattle(Stage stage, Character hero) {
-        BattleView battleView = new BattleView(hero);
+    private Character createHero(String username) {
+        if (PLAY_AS_MAGE) {
+            return new Mage("Mage", username);
+        }
+        return new Warrior("Warrior", username);
+    }
+
+    // Starts a new battle with a new hero (also used by the Restart button)
+    private void showBattle(Stage stage, String username) {
+        BattleView battleView = new BattleView(createHero(username));
         battleView.setScaleX(SCALEX);
         battleView.setScaleY(SCALEY);
         double mapWidth = battleView.getMapWidth();
@@ -87,7 +92,7 @@ public class MainApp extends Application {
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         battleView.update(scene);
-        // press "I" opens and closes the shop menu
+        // press "I" opens and closes the shop menu, the battle is paused while it is open
         ItemService shop = new ItemService();
         shop.addItem(new Item("S1", "Iron Sword", "Sword", 30, 5));
         shop.addItem(new Item("R1", "Power Ring", "Ring", 50, 8));
@@ -95,11 +100,25 @@ public class MainApp extends Application {
         menu.setMaxSize(SCREEN_W, SCREEN_H);
         menu.setOnMousePressed(e -> e.consume()); // clicks don't reach the game
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-            if (e.getCode() != KeyCode.I)
+            boolean isTyping = scene.getFocusOwner() instanceof TextInputControl;
+            if (e.getCode() != KeyCode.I || isTyping || battleView.isDeath())
                 return;
-            if (!root.getChildren().remove(menu))
+            if (root.getChildren().remove(menu)) {
+                battleView.resume();
+            } else {
                 root.getChildren().add(menu);
+                battleView.pause();
+            }
             e.consume();
+        });
+
+        // Game Over screen with the Restart and Quit buttons
+        battleView.setOnGameOver(() -> {
+            Runnable restart = () -> {
+                battleView.pause(); // stop the old battle
+                showBattle(stage, username);
+            };
+            root.getChildren().add(new GameOverView(restart, () -> Platform.exit()));
         });
 
         stage.setScene(scene);

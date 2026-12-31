@@ -95,6 +95,7 @@ rpg-battle-arena/
     │   │       ├── ShopView.java     # Item CRUD, Basic & Advanced Search, Buy
     │   │       ├── BattleView.java   # Arena visuals, HP bars, Attack/Skill buttons
     │   │       ├── FireBall.java     # Special-attack projectile
+    │   │       ├── GameOverView.java # Restart & Quit screen after the hero dies
     │   │       └── Stamina.java      # Stamina amount + its bar
     │   └── resources/
     │       ├── style.css             # JavaFX theme & button/table styling
@@ -140,7 +141,8 @@ rpg-battle-arena/
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
 - **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, **Attack** & **Special Skill** buttons, battle log, and simple `TranslateTransition` / `FadeTransition` hit animations.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
-- **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving.
+- **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle.
+- **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero) and **Quit** buttons.
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and fireballs (Mage, 15 each). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
