@@ -336,8 +336,11 @@ public class BattleView extends Pane {
             // Monster spawn timer
             if (gameTime - spawnTime >= SPAWN_DELAY && !isDeath) {
                 spawnTime = gameTime;
-                double spawnX = Math.random() * (getMapWidth() - 200);
-                double spawnY = Math.random() * (getMapHeight() - 200);
+                double spawnX, spawnY;
+                do { // pick again if the monster would be inside a wall
+                    spawnX = Math.random() * (getMapWidth() - 200);
+                    spawnY = Math.random() * (getMapHeight() - 200);
+                } while (hitsWall(spawnX, spawnY));
                 MonsterEntity newMonsterEntity = new MonsterEntity(new BattleService().createMonster(2), spawnX, spawnY,
                         SCALEX, SCALEY);
                 monsters.add(newMonsterEntity);
@@ -393,6 +396,17 @@ public class BattleView extends Pane {
             updateGameOver(dt);
         }
     };
+
+    // True if a character standing at x, y would touch a wall
+    public boolean hitsWall(double x, double y) {
+        double left = x + (200 - HITBOX_W) / 2.0;
+        double top = y + (200 - HITBOX_H) / 2.0;
+        for (Rectangle wall : mapView.getWalls()) {
+            if (wall.intersects(left, top, HITBOX_W, HITBOX_H))
+                return true;
+        }
+        return false;
+    }
 
     // Getter methods
     public double getMapWidth() {

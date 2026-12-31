@@ -142,6 +142,7 @@ rpg-battle-arena/
 - **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, **Attack** & **Special Skill** buttons, battle log, and simple `TranslateTransition` / `FadeTransition` hit animations.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
 - **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle.
+- **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, Orcs and fireballs. Orcs walk around them and never spawn inside a wall.
 - **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero) and **Quit** buttons.
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and fireballs (Mage, 15 each). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 

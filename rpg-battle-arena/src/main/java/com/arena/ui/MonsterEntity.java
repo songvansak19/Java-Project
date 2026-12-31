@@ -36,6 +36,10 @@ public class MonsterEntity {
     private long lastTime = 0;
     private boolean isRemoved = false; // true after the body is gone from the map
 
+    // Direction used to walk around a wall: -1, 1, or 0 when no wall is in the way
+    private int sideX = 0;
+    private int sideY = 0;
+
     public MonsterEntity(Monster data, double spawnX, double spawnY, double SCALEX, double SCALEY) {
         this.data = data;
         this.SCALEX = SCALEX;
@@ -166,8 +170,7 @@ public class MonsterEntity {
                 animator.switchAnimation("walk", true);
             }
             if ("walk".equals(animator.getCurrentName()) || !isDeath) {
-                imageView.setLayoutX(imageView.getLayoutX() + (dx / dist) * 75 * dt);
-                imageView.setLayoutY(imageView.getLayoutY() + (dy / dist) * 75 * dt);
+                walkToHero(dx, dy, dist, 75 * dt, battleView);
                 hitbox.setLayoutX(imageView.getLayoutX());
                 hitbox.setLayoutY(imageView.getLayoutY());
                 hpBar.setLayoutX(imageView.getLayoutX() + 60);
@@ -181,6 +184,48 @@ public class MonsterEntity {
         }
         if (!activeHeroHitFrame)
             takeDamge = false;
+    }
+
+    // Walk straight to the hero. If a wall is in the way, walk along it and around its end.
+    private void walkToHero(double dx, double dy, double dist, double step, BattleView battleView) {
+        double x = imageView.getLayoutX();
+        double y = imageView.getLayoutY();
+        int dirX = dx < 0 ? -1 : 1;
+        int dirY = dy < 0 ? -1 : 1;
+
+        // Look a few pixels ahead (always more than one step)
+        final double LOOK_AHEAD = 4;
+        double aheadX = x + dirX * LOOK_AHEAD;
+        double aheadY = y + dirY * LOOK_AHEAD;
+
+        double moveX = 0;
+        double moveY = 0;
+        if (battleView.hitsWall(x, aheadY)) { // wall above or below: walk left or right
+            if (sideX == 0)
+                sideX = dirX; // keep this side until the end of the wall
+            sideY = 0;
+            moveX = sideX * step;
+        } else if (battleView.hitsWall(aheadX, y)) { // wall on the left or right: walk up or down
+            if (sideY == 0)
+                sideY = dirY;
+            sideX = 0;
+            moveY = sideY * step;
+        } else if (battleView.hitsWall(aheadX, aheadY)) { // at a corner: turn around it
+            if (sideY != 0)
+                moveX = dirX * step;
+            else
+                moveY = dirY * step;
+        } else { // the way is free
+            sideX = 0;
+            sideY = 0;
+            moveX = (dx / dist) * step;
+            moveY = (dy / dist) * step;
+        }
+
+        if (!battleView.hitsWall(x + moveX, y + moveY)) {
+            imageView.setLayoutX(x + moveX);
+            imageView.setLayoutY(y + moveY);
+        }
     }
 
     // Called when the hero's special attack (e.g. fireball) hits this monster
