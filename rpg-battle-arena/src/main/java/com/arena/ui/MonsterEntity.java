@@ -20,12 +20,12 @@ public class MonsterEntity {
     private ProgressBar hpBar = new ProgressBar(1.0);
     private boolean isAttack, isSpecAttack, isDeath, takeDamge, isHeroTakeDamage;
 
-    private static final Image IDLE_IMG = new Image("assets/monsters/Orc_Idle.png", 0, 200, true, false);
-    private static final Image WALK_IMG = new Image("assets/monsters/Orc_Walk.png", 0, 200, true, false);
-    private static final Image ATTACK_IMG = new Image("assets/monsters/Orc_Attack01.png", 0, 200, true, false);
-    private static final Image SPEC_ATTACK_IMG = new Image("assets/monsters/Orc_Attack02.png", 0, 200, true, false);
-    private static final Image HURT_IMG = new Image("assets/monsters/Orc_Hurt.png", 0, 200, true, false);
-    private static final Image DEATH_IMG = new Image("assets/monsters/Orc_Death.png", 0, 200, true, false);
+    private final Image IDLE_IMG = new Image("assets/monsters/Orc_Idle.png", 0, 200, true, false);
+    private final Image WALK_IMG = new Image("assets/monsters/Orc_Walk.png", 0, 200, true, false);
+    private final Image ATTACK_IMG = new Image("assets/monsters/Orc_Attack01.png", 0, 200, true, false);
+    private final Image SPEC_ATTACK_IMG = new Image("assets/monsters/Orc_Attack02.png", 0, 200, true, false);
+    private final Image HURT_IMG = new Image("assets/monsters/Orc_Hurt.png", 0, 200, true, false);
+    private final Image DEATH_IMG = new Image("assets/monsters/Orc_Death.png", 0, 200, true, false);
 
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;
@@ -84,14 +84,11 @@ public class MonsterEntity {
             pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
     }
 
-    public void update(long now, double dt, ImageView character, Warrior warrior, boolean isHeroAttack, Rectangle heroHitbox,
-            Rectangle heroAttackHitbox,
-            Animator heroAnim,
-            boolean isHeroDeath) {
+    public void update(long now, double dt, Warrior warrior, BattleView battleView) {
         animator.update(now);
 
-        double dx = character.getLayoutX() - imageView.getLayoutX();
-        double dy = character.getLayoutY() - imageView.getLayoutY();
+        double dx = battleView.getImageView().getLayoutX() - imageView.getLayoutX();
+        double dy = battleView.getImageView().getLayoutY() - imageView.getLayoutY();
         double dist = Math.hypot(dx, dy);
 
         final double ATTACK_RADIUS = 30;
@@ -103,11 +100,11 @@ public class MonsterEntity {
 
         attackHitbox.setRotate(Math.toDegrees(attackAngle));
 
-        // attacking hero //
+        // Monster attacking hero
         boolean activeHitFrame = (animator.getFrameIndex() == 3 || animator.getFrameIndex() == 4) && isAttack ? true
                 : false;
         if (activeHitFrame && isAttack && !isHeroTakeDamage
-                && attackHitbox.getBoundsInParent().intersects(heroHitbox.getBoundsInParent())) {
+                && attackHitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent())) {
             isSpecAttack = Math.random() < 0.3;
             if (isSpecAttack) {
                 data.specialAttack(warrior);
@@ -117,10 +114,10 @@ public class MonsterEntity {
         if (!activeHitFrame)
             isHeroTakeDamage = false;
 
-        // taking damage & other state
-        boolean activeHeroHitFrame = (heroAnim.getFrameIndex() == 3 || heroAnim.getFrameIndex() == 4) && isHeroAttack ? true
+        // Mosnter taking damage & other states 
+        boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack() ? true
                 : false;
-        if (isHeroDeath) {
+        if (battleView.isDeath()) {
             if (animator.isFinished())
                 animator.switchAnimation("idle", true);
         } else if (data.getHp() <= 0) {
@@ -132,7 +129,7 @@ public class MonsterEntity {
                 animator.switchAnimation("death", false);
             }
         } else if (activeHeroHitFrame
-                && heroAttackHitbox.getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
+                && battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
             animator.switchAnimation("hurt", false);
             isAttack = false;
             if (!takeDamge) {
@@ -159,7 +156,7 @@ public class MonsterEntity {
             if (animator.isFinished()) {
                 animator.switchAnimation("walk", true);
             }
-            if ("walk".equals(animator.getCurrentName()) || isDeath) {
+            if ("walk".equals(animator.getCurrentName()) || !isDeath) {
                 imageView.setLayoutX(imageView.getLayoutX() + (dx / dist) * 75 * dt);
                 imageView.setLayoutY(imageView.getLayoutY() + (dy / dist) * 75 * dt);
                 hitbox.setLayoutX(imageView.getLayoutX());
@@ -171,12 +168,13 @@ public class MonsterEntity {
                 attackHitbox.setLayoutX(hitX);
                 attackHitbox.setLayoutY(hitY);
                 attackHitbox.setRotate(Math.toDegrees(attackAngle));
-            }
+            } else animator.switchAnimation("idle", true);
         }
         if (!activeHeroHitFrame)
             takeDamge = false;
     }
 
+    // Getter methods
     public boolean isDead() {
         return isDeath && animator.isFinished();
     }

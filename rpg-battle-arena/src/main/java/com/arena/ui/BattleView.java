@@ -1,7 +1,6 @@
 package com.arena.ui;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import com.arena.model.Warrior;
 import com.arena.service.BattleService;
@@ -38,12 +37,10 @@ public class BattleView extends Pane {
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;
 
-    // Mosnter
-    private ArrayList<MonsterEntity> monsters = new ArrayList<>(List.of(
-            new MonsterEntity(new BattleService().createMonster(2), 500, 500, SCALEX, SCALEY),
-            new MonsterEntity(new BattleService().createMonster(2), 500, 100, SCALEX, SCALEY)));
+    // Mosnters array list
+    private ArrayList<MonsterEntity> monsters = new ArrayList<>();
 
-    private MapView mapView;
+    private MapView mapView = new MapView();
 
     private Movement movement;
 
@@ -51,19 +48,17 @@ public class BattleView extends Pane {
     private boolean isDeath = false;
 
     public BattleView() {
-        mapView = new MapView();
-
-        // Player
+        // Player sprite
         imageView = new ImageView(idleImage);
         characterConfig(imageView, 100, 100);
 
+        // Hp bar
         heroHpBar.setPrefWidth(70);
         heroHpBar.setPrefSize(70, 10);
         heroHpBar.setStyle("-fx-border-width: 1px; -fx-accent: #2ec42e;");
-
-        // Whenever HP changes:
         heroHpBar.setProgress((double) warrior.getHp() / warrior.getMaxHp());
 
+        // Player animations
         heroAnim = new Animator(imageView);
         heroAnim.addAnimation("idle", idleImage);
         heroAnim.addAnimation("walk", walkImage);
@@ -72,25 +67,28 @@ public class BattleView extends Pane {
         heroAnim.addAnimation("death", deathImage);
         heroAnim.switchAnimation("idle", true);
 
+        // Player hitbox
         hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
         hitbox.setFill(Color.TRANSPARENT);
 
+        // Player attack hitbox
         attackHitbox = new Rectangle(HITBOX_W, HITBOX_H);
         attackHitbox.setFill(Color.TRANSPARENT);
         attackHitbox.setVisible(isAttack);
 
+        // Player movement controller
         movement = new Movement(imageView, SCALEX, hitbox, attackHitbox, mapView.getWalls(), heroHpBar);
 
-        getChildren().add(mapView.getCanvas());
-        getChildren().add(attackHitbox);
-        getChildren().add(hitbox);
+        // Add map and floor to the bottom on the screen
+        getChildren().addAll(mapView.getCanvas(), attackHitbox, hitbox);
 
+        // Add monsters to the screeen after map
         for (MonsterEntity monsterEntity : monsters) {
             monsterEntity.addToPane(this);
         }
 
-        getChildren().add(imageView);
-        getChildren().add(heroHpBar);
+        // Add player sprite to the screen at last
+        getChildren().addAll(imageView, heroHpBar);
     }
 
     public void characterConfig(ImageView imageView, int posX, int posY) {
@@ -99,53 +97,57 @@ public class BattleView extends Pane {
         imageView.setLayoutX(posX);
         imageView.setLayoutY(posY);
         imageView.setSmooth(false);
-    }
-
-    public double getMapWidth() {
-        return mapView.getCanvas().getWidth();
-    }
-
-    public double getMapHeight() {
-        return mapView.getCanvas().getHeight();
-    }
+    }                   
 
     public void update(Scene scene) {
         if (warrior.getHp() > 0 && !isDeath) {
             scene.setOnKeyPressed(e -> {
                 movement.getKeys().add(e.getCode());
+                // Player dash while moveing
                 if (e.getCode() == KeyCode.SHIFT && !movement.getShift()
                         && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
                                 || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
                     movement.isShift();
             });
-            scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode()));
-
+            scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode())); // Remove key when keyboard release
+            // get all keyborad input event
             scene.setOnMousePressed(e -> {
+                // Attack on the left mouse click
                 if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDeath) {
                     isAttack = true;
                     heroAnim.switchAnimation("attack", false);
                     javafx.geometry.Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
                     movement.setMousePos(pos.getX(), pos.getY());
                 }
+                // Also dash on right mouse click
                 if (e.getButton() == MouseButton.SECONDARY && !movement.getShift()
                         && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
                                 || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
                     movement.isShift();
             });
         }
+        // Start the animation loop and timer from the below AnimationTimer class
         loop.start();
     }
 
     AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
         private long lastTime = 0;
         private double dt;
+        private long spawnTime = 0;
 
         @Override
         public void handle(long now) {
-            if (lastTime == 0) {
-                lastTime = now;
-                return;
+            // Monster spawn timer
+            if (now - spawnTime >= 3_000_000_000L && !isDeath) {
+                spawnTime = now;
+                double spawnX = Math.random() * (getMapWidth() - 200);
+                double spawnY = Math.random() * (getMapHeight() - 200);
+                MonsterEntity newMonsterEntity = new MonsterEntity(new BattleService().createMonster(2), spawnX, spawnY,
+                        SCALEX, SCALEY);
+                monsters.add(newMonsterEntity);
+                newMonsterEntity.addToPane(BattleView.this);
             }
+
             // Camera
             double playerCenterX = imageView.getLayoutX() + 100;
             double playerCenterY = imageView.getLayoutY() + 100;
@@ -153,20 +155,23 @@ public class BattleView extends Pane {
             double targetX = -(playerCenterX - getMapWidth() / 2.0) * getScaleX();
             double targetY = -(playerCenterY - getMapHeight() / 2.0) * getScaleY();
 
+            // time between frames (use to set system FPS)
             dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.05);
             lastTime = now;
 
             setTranslateX(getTranslateX() + (targetX - getTranslateX()) * 2 * dt);
             setTranslateY(getTranslateY() + (targetY - getTranslateY()) * 2 * dt);
 
-            // monster movement & state
+            // update monster movement & state
             for (MonsterEntity monsterEntity : monsters) {
-                monsterEntity.update(now, dt, imageView, warrior, isAttack, hitbox, attackHitbox, heroAnim,
-                        isDeath);
+                monsterEntity.update(now, dt, warrior, BattleView.this);
             }
+            monsters.removeIf(monster -> monster.isDead());
+
+            // Update player hp bar
             heroHpBar.setProgress((double) warrior.getHp() / warrior.getMaxHp());
 
-            // Character state
+            // Update character state (animations, death, states)
             if (warrior.getHp() <= 0) {
                 if (!isDeath) {
                     isDeath = true;
@@ -189,8 +194,40 @@ public class BattleView extends Pane {
         }
     };
 
+    // Getter methods
+    public double getMapWidth() {
+        return mapView.getCanvas().getWidth();
+    }
+
+    public double getMapHeight() {
+        return mapView.getCanvas().getHeight();
+    }
+
     public Warrior getHero() {
         return warrior;
     }
 
+    public ImageView getImageView() {
+        return imageView;
+    }
+
+    public Animator getHeroAnim() {
+        return heroAnim;
+    }
+
+    public Rectangle getHitbox() {
+        return hitbox;
+    }
+
+    public Rectangle getAttackHitbox() {
+        return attackHitbox;
+    }
+
+    public boolean isAttack() {
+        return isAttack;
+    }
+
+    public boolean isDeath() {
+        return isDeath;
+    }
 }
