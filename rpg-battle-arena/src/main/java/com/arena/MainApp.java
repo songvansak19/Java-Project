@@ -26,8 +26,8 @@ import javafx.scene.input.KeyEvent;
 
 public class MainApp extends Application {
     private Scene scene;
-    private final double SCALEX = 2;
-    private final double SCALEY = 2;
+    private final double SCALEX = 1;
+    private final double SCALEY = 1;
 
     private final int SCREEN_W = 800;
     private final int SCREEN_H = 600;
