@@ -34,6 +34,7 @@ public class MonsterEntity {
     private double SCALEX;
 
     private long lastTime = 0;
+    private boolean isRemoved = false; // true after the body is gone from the map
 
     public MonsterEntity(Monster data, double spawnX, double spawnY, double SCALEX, double SCALEY) {
         this.data = data;
@@ -81,8 +82,11 @@ public class MonsterEntity {
     }
 
     public void removeFromePane(long now) {
-        if (isDeath && animator.isFinished() && now - lastTime >= 3_000_000_000L)
+        // Keep the body on the floor for 3 seconds, then remove it
+        if (isDeath && animator.isFinished() && now - lastTime >= 3_000_000_000L) {
             pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
+            isRemoved = true;
+        }
     }
 
     public void update(long now, double dt, Character hero, BattleView battleView) {
@@ -197,7 +201,7 @@ public class MonsterEntity {
     }
 
     public boolean isDead() {
-        return isDeath && animator.isFinished();
+        return isRemoved;
     }
 
     public boolean getHeroTakeDamage() {

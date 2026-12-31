@@ -7,16 +7,24 @@ import com.arena.model.Character;
 import com.arena.service.BattleService;
 
 import javafx.animation.AnimationTimer;
+import javafx.geometry.Point2D;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.StrokeLineCap;
 
 public class BattleView extends Pane {
     private final double SCALEX = 1;
@@ -35,6 +43,18 @@ public class BattleView extends Pane {
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;
     private final int MAGE_SIZE = 64;
+
+    // Stamina
+    private Stamina dashStamina = new Stamina("#3aa0ff");
+    private Stamina fireStamina = new Stamina("#ff9a2e"); // only used by the Mage
+    private final double DASH_COST = 30;
+    private final double FIREBALL_COST = 15;
+
+    // Aiming arc around the player
+    private Arc aimArc;
+    private final double ARC_RADIUS = 35;
+    private final double ARC_LENGTH = 60; // degrees
+    private double mouseX, mouseY; // mouse position on the screen
 
     // Mosnters array list
     private ArrayList<MonsterEntity> monsters = new ArrayList<>();
@@ -85,8 +105,17 @@ public class BattleView extends Pane {
         imageView.setScaleX(facingRight);
         movement = new Movement(imageView, facingRight, hitbox, attackHitbox, mapView.getWalls(), heroHpBar);
 
+        // Aiming arc
+        aimArc = new Arc(0, 0, ARC_RADIUS, ARC_RADIUS, 0, ARC_LENGTH);
+        aimArc.setType(ArcType.OPEN);
+        aimArc.setFill(null);
+        aimArc.setStroke(Color.WHITE);
+        aimArc.setStrokeWidth(3);
+        aimArc.setStrokeLineCap(StrokeLineCap.ROUND);
+        aimArc.setOpacity(0.7);
+
         // Add map and floor to the bottom on the screen
-        getChildren().addAll(mapView.getCanvas(), attackHitbox, hitbox);
+        getChildren().addAll(mapView.getCanvas(), aimArc, attackHitbox, hitbox);
 
         // Add monsters to the screeen after map
         for (MonsterEntity monsterEntity : monsters) {
@@ -141,6 +170,72 @@ public class BattleView extends Pane {
         fireballs.removeIf(fireBall -> !fireBall.isAlive());
     }
 
+    private boolean isWalking() {
+        return movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
+                || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D);
+    }
+
+    // Player dash while moving
+    private void tryDash() {
+        if (!isDeath && !movement.getShift() && isWalking() && dashStamina.use(DASH_COST)) {
+            movement.isShift();
+        }
+    }
+
+    // The Mage pays stamina for each attack, the Warrior attacks for free
+    private boolean hasAttackStamina() {
+        if (hero instanceof Mage) {
+            return fireStamina.use(FIREBALL_COST);
+        }
+        return true;
+    }
+
+    // Labels and bars for the corner of the screen (added in MainApp)
+    public VBox getStaminaBox() {
+        VBox box = new VBox(4, whiteLabel("Dash"), dashStamina.getBar());
+        if (hero instanceof Mage) {
+            box.getChildren().addAll(whiteLabel("Fireball"), fireStamina.getBar());
+        }
+        box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        box.setMouseTransparent(true); // clicks go through to the game
+        return box;
+    }
+
+    private Label whiteLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
+        return label;
+    }
+
+    // Refill both bars
+    private void updateStamina(double dt) {
+        dashStamina.update(dt);
+        fireStamina.update(dt);
+    }
+
+    // The arc points at the mouse, or at the clicked direction while attacking
+    private void updateAimArc() {
+        double centerX = imageView.getLayoutX() + 100;
+        double centerY = imageView.getLayoutY() + 100;
+        Point2D mouse = sceneToLocal(mouseX, mouseY);
+
+        double angle = Math.atan2(mouse.getY() - centerY, mouse.getX() - centerX);
+        if (isAttack) {
+            angle = movement.getAttackAngle();
+        }
+
+        aimArc.setCenterX(centerX);
+        aimArc.setCenterY(centerY);
+        // JavaFX arcs turn the opposite way, so the angle is negative
+        aimArc.setStartAngle(-Math.toDegrees(angle) - ARC_LENGTH / 2);
+        aimArc.setVisible(!isDeath);
+    }
+
+    private void saveMousePosition(MouseEvent e) {
+        mouseX = e.getSceneX();
+        mouseY = e.getSceneY();
+    }
+
     public void characterConfig(ImageView imageView, int posX, int posY) {
         imageView.setScaleX(SCALEX);
         imageView.setScaleY(SCALEY);
@@ -150,31 +245,33 @@ public class BattleView extends Pane {
     }                   
 
     public void update(Scene scene) {
+        // Point right until the mouse moves
+        mouseX = scene.getWidth();
+        mouseY = scene.getHeight() / 2;
+        scene.setOnMouseMoved(e -> saveMousePosition(e));
+        scene.setOnMouseDragged(e -> saveMousePosition(e)); // moving while holding a button
+
         if (hero.getHp() > 0 && !isDeath) {
             scene.setOnKeyPressed(e -> {
-                movement.getKeys().add(e.getCode());
-                // Player dash while moveing
-                if (e.getCode() == KeyCode.SHIFT && !movement.getShift()
-                        && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
-                                || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
-                    movement.isShift();
+                // add() returns false when the key is already held down
+                boolean firstPress = movement.getKeys().add(e.getCode());
+                if (e.getCode() == KeyCode.SHIFT && firstPress)
+                    tryDash();
             });
             scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode())); // Remove key when keyboard release
             // get all keyborad input event
             scene.setOnMousePressed(e -> {
                 // Attack on the left mouse click
-                if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDeath) {
+                if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDeath && hasAttackStamina()) {
                     isAttack = true;
                     hasShot = false;
                     heroAnim.switchAnimation("attack", false);
-                    javafx.geometry.Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
+                    Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
                     movement.setMousePos(pos.getX(), pos.getY());
                 }
                 // Also dash on right mouse click
-                if (e.getButton() == MouseButton.SECONDARY && !movement.getShift()
-                        && (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
-                                || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)))
-                    movement.isShift();
+                if (e.getButton() == MouseButton.SECONDARY)
+                    tryDash();
             });
         }
         // Start the animation loop and timer from the below AnimationTimer class
@@ -235,17 +332,20 @@ public class BattleView extends Pane {
                 if (heroAnim.isFinished()) {
                     isAttack = false;
                 }
-            } else if (movement.getKeys().contains(KeyCode.W) || movement.getKeys().contains(KeyCode.S)
-                    || movement.getKeys().contains(KeyCode.A) || movement.getKeys().contains(KeyCode.D)) {
+            } else if (isWalking()) {
                 heroAnim.switchAnimation("walk", true);
             } else {
                 heroAnim.switchAnimation("idle", true);
             }
+            // The Mage attacks about 2x faster than the normal animation speed
+            heroAnim.setFrameTime(hero instanceof Mage && isAttack ? 45 : 100);
             heroAnim.update(now);
             shootFireBall();
 
             if (!isDeath && hero.getAttack() > 0)
                 movement.update(dt, isAttack);
+            updateStamina(dt);
+            updateAimArc();
         }
     };
 

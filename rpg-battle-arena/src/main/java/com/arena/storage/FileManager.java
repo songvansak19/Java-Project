@@ -17,11 +17,14 @@ public class FileManager {
     private final Path usersFile;
 
     public FileManager() {
-        this(Path.of("data"));
+        // Works when started from JavaProject/ or from rpg-battle-arena/
+        this(Files.isDirectory(Path.of("rpg-battle-arena"))
+                ? Path.of("rpg-battle-arena", "data")
+                : Path.of("data"));
     }
 
     public FileManager(Path dataDir) {
-        this.usersFile = dataDir.resolve("D:/JavaProject/Java-Project/rpg-battle-arena/data/users.csv");
+        this.usersFile = dataDir.resolve("users.csv");
     }
 
     public List<User> loadUsers() throws IOException {

@@ -10,9 +10,11 @@ import com.arena.ui.MenuView;
 import com.arena.model.Character;
 
 import javafx.application.Application;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
@@ -74,6 +76,12 @@ public class MainApp extends Application {
         StackPane root = new StackPane(battleView);
         root.setAlignment(Pos.CENTER);
         root.setStyle("-fx-background-color: #111116;");
+
+        // Stamina bars stay in the bottom left corner of the screen
+        VBox staminaBox = battleView.getStaminaBox();
+        StackPane.setAlignment(staminaBox, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(staminaBox, new Insets(15));
+        root.getChildren().add(staminaBox);
 
         scene = new Scene(root, SCREEN_W, SCREEN_H, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());

@@ -16,6 +16,7 @@ public class Animator {
     private boolean loop = true;
     private boolean finished = false;
     private long lastAnimationFrame = 0;
+    private long frameTime = 100; // milliseconds per frame
 
     public Animator(ImageView target) {
         this.target = target;
@@ -60,7 +61,7 @@ public class Animator {
             return;
         }
 
-        if (now - lastAnimationFrame >= 100_000_000L) {
+        if (now - lastAnimationFrame >= frameTime * 1_000_000L) {
             frameIndex++;
             if (frameIndex >= frames) {
                 if (loop) {
@@ -73,6 +74,10 @@ public class Animator {
             target.setViewport(new Rectangle2D(frameIndex * size, 0, size, size));
             lastAnimationFrame = now;
         }
+    }
+
+    public void setFrameTime(long milliseconds) {
+        frameTime = milliseconds;
     }
 
     public boolean isFinished() {
