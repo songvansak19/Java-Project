@@ -48,7 +48,7 @@ public class LoginView extends VBox {
         buttons.setAlignment(Pos.CENTER);
 
         setAlignment(Pos.CENTER);
-        getChildren().addAll(title, usernameField, passwordField, buttons, message);\
+        getChildren().addAll(title, usernameField, passwordField, buttons, message);
         setScaleX(1.4);
         setScaleY(1.4);
     }

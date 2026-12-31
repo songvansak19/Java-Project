@@ -97,7 +97,7 @@ public class BattleView extends Pane {
         imageView.setLayoutX(posX);
         imageView.setLayoutY(posY);
         imageView.setSmooth(false);
-    }
+    }                   
 
     public void update(Scene scene) {
         if (warrior.getHp() > 0 && !isDeath) {

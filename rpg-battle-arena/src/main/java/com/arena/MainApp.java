@@ -36,7 +36,7 @@ public class MainApp extends Application {
             System.out.println("Logged in: " + user.getUsername());
             showBattle(stage);
         });
-        Scene loginScene = new Scene(login, 600, 400);
+        Scene loginScene = new Scene(login, 1920, 1280);
 
         stage.setTitle("RPG Battle Arena");
         stage.setResizable(false);
