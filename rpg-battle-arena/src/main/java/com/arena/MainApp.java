@@ -7,6 +7,7 @@ import java.io.IOException;
 import com.arena.ui.BattleView;
 import com.arena.ui.LoginView;
 import com.arena.ui.MenuView;
+import com.arena.model.Character;
 
 import javafx.application.Application;
 import javafx.geometry.Pos;
@@ -16,6 +17,8 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 import com.arena.model.Item;
+import com.arena.model.Mage;
+import com.arena.model.Warrior;
 import com.arena.service.AuthService;
 import com.arena.service.ItemService;
 import com.arena.storage.FileManager;
@@ -29,6 +32,9 @@ public class MainApp extends Application {
     private final double SCALEX = 1;
     private final double SCALEY = 1;
 
+    // Change to false to play as the Warrior
+    private final boolean PLAY_AS_MAGE = true;
+
     private final int SCREEN_W = 800;
     private final int SCREEN_H = 600;
 
@@ -37,7 +43,13 @@ public class MainApp extends Application {
         AuthService auth = new AuthService(new FileManager());
         LoginView login = new LoginView(auth, user -> {
             System.out.println("Logged in: " + user.getUsername());
-            showBattle(stage);
+            Character hero;
+            if (PLAY_AS_MAGE) {
+                hero = new Mage("Mage", user.getUsername());
+            } else {
+                hero = new Warrior("Warrior", user.getUsername());
+            }
+            showBattle(stage, hero);
         });
         Scene loginScene = new Scene(login, 800, 600);
 
@@ -48,8 +60,8 @@ public class MainApp extends Application {
         stage.show();
     }
 
-    private void showBattle(Stage stage) {
-        BattleView battleView = new BattleView();
+    private void showBattle(Stage stage, Character hero) {
+        BattleView battleView = new BattleView(hero);
         battleView.setScaleX(SCALEX);
         battleView.setScaleY(SCALEY);
         double mapWidth = battleView.getMapWidth();

@@ -114,6 +114,10 @@ public class Movement {
         updateAttackHitboxPosition();
     }
 
+    public double getAttackAngle() {
+        return attackAngle;
+    }
+
     public Set<KeyCode> getKeys() {
         return keys;
     }

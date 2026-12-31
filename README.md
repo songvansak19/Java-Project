@@ -93,7 +93,8 @@ rpg-battle-arena/
     │   │       ├── LoginView.java    # Login/Register screen (PasswordField)
     │   │       ├── DashboardView.java# Hero CRUD, Leaderboard, Navigation
     │   │       ├── ShopView.java     # Item CRUD, Basic & Advanced Search, Buy
-    │   │       └── BattleView.java   # Arena visuals, HP bars, Attack/Skill buttons
+    │   │       ├── BattleView.java   # Arena visuals, HP bars, Attack/Skill buttons
+    │   │       └── FireBall.java     # Special-attack projectile
     │   └── resources/
     │       ├── style.css             # JavaFX theme & button/table styling
     │       └── assets/               # PNG sprites & backgrounds (kenney.nl / itch.io)
@@ -137,6 +138,8 @@ rpg-battle-arena/
 - **`DashboardView.java`** — Displays the player's heroes (with sprites & stats), Hero CRUD dialogs (Create/Rename/Delete), Leaderboard `TableView`, and navigation buttons to Shop and Battle Arena.
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
 - **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, **Attack** & **Special Skill** buttons, battle log, and simple `TranslateTransition` / `FadeTransition` hit animations.
+- **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
+- **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.

@@ -1,5 +1,6 @@
 package com.arena.ui;
 
+import com.arena.model.Character;
 import com.arena.model.Monster;
 import com.arena.model.Warrior;
 
@@ -84,7 +85,7 @@ public class MonsterEntity {
             pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
     }
 
-    public void update(long now, double dt, Warrior warrior, BattleView battleView) {
+    public void update(long now, double dt, Character hero, BattleView battleView) {
         animator.update(now);
 
         double dx = battleView.getImageView().getLayoutX() - imageView.getLayoutX();
@@ -107,8 +108,8 @@ public class MonsterEntity {
                 && attackHitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent())) {
             isSpecAttack = Math.random() < 0.3;
             if (isSpecAttack) {
-                data.specialAttack(warrior);
-            } else data.attack(warrior);
+                data.specialAttack(hero);
+            } else data.attack(hero);
             isHeroTakeDamage = true;
         }
         if (!activeHitFrame)
@@ -117,10 +118,7 @@ public class MonsterEntity {
         // Mosnter taking damage & other states 
         boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack() ? true
                 : false;
-        if (battleView.isDeath()) {
-            if (animator.isFinished())
-                animator.switchAnimation("idle", true);
-        } else if (data.getHp() <= 0) {
+        if (data.getHp() <= 0) {
             removeFromePane(now);
             if (!isDeath) {
                 lastTime = now;
@@ -128,15 +126,22 @@ public class MonsterEntity {
                 isAttack = false;
                 animator.switchAnimation("death", false);
             }
-        } else if (activeHeroHitFrame
+        } else if (battleView.isDeath()) {
+            isAttack = false;
+            // Walk loops forever, so stop it now. Other animations finish first.
+            if ("walk".equals(animator.getCurrentName()) || animator.isFinished())
+                animator.switchAnimation("idle", true);
+        } else if (hero instanceof Warrior && activeHeroHitFrame // only the Warrior has a sword
                 && battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
             animator.switchAnimation("hurt", false);
             isAttack = false;
             if (!takeDamge) {
                 takeDamge = true;
-                warrior.attack(data);
+                hero.attack(data);
                 hpBar.setProgress((double) data.getHp() / data.getMaxHp());
             }
+        } else if ("idle".equals(animator.getCurrentName()) && !animator.isFinished()) {
+            // Just spawned: wait for the idle animation to finish
         } else if (isAttack) {
             if (animator.isFinished()) {
                 isAttack = false;
@@ -174,7 +179,23 @@ public class MonsterEntity {
             takeDamge = false;
     }
 
+    // Called when the hero's special attack (e.g. fireball) hits this monster
+    public void hitBySpecial(Character hero) {
+        hero.specialAttack(data);
+        hpBar.setProgress((double) data.getHp() / data.getMaxHp());
+        isAttack = false;
+        animator.switchAnimation("hurt", false);
+    }
+
     // Getter methods
+    public Rectangle getHitbox() {
+        return hitbox;
+    }
+
+    public boolean isAlive() {
+        return data.isAlive();
+    }
+
     public boolean isDead() {
         return isDeath && animator.isFinished();
     }
