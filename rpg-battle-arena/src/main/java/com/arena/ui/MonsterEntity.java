@@ -191,8 +191,8 @@ public class MonsterEntity {
             hasHitHero = false;
 
         // Mosnter taking damage & other states 
-        boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack() ? true
-                : false;
+        boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack()
+                && !battleView.isSpecial(); // the slam is in BattleView
         if (data.getHp() <= 0) {
             removeFromPane(now);
             if (!isDead) {
@@ -216,11 +216,7 @@ public class MonsterEntity {
             showHurt();
             if (!wasHit) {
                 wasHit = true;
-                if (battleView.isSpecial()) {
-                    hero.specialAttack(data);
-                } else {
-                    hero.attack(data);
-                }
+                hero.attack(data);
                 hpBar.setProgress((double) data.getHp() / data.getMaxHp());
             }
         } else if (isDashActive()) {
@@ -383,14 +379,17 @@ public class MonsterEntity {
         }
     }
 
-    // Called when the hero's special attack (e.g. fireball) hits this monster
-    public void hitBySpecial(Character hero) {
-        hero.specialAttack(data);
+    // Called after a fireball or the ground slam damaged this monster
+    public void showHit() {
         hpBar.setProgress((double) data.getHp() / data.getMaxHp());
         showHurt();
     }
 
     // Getter methods
+    public Monster getData() {
+        return data;
+    }
+
     public double getX() {
         return imageView.getLayoutX();
     }

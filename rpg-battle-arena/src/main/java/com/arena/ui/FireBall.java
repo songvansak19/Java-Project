@@ -3,22 +3,17 @@ package com.arena.ui;
 import java.util.List;
 
 import com.arena.model.Character;
+import com.arena.model.Mage;
 
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class FireBall {
-    private static final double SIZE = 48;
-    private static final double HITBOX_SIZE = 16;
-    private static final double HEAD_OFFSET = 12; // distance from sprite center to the flame's head
     private static final double SPEED = 350; // pixels per second
 
-    // Shared by every fireball so the file is only loaded once
-    private static final Image FIRE_IMG = new Image("assets/heroes/Fire_Spell.png", 0, SIZE, true, false);
-
+    private FireBallType type;
     private ImageView imageView;
     private Animator animator;
     private Rectangle hitbox;
@@ -27,25 +22,30 @@ public class FireBall {
     private boolean alive = true;
 
     // x, y is the center of the flame's head, angle is in radians (from Math.atan2)
-    public FireBall(double x, double y, double angle) {
+    public FireBall(double x, double y, double angle, FireBallType type) {
+        this.type = type;
+        double size = type.getSize();
+        double hitboxSize = size / 3;
+        double headOffset = size / 4; // distance from sprite center to the flame's head
+
         vx = Math.cos(angle) * SPEED;
         vy = Math.sin(angle) * SPEED;
 
-        imageView = new ImageView(FIRE_IMG);
+        imageView = new ImageView(type.getImage());
         imageView.setSmooth(false);
-        imageView.setLayoutX(x - Math.cos(angle) * HEAD_OFFSET - SIZE / 2.0);
-        imageView.setLayoutY(y - Math.sin(angle) * HEAD_OFFSET - SIZE / 2.0);
+        imageView.setLayoutX(x - Math.cos(angle) * headOffset - size / 2);
+        imageView.setLayoutY(y - Math.sin(angle) * headOffset - size / 2);
         // The sprite is drawn facing left, so turn it around
         imageView.setRotate(Math.toDegrees(angle) + 180);
 
         animator = new Animator(imageView);
-        animator.addAnimation("fly", FIRE_IMG);
+        animator.addAnimation("fly", type.getImage());
         animator.switchAnimation("fly", true);
 
-        hitbox = new Rectangle(HITBOX_SIZE, HITBOX_SIZE);
+        hitbox = new Rectangle(hitboxSize, hitboxSize);
         hitbox.setFill(Color.TRANSPARENT);
-        hitbox.setLayoutX(x - HITBOX_SIZE / 2.0);
-        hitbox.setLayoutY(y - HITBOX_SIZE / 2.0);
+        hitbox.setLayoutX(x - hitboxSize / 2);
+        hitbox.setLayoutY(y - hitboxSize / 2);
     }
 
     public void addToPane(Pane pane) {
@@ -70,7 +70,7 @@ public class FireBall {
         // Damage only the first living monster it touches
         for (MonsterEntity monster : monsters) {
             if (monster.isAlive() && isTouching(monster.getHitbox())) {
-                monster.hitBySpecial(hero);
+                damage(monster, hero);
                 alive = false;
                 return;
             }
@@ -82,6 +82,17 @@ public class FireBall {
                 return;
             }
         }
+    }
+
+    private void damage(MonsterEntity monster, Character hero) {
+        if (type == FireBallType.BIG) {
+            hero.specialAttack(monster.getData());
+        } else if (type == FireBallType.BLUE) {
+            ((Mage) hero).blueAttack(monster.getData());
+        } else {
+            hero.attack(monster.getData());
+        }
+        monster.showHit();
     }
 
     private boolean isTouching(Rectangle other) {

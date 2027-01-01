@@ -104,6 +104,9 @@ rpg-battle-arena/
     │   │       ├── FireBall.java     # Special-attack projectile
     │   │       ├── MonsterSpawner.java # When and where monsters appear
     │   │       ├── VampireDash.java # Vampire mini boss dash skill
+    │   │       ├── FireBallType.java # Normal, blue and big fireballs
+    │   │       ├── SlamEffect.java  # Ground slam reach, shockwave, cracks
+    │   │       ├── BlueFireEffect.java # Blinking outline and sparks of the Mage
     │   │       ├── GameOverView.java # Restart, Change hero & Quit screen after the hero dies
     │   │       ├── HeroSelectView.java # Choose Mage or Warrior after login
     │   │       └── Stamina.java      # Stamina amount + its bar
@@ -152,18 +155,21 @@ rpg-battle-arena/
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
 - **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, keyboard & mouse controls, and an `AnimationTimer` game loop that updates movement, attacks, monsters and sprite animations every frame.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
-- **Hero choice & controls** — After login, the player picks the Mage or the Warrior in `HeroSelectView`. Heroes are not saved yet. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. `Q` uses the special attack: the Warrior's **Power Strike** hits every monster in a wide area, and the Mage's **Fire Ring** shoots 8 fireballs in all directions. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle. The top right corner shows the kill count of the current battle.
+- **Hero choice & controls** — After login, the player picks the Mage or the Warrior in `HeroSelectView`. Heroes are not saved yet. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. `Q` uses the special attack: the Warrior's **Power Strike** slams the ground and hits every monster in a circle 5 tiles across (30 damage each, heals 10 HP once if it hits), but the Warrior can't move for 1 second. The Mage's **Fire Ring** shoots 8 big fireballs in all directions (60 damage) and starts 5 seconds of **blue fire**: the Mage's outline blinks blue, yellow and white with sparks around it, and the Mage shoots bigger, stronger blue fireballs (45 damage instead of 30) for free. During that time the stamina doesn't refill and Fire Ring can't be used. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle. The top right corner shows the kill count of the current battle.
 - **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, monsters and fireballs. Monsters walk around them and never spawn inside a wall.
 - **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. `loadVampire()` sets up the mini boss.
 - **`MonsterSpawner.java`** — Decides when and where monsters appear: a Skeleton every 5 seconds, an Orc every 8 seconds, and the Vampire after every 10 kills (one at a time). Monsters never appear in a wall, and normally not close to the player or each other.
 - **`VampireDash.java`** — The Vampire's special skill: it pauses for 1 second with a red warning line, then dashes at the player. The dash itself deals no damage: a hit cancels the player's attack and stuns them for 1 second, then the Vampire bites right away for 2.5x damage. Hitting the Vampire does not stop its dash.
+- **`FireBallType.java`** — The three kinds of Mage fireballs (normal, blue, big) with their picture and size.
+- **`SlamEffect.java`** — The circle on the floor for the Warrior's ground slam: first the reach, then the shockwave, cracks and flying stones.
+- **`BlueFireEffect.java`** — The blinking outline and the sparks around the Mage during the blue fire.
 - **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero of the same type), **Change hero** (back to the hero selection screen) and **Quit** buttons.
 - **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with idle animation, stats, special attack and a Play button (design: page 1 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
-- **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 30 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
+- **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 60 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 

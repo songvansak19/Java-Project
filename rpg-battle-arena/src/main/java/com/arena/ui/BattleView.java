@@ -4,8 +4,10 @@ import java.util.ArrayList;
 
 import com.arena.model.Mage;
 import com.arena.model.Character;
+import com.arena.model.Warrior;
 
 import javafx.animation.AnimationTimer;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -23,6 +25,7 @@ import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.transform.Translate;
 
 public class BattleView extends Pane {
     private final double SCALEX = 1;
@@ -44,16 +47,34 @@ public class BattleView extends Pane {
 
     // Stamina
     private Stamina dashStamina = new Stamina("#3aa0ff");
-    private Stamina attackStamina = new Stamina("#ff9a2e");
+    private final String ATTACK_COLOR = "#ff9a2e";
+    private Stamina attackStamina = new Stamina(ATTACK_COLOR);
+    private Label attackLabel = whiteLabel("");
     private final double DASH_COST = 30;
     private final double FIREBALL_COST = 15;
-    private final double POWER_STRIKE_COST = 30;
+    private final double POWER_STRIKE_COST = 60;
     private final double FIRE_RING_COST = 60;
 
     // Special attacks (Q key)
-    private final double POWER_STRIKE_SIZE = 70; // width and height of the hit area
+    private final double SLAM_RADIUS = 125; // 2.5 tiles in every direction
+    private final int SLAM_FRAME = 5; // the picture where the Warrior hits the ground
+    private SlamEffect slamEffect = new SlamEffect(SLAM_RADIUS);
+
+    // The screen shakes when the slam lands
+    private final double SHAKE_TIME = 0.3; // seconds
+    private final double SHAKE_SIZE = 7; // pixels
+    private double shakeLeft = 0;
+    private Translate shake = new Translate();
+
     private final int FIRE_RING_COUNT = 8; // number of fireballs
     private final double FIRE_RING_RADIUS = 20; // how far from the Mage they start
+
+    // Blue fire: after the Fire Ring, the Mage shoots free blue fireballs for a while
+    private final double BLUE_FIRE_TIME = 5; // seconds
+    private final String BLUE_COLOR = "#2ce8f5";
+    private double blueFireLeft = 0;
+    private BlueFireEffect blueFireEffect;
+    private FireBallType fireBallType = FireBallType.NORMAL;
 
     // Aiming arc around the player
     private Arc aimArc;
@@ -78,7 +99,7 @@ public class BattleView extends Pane {
     private boolean isAttack = false;
     private boolean isSpecial = false; // true if the current attack is the special attack
     private boolean isDead = false;
-    private boolean hasShot = false; // shoot only once per attack
+    private boolean hasShot = false; // shoot or slam only once per attack
 
     // The Vampire's dash stuns the hero
     private final double STUN_TIME = 1; // seconds
@@ -137,7 +158,7 @@ public class BattleView extends Pane {
         aimArc.setOpacity(0.7);
 
         // Add map and floor to the bottom on the screen
-        getChildren().addAll(mapView.getCanvas(), aimArc, attackHitbox, hitbox);
+        getChildren().addAll(mapView.getCanvas(), slamEffect.getGroup(), aimArc, attackHitbox, hitbox);
 
         // Add monsters to the screeen after map
         for (MonsterEntity monsterEntity : monsters) {
@@ -147,14 +168,16 @@ public class BattleView extends Pane {
         // Add player sprite to the screen at last
         stunLabel.setStyle("-fx-text-fill: #ffd15c; -fx-font-size: 16px; -fx-font-weight: bold;");
         stunLabel.setVisible(false);
-        getChildren().addAll(imageView, heroHpBar, stunLabel);
+        blueFireEffect = new BlueFireEffect(imageView);
+        getChildren().addAll(heroHpBar, imageView, blueFireEffect.getSparks(), stunLabel); // the Warrior jumps in front of the HP bar
+        getTransforms().add(shake);
     }
 
     private void loadWarriorAnimations() {
         heroAnim.addAnimation("idle", new Image("assets/heroes/Soldier_Idle.png", 0, 200, true, false));
         heroAnim.addAnimation("walk", new Image("assets/heroes/Soldier_Walk.png", 0, 200, true, false));
         heroAnim.addAnimation("attack", new Image("assets/heroes/Soldier_Attack01.png", 0, 200, true, false));
-        heroAnim.addAnimation("special", new Image("assets/heroes/Soldier_Attack02.png", 0, 200, true, false));
+        heroAnim.addAnimation("special", new Image("assets/heroes/Soldier_Slam.png", 0, 200, true, false));
         heroAnim.addAnimation("death", new Image("assets/heroes/Soldier_Death.png", 0, 200, true, false));
     }
 
@@ -174,24 +197,28 @@ public class BattleView extends Pane {
     private void tryAttack() {
         if (isAttack || isDead || isStunned())
             return;
-        // The Mage pays stamina for each fireball, the Warrior attacks for free
-        if (hero instanceof Mage && !attackStamina.use(FIREBALL_COST))
+        // The Mage pays stamina for each fireball, but blue ones are free. The Warrior attacks for free.
+        if (hero instanceof Mage && !isBlueFire() && !attackStamina.use(FIREBALL_COST))
             return;
+        fireBallType = isBlueFire() ? FireBallType.BLUE : FireBallType.NORMAL;
         startAttack("attack");
         isSpecial = false;
-        setAttackSize(HITBOX_W, HITBOX_H);
     }
 
     // Q key: Fire Ring for the Mage, Power Strike for the Warrior
     private void trySpecialAttack() {
-        if (isAttack || isDead || isStunned())
+        if (isAttack || isDead || isStunned() || isBlueFire())
             return;
         double cost = hero instanceof Mage ? FIRE_RING_COST : POWER_STRIKE_COST;
         if (!attackStamina.use(cost))
             return;
         startAttack("special");
         isSpecial = true;
-        setAttackSize(POWER_STRIKE_SIZE, POWER_STRIKE_SIZE);
+        fireBallType = FireBallType.BIG;
+        if (isSlamming()) {
+            movement.stopDash();
+            slamEffect.showReach(imageView.getLayoutX() + 100, imageView.getLayoutY() + 100);
+        }
     }
 
     // Play the animation and aim at the mouse
@@ -203,10 +230,51 @@ public class BattleView extends Pane {
         movement.setMousePos(mouse.getX(), mouse.getY());
     }
 
-    // The area where the Warrior's sword hits
-    private void setAttackSize(double width, double height) {
-        attackHitbox.setWidth(width);
-        attackHitbox.setHeight(height);
+    // True during the whole Power Strike: the Warrior can't walk or dash
+    private boolean isSlamming() {
+        return hero instanceof Warrior && isAttack && isSpecial;
+    }
+
+    // The Warrior lands and hits every monster in the circle
+    private void slamGround() {
+        if (!isSlamming() || hasShot || heroAnim.getFrameIndex() != SLAM_FRAME)
+            return;
+
+        hasShot = true;
+        slamEffect.start();
+        shakeLeft = SHAKE_TIME;
+        boolean hasHit = false;
+        for (MonsterEntity monster : monsters) {
+            if (monster.isAlive() && isInSlam(monster)) {
+                hero.specialAttack(monster.getData());
+                monster.showHit();
+                hasHit = true;
+            }
+        }
+        if (hasHit)
+            hero.heal(); // once, no matter how many monsters were hit
+    }
+
+    // True if the closest point of the monster is inside the circle
+    private boolean isInSlam(MonsterEntity monster) {
+        double centerX = imageView.getLayoutX() + 100;
+        double centerY = imageView.getLayoutY() + 100;
+        Bounds body = monster.getHitbox().getBoundsInParent();
+        double closestX = Math.max(body.getMinX(), Math.min(centerX, body.getMaxX()));
+        double closestY = Math.max(body.getMinY(), Math.min(centerY, body.getMaxY()));
+        return Math.hypot(closestX - centerX, closestY - centerY) <= SLAM_RADIUS;
+    }
+
+    private void updateSlam(double dt) {
+        if (!isSlamming())
+            slamEffect.cancel();
+        slamEffect.update(dt);
+
+        // Shake less and less
+        shakeLeft = Math.max(shakeLeft - dt, 0);
+        double size = SHAKE_SIZE * shakeLeft / SHAKE_TIME;
+        shake.setX((Math.random() * 2 - 1) * size);
+        shake.setY((Math.random() * 2 - 1) * size);
     }
 
     // The Mage shoots when the staff glows (frame 4), or hits the floor (frame 5)
@@ -221,6 +289,7 @@ public class BattleView extends Pane {
                 double angle = 2 * Math.PI * i / FIRE_RING_COUNT; // spread around the circle
                 addFireBall(angle, FIRE_RING_RADIUS);
             }
+            startBlueFire();
         } else {
             addFireBall(movement.getAttackAngle(), 0);
         }
@@ -230,9 +299,39 @@ public class BattleView extends Pane {
     private void addFireBall(double angle, double distance) {
         double x = imageView.getLayoutX() + 100 + Math.cos(angle) * distance;
         double y = imageView.getLayoutY() + 100 + Math.sin(angle) * distance;
-        FireBall fireBall = new FireBall(x, y, angle);
+        FireBall fireBall = new FireBall(x, y, angle, fireBallType);
         fireballs.add(fireBall);
         fireBall.addToPane(this);
+    }
+
+    private boolean isBlueFire() {
+        return blueFireLeft > 0;
+    }
+
+    private void startBlueFire() {
+        blueFireLeft = BLUE_FIRE_TIME;
+        attackStamina.setColor(BLUE_COLOR);
+        blueFireEffect.start();
+    }
+
+    private void stopBlueFire() {
+        blueFireLeft = 0;
+        attackStamina.setColor(ATTACK_COLOR);
+        attackLabel.setText(getAttackName());
+        blueFireEffect.stop();
+    }
+
+    private void updateBlueFire(double dt) {
+        if (!isBlueFire())
+            return;
+
+        blueFireLeft -= dt;
+        if (blueFireLeft <= 0 || isDead) {
+            stopBlueFire();
+            return;
+        }
+        attackLabel.setText(String.format("Blue fire: %.1f s", blueFireLeft));
+        blueFireEffect.update(dt);
     }
 
     private void updateFireBalls(long now, double dt) {
@@ -252,7 +351,7 @@ public class BattleView extends Pane {
 
     // Player dash while moving
     private void tryDash() {
-        if (!isDead && !isStunned() && !movement.isDashing() && isWalking() && dashStamina.use(DASH_COST)) {
+        if (!isDead && !isStunned() && !isSlamming() && !movement.isDashing() && isWalking() && dashStamina.use(DASH_COST)) {
             movement.startDash();
         }
     }
@@ -289,12 +388,16 @@ public class BattleView extends Pane {
 
     // Labels and bars for the corner of the screen (added in MainApp)
     public VBox getStaminaBox() {
-        String attackName = hero instanceof Mage ? "Fireball / Fire Ring (Q)" : "Power Strike (Q)";
+        attackLabel.setText(getAttackName());
         VBox box = new VBox(4, whiteLabel("Dash (Shift)"), dashStamina.getBar(),
-                whiteLabel(attackName), attackStamina.getBar());
+                attackLabel, attackStamina.getBar());
         box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         box.setMouseTransparent(true); // clicks go through to the game
         return box;
+    }
+
+    private String getAttackName() {
+        return hero instanceof Mage ? "Fireball / Fire Ring (Q)" : "Power Strike (Q)";
     }
 
     private Label whiteLabel(String text) {
@@ -303,10 +406,11 @@ public class BattleView extends Pane {
         return label;
     }
 
-    // Refill both bars
+    // Refill both bars (the attack bar waits until the blue fire is over)
     private void updateStamina(double dt) {
         dashStamina.update(dt);
-        attackStamina.update(dt);
+        if (!isBlueFire())
+            attackStamina.update(dt);
     }
 
     // The arc points at the mouse, or at the clicked direction while attacking
@@ -461,11 +565,14 @@ public class BattleView extends Pane {
             heroAnim.setFrameTime(getHeroFrameTime());
             heroAnim.update(gameTime);
             shootFireBalls();
+            slamGround();
 
-            if (!isDead && !isStunned() && hero.getAttack() > 0)
+            if (!isDead && !isStunned() && !isSlamming() && hero.getAttack() > 0)
                 movement.update(dt, isAttack);
             updateStun(dt);
+            updateSlam(dt);
             updateStamina(dt);
+            updateBlueFire(dt);
             updateAimArc();
             updateGameOver(dt);
         }
@@ -473,6 +580,8 @@ public class BattleView extends Pane {
 
     // Milliseconds per picture: the Mage attacks faster than the normal animation speed
     private long getHeroFrameTime() {
+        if (isSlamming())
+            return 95; // the 10 pictures take about 1 second
         if (hero instanceof Mage && isAttack)
             return isSpecial ? 70 : 45;
         return 100;

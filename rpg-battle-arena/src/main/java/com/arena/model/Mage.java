@@ -37,6 +37,13 @@ public class Mage extends Character {
         return (int) (attack * 2);
     }
 
+    // Blue fireball: stronger than a normal one, weaker than the Fire Ring
+    public int blueAttack(Character target) {
+        int damage = (int) (attack * 1.5);
+        target.takeDamage(damage);
+        return damage;
+    }
+
     public String toCsvLine() {
         return name + "," + ownerUsername + ",Mage," + maxHp + "," + attack + "," + gold + "," + wins + "," + equippedItemName;
     }

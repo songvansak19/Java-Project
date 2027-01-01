@@ -17,9 +17,13 @@ public class Stamina {
 
     public Stamina(String color) {
         bar.setPrefSize(BAR_WIDTH, BAR_HEIGHT);
-        bar.setStyle("-fx-accent: " + color + ";");
+        setColor(color);
     }
 
+    public void setColor(String color) {
+        bar.setStyle("-fx-accent: " + color + ";");
+    }
+    
     // Returns false if there is not enough stamina
     public boolean use(double cost) {
         if (amount < cost) {
