@@ -156,14 +156,14 @@ rpg-battle-arena/
 - **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, monsters and fireballs. Monsters walk around them and never spawn inside a wall.
 - **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. `loadVampire()` sets up the mini boss.
 - **`MonsterSpawner.java`** — Decides when and where monsters appear: a Skeleton every 5 seconds, an Orc every 8 seconds, and the Vampire after every 10 kills (one at a time). Monsters never appear in a wall, and normally not close to the player or each other.
-- **`VampireDash.java`** — The Vampire's special skill: it pauses for 1 second with a red warning line, then dashes at the player. A hit deals damage, cancels the player's attack and stuns them for 1 second. Hitting the Vampire does not stop its dash.
+- **`VampireDash.java`** — The Vampire's special skill: it pauses for 1 second with a red warning line, then dashes at the player. The dash itself deals no damage: a hit cancels the player's attack and stuns them for 1 second, then the Vampire bites right away for 2.5x damage. Hitting the Vampire does not stop its dash.
 - **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero of the same type), **Change hero** (back to the hero selection screen) and **Quit** buttons.
-- **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with picture, stats, special attack and a Play button (design: page 1 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
+- **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with idle animation, stats, special attack and a Play button (design: page 1 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 30 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 

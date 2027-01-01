@@ -32,6 +32,7 @@ public class MonsterEntity {
 
     private VampireDash dash; // only the Vampire has it, null for the others
 
+    private final double ATTACK_RADIUS = 30; // how far in front the attack hits
     private double SCALEX;
 
     private long lastTime = 0;
@@ -166,7 +167,6 @@ public class MonsterEntity {
         double dy = battleView.getImageView().getLayoutY() - imageView.getLayoutY();
         double dist = Math.hypot(dx, dy);
 
-        final double ATTACK_RADIUS = 30;
         double centerX = imageView.getLayoutX() + 100;
         double centerY = imageView.getLayoutY() + 100;
         double attackAngle = Math.atan2(dy, dx);
@@ -271,8 +271,11 @@ public class MonsterEntity {
         if (dash.isActive()) {
             dash.update(dt, this, battleView);
             imageView.setScaleX(dash.isFacingLeft() ? -SCALEX : SCALEX);
-            if (!dash.isActive()) // the dash just ended
+            if (!dash.isActive()) { // the dash just ended
                 animator.switchAnimation("walk", true);
+                if (isTouchingHero(battleView))
+                    startDashBite(battleView);
+            }
             return;
         }
 
@@ -281,6 +284,19 @@ public class MonsterEntity {
             dash.start();
             animator.switchAnimation("attack", false);
         }
+    }
+
+    // After a dash hit, bite right away. Only this bite deals the special damage.
+    private void startDashBite(BattleView battleView) {
+        isAttack = true;
+        isSpecAttack = true;
+        animator.switchAnimation("attack", false);
+
+        // Put the attack hitbox between the Vampire and the hero
+        double angle = Math.atan2(battleView.getImageView().getLayoutY() - getY(),
+                battleView.getImageView().getLayoutX() - getX());
+        attackHitbox.setLayoutX(getX() + 100 + Math.cos(angle) * ATTACK_RADIUS - attackHitbox.getWidth() / 2);
+        attackHitbox.setLayoutY(getY() + 100 + Math.sin(angle) * ATTACK_RADIUS - attackHitbox.getHeight() / 2);
     }
 
     private boolean isDashActive() {
@@ -301,9 +317,8 @@ public class MonsterEntity {
         return hitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent());
     }
 
-    // The Vampire's dash hit the hero
+    // The Vampire's dash only stuns. The damage comes from the bite after it.
     public void hitHeroWithDash(BattleView battleView) {
-        data.specialAttack(battleView.getHero());
         battleView.stunHero();
     }
 

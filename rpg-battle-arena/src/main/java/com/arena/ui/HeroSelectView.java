@@ -7,6 +7,9 @@ import com.arena.model.Mage;
 import com.arena.model.Monster;
 import com.arena.model.Warrior;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Button;
@@ -21,10 +24,14 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
+import javafx.util.Duration;
 
 // Screen shown after login: pick the Mage or the Warrior
 public class HeroSelectView extends VBox {
     private final int ZOOM = 6; // the pictures are drawn 6 times bigger
+
+    private final int IDLE_FRAMES = 6; // pictures in each idle image
+    private final Timeline idleAnimation = new Timeline();
 
     // The best hero stats, used to fill the bars
     private final double BEST_HEALTH = 150;
@@ -42,7 +49,7 @@ public class HeroSelectView extends VBox {
         setAlignment(Pos.CENTER);
 
         // File, image height, then the x and y where the hero starts in the image
-        ImageView magePicture = createPicture("Mage_Walk.png", 32, 3, 4);
+        ImageView magePicture = createPicture("Mage_Idle.png", 32, 3, 4);
         magePicture.setScaleX(-1); // drawn facing left, so flip it
         ImageView warriorPicture = createPicture("Soldier_Idle.png", 100, 37, 37);
 
@@ -54,6 +61,9 @@ public class HeroSelectView extends VBox {
         HBox cards = new HBox(30, mageCard, warriorCard);
         cards.setAlignment(Pos.CENTER);
         getChildren().addAll(createLabel("Choose your hero", "title"), cards);
+
+        idleAnimation.setCycleCount(Animation.INDEFINITE);
+        idleAnimation.play();
     }
 
     private VBox createCard(Character hero, ImageView picture, String description, String specialName) {
@@ -71,7 +81,10 @@ public class HeroSelectView extends VBox {
 
         Button playButton = new Button("Play as " + hero.getName());
         playButton.setMaxWidth(Double.MAX_VALUE);
-        playButton.setOnAction(e -> onChoose.accept(hero));
+        playButton.setOnAction(e -> {
+            idleAnimation.stop();
+            onChoose.accept(hero);
+        });
 
         VBox card = new VBox(10, pictureBox, createLabel(hero.getName(), "hero-name"), descriptionLabel,
                 createStat("Health", hero.getMaxHp(), BEST_HEALTH, "health-bar"),
@@ -81,11 +94,18 @@ public class HeroSelectView extends VBox {
         return card;
     }
 
-    // Cuts a 25x25 picture of the hero out of the image
+    // Cuts 25x25 pictures of the hero out of the image and plays them one after another
     private ImageView createPicture(String fileName, int imageHeight, int x, int y) {
         // The last "false" keeps the pixels sharp
         Image image = new Image("assets/heroes/" + fileName, 0, imageHeight * ZOOM, true, false);
         ImageView picture = new ImageView(image);
+        for (int i = 0; i <= IDLE_FRAMES; i++) {
+            // The pictures in the image are squares next to each other. The last step is the first picture again.
+            int frameX = x + (i % IDLE_FRAMES) * imageHeight;
+            Rectangle2D frame = new Rectangle2D(frameX * ZOOM, y * ZOOM, 25 * ZOOM, 25 * ZOOM);
+            idleAnimation.getKeyFrames().add(
+                    new KeyFrame(Duration.millis(i * 150), e -> picture.setViewport(frame)));
+        }
         picture.setViewport(new Rectangle2D(x * ZOOM, y * ZOOM, 25 * ZOOM, 25 * ZOOM));
         return picture;
     }

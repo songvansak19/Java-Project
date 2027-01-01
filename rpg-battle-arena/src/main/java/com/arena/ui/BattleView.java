@@ -12,7 +12,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -160,12 +159,8 @@ public class BattleView extends Pane {
     }
 
     private void loadMageAnimations() {
-        Image walk = new Image("assets/heroes/Mage_Walk.png", 0, MAGE_SIZE, true, false);
-        // The Mage has no idle image, so use the first walk frame
-        Image standing = new WritableImage(walk.getPixelReader(), MAGE_SIZE, MAGE_SIZE);
-
-        heroAnim.addAnimation("idle", standing);
-        heroAnim.addAnimation("walk", walk);
+        heroAnim.addAnimation("idle", new Image("assets/heroes/Mage_Idle.png", 0, MAGE_SIZE, true, false));
+        heroAnim.addAnimation("walk", new Image("assets/heroes/Mage_Walk.png", 0, MAGE_SIZE, true, false));
         heroAnim.addAnimation("attack", new Image("assets/heroes/Mage_Attack.png", 0, MAGE_SIZE, true, false));
         heroAnim.addAnimation("special", new Image("assets/heroes/Mage_Special.png", 0, MAGE_SIZE, true, false));
         heroAnim.addAnimation("death", new Image("assets/heroes/Mage_Death.png", 0, MAGE_SIZE, true, false));
