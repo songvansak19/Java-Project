@@ -27,6 +27,8 @@ public class BattleView extends Pane {
     public static final double FLAMES = -1;
     public static final double FLYING = -2; // the Dragon in the air
     public static final double BARS = -3;
+    public static final double DARKNESS = -3.5; // in a movie scene everyone is under it, except the Dragon
+    public static final double MOVIE = -4;
 
     private MapView mapView = new MapView();
     private HeroEntity heroEntity;
@@ -46,6 +48,11 @@ public class BattleView extends Pane {
     private double playTime = 0; // seconds, without the time in the menu
     private String killer = ""; // name of the monster that killed the hero
     private Label killLabel = whiteLabel("Kills: 0");
+    private VBox staminaBox;
+
+    // The scene when the Dragon gets angry. null if no scene is running.
+    private DragonRage movie;
+    private MovieBars movieBars = new MovieBars();
 
     // Screen shake
     private double shakeSize = 0; // pixels
@@ -68,6 +75,7 @@ public class BattleView extends Pane {
         heroEntity.addToPane();
         getChildren().add(fireParticles.getCanvas());
         fireParticles.getCanvas().setViewOrder(FLAMES);
+        staminaBox = heroEntity.getStaminaBox();
         getTransforms().add(shake);
     }
 
@@ -96,6 +104,11 @@ public class BattleView extends Pane {
             return;
         // add() returns false when the key is already held down
         boolean firstPress = heroEntity.getKeys().add(e.getCode());
+        if (movie != null) {
+            if (e.getCode() == KeyCode.SPACE)
+                movie.skip();
+            return; // held keys work again after the scene
+        }
         if (e.getCode() == KeyCode.SHIFT && firstPress)
             heroEntity.tryDash();
         if (e.getCode() == KeyCode.Q && firstPress)
@@ -103,7 +116,7 @@ public class BattleView extends Pane {
     }
 
     private void pressMouse(MouseEvent e) {
-        if (isPaused)
+        if (isPaused || movie != null)
             return;
         saveMousePosition(e);
         if (e.getButton() == MouseButton.PRIMARY)
@@ -133,6 +146,10 @@ public class BattleView extends Pane {
             // Seconds since the last frame
             double dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.05);
             lastTime = now;
+            if (movie != null) {
+                updateMovie(dt);
+                return; // everything else stands still
+            }
             gameTime += (long) (dt * 1_000_000_000L);
 
             if (!isDead()) {
@@ -143,7 +160,8 @@ public class BattleView extends Pane {
             updateMonsters(gameTime, dt);
             updateFireBalls(gameTime, dt);
             heroEntity.update(gameTime, dt);
-            updateDepth();
+            if (movie == null) // it may have just started
+                updateDepth();
             updateShake(dt);
             updateGameOver(dt);
         }
@@ -155,6 +173,23 @@ public class BattleView extends Pane {
         double targetY = -(heroEntity.getCenterY() - getMapHeight() / 2) * getScaleY();
         setTranslateX(getTranslateX() + (targetX - getTranslateX()) * 2 * dt);
         setTranslateY(getTranslateY() + (targetY - getTranslateY()) * 2 * dt);
+    }
+
+    // The map position in the middle of the screen
+    public double getCameraX() {
+        return getMapWidth() / 2 - getTranslateX() / getScaleX();
+    }
+
+    public double getCameraY() {
+        return getMapHeight() / 2 - getTranslateY() / getScaleY();
+    }
+
+    // Move the camera at once. zoom: 1 is normal, 2 is twice as big.
+    public void lookAt(double x, double y, double zoom) {
+        setScaleX(zoom);
+        setScaleY(zoom);
+        setTranslateX(-(x - getMapWidth() / 2) * zoom);
+        setTranslateY(-(y - getMapHeight() / 2) * zoom);
     }
 
     private void updateMonsters(long now, double dt) {
@@ -194,6 +229,32 @@ public class BattleView extends Pane {
     // feetY: where the feet are on the map. The result is between 0 and -0.75, because the map is 750 pixels high.
     public static double getDepth(double feetY) {
         return -feetY / 1000;
+    }
+
+    // ---- Movie scene ----
+
+    // Called by the Dragon when it gets angry
+    public void startMovie(DragonRage scene) {
+        movie = scene;
+        movie.start(this);
+    }
+
+    private void updateMovie(double dt) {
+        movie.update(dt);
+        bossBar.update(monsterSpawner.getBoss()); // it turns orange-red
+        dragonFire.update(dt);
+        floorFire.update(dt);
+        updateShake(dt);
+        if (!movie.isActive())
+            movie = null;
+    }
+
+    // See MovieBars. The labels and bars of the game fade out.
+    public void showMovieBars(double amount, double flash) {
+        movieBars.show(amount, flash);
+        bossBar.setOpacity(1 - amount);
+        killLabel.setOpacity(1 - amount);
+        staminaBox.setOpacity(1 - amount);
     }
 
     // Count down after the hero dies, then show the Game Over screen
@@ -307,7 +368,11 @@ public class BattleView extends Pane {
     }
 
     public VBox getStaminaBox() {
-        return heroEntity.getStaminaBox();
+        return staminaBox;
+    }
+
+    public MovieBars getMovieBars() {
+        return movieBars;
     }
 
     // ---- Getter methods ----

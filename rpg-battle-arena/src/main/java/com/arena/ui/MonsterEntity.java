@@ -167,6 +167,7 @@ public class MonsterEntity {
             }
         }
         addAnimation("Fly_Down", "dragon/Dragon_Fly_Down.png", FILE_SIZE);
+        addAnimation("Rage", "dragon/Dragon_Rage.png", FILE_SIZE); // for the movie scene
         addAnimation("death", "dragon/Dragon_Death.png", FILE_SIZE);
 
         imageView.setFitWidth(SIZE);

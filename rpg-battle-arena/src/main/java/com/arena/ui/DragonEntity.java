@@ -1,10 +1,12 @@
 package com.arena.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.arena.model.Character;
 import com.arena.model.Monster;
 
+import javafx.scene.Node;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.ColorInput;
@@ -29,6 +31,7 @@ public class DragonEntity extends MonsterEntity {
 
     private Ellipse shadow = new Ellipse(90, 32); // only while it is in the air
     private double height = 0; // pixels above the floor
+    private ArrayList<Node> floorNodes = new ArrayList<>(); // everything that it draws on the floor
 
     private boolean isAngry = false;
     private final double ANGRY_SPEED = 65;
@@ -40,6 +43,7 @@ public class DragonEntity extends MonsterEntity {
     private DragonTail tail = new DragonTail();
     private DragonBreath breath = new DragonBreath();
     private DragonLeap leap = new DragonLeap();
+    private DragonRage rage = new DragonRage(this);
     private final double BITE_RANGE = 90;
     private final int BITES_BEFORE_TAIL = 2;
 
@@ -64,9 +68,11 @@ public class DragonEntity extends MonsterEntity {
     public void addToPane(BattleView battleView) {
         super.addToPane(battleView);
         // On the floor, under everyone
-        battleView.getChildren().addAll(1, List.of(entrance.getLandingEffect().getGroup(), shadow,
-                breath.getWarning().getCanvas(), tail.getWarning().getCanvas(), tail.getTrail().getCanvas(),
+        floorNodes.addAll(rage.getNodes());
+        floorNodes.addAll(List.of(entrance.getLandingEffect().getGroup(), shadow, breath.getWarning().getCanvas(),
+                tail.getWarning().getCanvas(), tail.getTrail().getCanvas(),
                 leap.getBurst().getWarning().getCanvas()));
+        battleView.getChildren().addAll(1, floorNodes);
         // Right behind its fire
         battleView.getChildren().remove(imageView);
         int place = battleView.getChildren().indexOf(battleView.getDragonFire().getCanvas());
@@ -77,9 +83,7 @@ public class DragonEntity extends MonsterEntity {
     public void removeFromPane(long now) {
         super.removeFromPane(now);
         if (isRemoved())
-            pane.getChildren().removeAll(entrance.getLandingEffect().getGroup(), shadow,
-                    breath.getWarning().getCanvas(), tail.getWarning().getCanvas(), tail.getTrail().getCanvas(),
-                    leap.getBurst().getWarning().getCanvas());
+            pane.getChildren().removeAll(floorNodes);
     }
 
     @Override
@@ -115,11 +119,13 @@ public class DragonEntity extends MonsterEntity {
             return; // it falls down in the next frame
         updateWaiting(dt, battleView);
 
+        if (isAngry)
+            rage.updateAfter(dt);
         if (isAngry && Math.random() < 14 * dt) // about 14 embers per second
             battleView.getDragonFire().addEmbers(getCenterX(), getCenterY(), 90, 40, 1);
 
         if (roar.isActive()) {
-            roar.update(dt, this, battleView);
+            roar.update(dt, battleView);
             showPicture("Roar", roar.getPicture());
         } else if (leap.isActive()) {
             updateLeap(dt, battleView);
@@ -154,7 +160,7 @@ public class DragonEntity extends MonsterEntity {
         boolean wantsTail = isBeside || bite.getCount() >= BITES_BEFORE_TAIL;
 
         if (!isAngry && data.getHp() <= data.getMaxHp() / 2) {
-            becomeAngry();
+            battleView.startMovie(rage); // it gets angry in there
         } else if (leap.canStart(this, battleView)) {
             leap.start();
             bite.resetCount();
@@ -176,14 +182,38 @@ public class DragonEntity extends MonsterEntity {
         }
     }
 
-    private void becomeAngry() {
+    // Called by DragonRage
+    public void becomeAngry() {
         isAngry = true;
         speed = ANGRY_SPEED;
         bite.becomeAngry();
         tail.becomeAngry();
         breath.becomeAngry();
         leap.becomeAngry();
-        roar.start();
+    }
+
+    // ---- For the movie scene in DragonRage ----
+
+    public void startMovie() {
+        imageView.setEffect(null); // not red from the last hit
+        imageView.setViewOrder(BattleView.MOVIE);
+        ((BattleView) pane).getDragonFire().getCanvas().setViewOrder(BattleView.MOVIE);
+    }
+
+    public void turnToPlayer(double dt) {
+        turnTimer -= 3 * dt;
+        turnTo(90); // down
+        showPicture("Idle", 0);
+    }
+
+    public void showMoviePicture(int index) {
+        direction = 2; // down
+        animator.showFrame("Rage", index);
+        mirror();
+    }
+
+    public void showRoarPicture(int index) {
+        showPicture("Roar", index);
     }
 
     // Walk to the hero, but only in the direction it is looking
@@ -311,6 +341,7 @@ public class DragonEntity extends MonsterEntity {
         tail.stop();
         breath.stop();
         leap.stop();
+        rage.hideGlow();
         shadow.setVisible(false);
     }
 

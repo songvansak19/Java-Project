@@ -105,6 +105,7 @@ public class MainApp extends Application {
         StackPane.setAlignment(battleView.getBossBar(), Pos.TOP_CENTER);
         StackPane.setMargin(battleView.getBossBar(), new Insets(12));
         root.getChildren().add(battleView.getBossBar());
+        root.getChildren().add(battleView.getMovieBars()); // for the scene when the Dragon gets angry
 
         scene = new Scene(root, SCREEN_W, SCREEN_H, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());

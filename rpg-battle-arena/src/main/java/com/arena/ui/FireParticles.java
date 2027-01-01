@@ -132,6 +132,27 @@ public class FireParticles {
         }
     }
 
+    // Embers that fly to this place from all around
+    public void addEmbersInto(double x, double y, int count) {
+        for (int i = 0; i < count; i++) {
+            double angle = random(0, 2 * Math.PI);
+            double distance = random(80, 160);
+            double flyTime = random(0.25, 0.45);
+            add(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, angle + Math.PI, distance / flyTime,
+                    flyTime, 2 + i % 2, EMBER_COLORS);
+        }
+    }
+
+    // A ring of fire that races over the floor. It is only for the looks.
+    public void addFireRing(double x, double y) {
+        final int COUNT = 120;
+        for (int i = 0; i < COUNT; i++) {
+            double angle = 2 * Math.PI * i / COUNT;
+            add(x, y, angle, random(430, 470), 0.8, 4, STREAM_COLORS);
+            add(x, y, angle, random(300, 430), random(0.5, 0.9), 4, COLD_COLORS);
+        }
+    }
+
     // Sparks that fly off in this direction
     public void addSparks(double x, double y, double angle, int count) {
         for (int i = 0; i < count; i++) {

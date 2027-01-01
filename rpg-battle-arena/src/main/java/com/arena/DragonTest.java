@@ -48,7 +48,7 @@ public class DragonTest extends Application {
     }
 
     private void showHelp() {
-        help.setText("1: Mage\n2: Warrior\nR: Dragon to half health\nH: heal the hero\nI: immortal "
+        help.setText("1: Mage\n2: Warrior\nR: Dragon to half health (rage)\nH: heal the hero\nI: immortal "
                 + (isImmortal ? "(on)" : "(off)"));
     }
 
@@ -70,7 +70,8 @@ public class DragonTest extends Application {
 
         VBox staminaBox = battleView.getStaminaBox();
 
-        StackPane root = new StackPane(battleView, staminaBox, battleView.getBossBar(), help);
+        StackPane root = new StackPane(battleView, staminaBox, battleView.getBossBar(), help,
+                battleView.getMovieBars());
         root.setStyle("-fx-background-color: #111116;");
         StackPane.setAlignment(staminaBox, Pos.BOTTOM_LEFT);
         StackPane.setAlignment(battleView.getBossBar(), Pos.TOP_CENTER);
@@ -108,7 +109,7 @@ public class DragonTest extends Application {
         return new Warrior("Warrior", "test");
     }
 
-    // Down to half health, so it gets angry
+    // Down to half health, so the scene starts and it gets angry
     private void weakenDragon() {
         MonsterEntity dragon = battleView.getMonsterSpawner().getBoss();
         if (dragon == null)
