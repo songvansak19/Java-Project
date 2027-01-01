@@ -1,6 +1,6 @@
 # Sak's part: game modes, battle and connecting the screens
 
-**Status:** both heroes, three monsters, the special attacks and the effects work. The modes aren't built yet.
+**Status:** both heroes, three monsters, the special attacks and the effects work. The new Game Over screen is done. The modes aren't built yet.
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
@@ -27,7 +27,7 @@ Mira's pictures, her video and the shop design are done.
 **Changed**
 - `ui/MonsterSpawner.java`: becomes the abstract parent of the two spawners. It keeps `spawn()` and `isTooClose()`, and `spawn()` also takes a strength (1.0 = normal).
 - `ui/BattleView.java`: takes a `GameMode` and creates the matching spawner. Adds the play time, the big wave text, Enter, showing and hiding the stall, and the boss bar, and `setOnVictory()`, using the same 1 second delay as Game Over.
-- `ui/GameOverView.java`: also used for Victory, with a different title, color and first button. Adds the Change mode button. Shows kills and time.
+- `ui/GameOverView.java`: also used for Victory, with a different title, color and first button. Adds the Change mode button. The new look with kills and time is done. Gold earned and total gold come after saving.
 - `MainApp.java`: adds the mode screen, keeps the mode on Restart, handles `E` and `I` for each mode, gets the shop items from Setha's code. In Story, `I` shows Setha's `InventoryView` directly.
 - `model/Character.java`: adds `heal(int amount)`. The current `heal()` stays.
 
@@ -44,7 +44,7 @@ Needs Lyfang's task 1 ([lyfang-plan.md](lyfang-plan.md)) and Setha's task 2 ([se
 
 - `MainApp.java`: load the hero before a battle and on Restart. Save it when the shop closes, when a battle ends, and when the game closes. Open the Profile and the Leaderboard.
 - `HeroSelectView.java`: Profile and Leaderboard buttons, and the saved gold on each card (page 3).
-- `BattleView.java`: count the time and report each battle once. The mode is "Endless" until Story exists.
+- `BattleView.java`: report each battle once. Kills and time are already counted: `getKills()` and `getPlayTime()`. The mode is "Endless" until Story exists.
 - **Gold for each kill:** use the reward each monster already has (Skeleton 25, Orc 60, Vampire 150). The hero keeps it after dying. Don't call `BattleService.victoryRewards()` for each kill, because it also heals and adds a win.
 
 ## Checks

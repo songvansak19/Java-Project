@@ -90,6 +90,8 @@ public class BattleView extends Pane {
     private ArrayList<MonsterEntity> monsters = new ArrayList<>();
 
     private int kills = 0;
+    private double playTime = 0; // seconds, without the time in the menu
+    private String killer = ""; // name of the monster that killed the hero
     private Label killLabel = whiteLabel("Kills: 0");
 
     private MonsterSpawner monsterSpawner = new MonsterSpawner(this, monsters);
@@ -561,8 +563,10 @@ public class BattleView extends Pane {
             gameTime += (long) (dt * 1_000_000_000L);
 
             // New monsters
-            if (!isDead)
+            if (!isDead) {
                 monsterSpawner.update(dt);
+                playTime += dt;
+            }
 
             // Camera
             double playerCenterX = imageView.getLayoutX() + 100;
@@ -577,6 +581,8 @@ public class BattleView extends Pane {
             // update monster movement & state
             for (MonsterEntity monsterEntity : monsters) {
                 monsterEntity.update(gameTime, dt, hero, BattleView.this);
+                if (!hero.isAlive() && killer.isEmpty())
+                    killer = monsterEntity.getData().getName(); // this monster did the last hit
             }
             updateFireBalls(gameTime, dt);
             fireParticles.update(dt);
@@ -650,6 +656,18 @@ public class BattleView extends Pane {
 
     public double getMapHeight() {
         return mapView.getCanvas().getHeight();
+    }
+
+    public int getKills() {
+        return kills;
+    }
+
+    public int getPlayTime() {
+        return (int) playTime;
+    }
+
+    public String getKiller() {
+        return killer;
     }
 
     public Character getHero() {

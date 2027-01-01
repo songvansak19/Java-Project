@@ -1,0 +1,43 @@
+/* Colors and fonts of the "Game over" screen */
+.game-over {
+    -fx-background-color: rgba(27, 13, 22, 0.7);
+    -fx-font-family: "Pixelify Sans";
+}
+
+.game-over .panel {
+    -fx-background-color: #24131a;
+    -fx-border-color: #7d5245;
+    -fx-border-width: 3;
+    -fx-padding: 30 32 28 32;
+}
+
+.game-over .title { -fx-text-fill: #ff7a6b; -fx-font-size: 52px; -fx-font-weight: bold; }
+.game-over .message { -fx-text-fill: #cdb5a4; -fx-font-size: 18px; }
+
+.game-over .row { -fx-border-color: #3f2630; -fx-border-width: 0 0 2 0; -fx-padding: 5 0 5 0; }
+.game-over .row .label { -fx-text-fill: #f7ead7; -fx-font-size: 20px; }
+
+/* In the other font, 5 looks like S */
+.game-over .row .number { -fx-font-family: "VT323"; -fx-font-size: 27px; }
+
+.game-over .button {
+    -fx-background-color: #24131a;
+    -fx-background-radius: 0;
+    -fx-border-color: #7d5245;
+    -fx-border-width: 2;
+    -fx-text-fill: #f7ead7;
+    -fx-font-size: 18px;
+    -fx-padding: 8;
+    -fx-cursor: hand;
+}
+.game-over .button:hover { -fx-background-color: #4a2d47; }
+
+.game-over .main-button {
+    -fx-background-color: #ffd15c;
+    -fx-border-width: 0;
+    -fx-text-fill: #24131a;
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+    -fx-padding: 11;
+}
+.game-over .main-button:hover { -fx-background-color: #ffe08f; }

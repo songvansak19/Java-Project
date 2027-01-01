@@ -125,7 +125,7 @@ public class MainApp extends Application {
             e.consume();
         });
 
-        // Game Over screen with the Restart, Change hero and Quit buttons
+        // Game Over screen with the Try again, Change hero and Quit buttons
         battleView.setOnGameOver(() -> {
             Runnable restart = () -> {
                 battleView.pause(); // stop the old battle
@@ -135,7 +135,8 @@ public class MainApp extends Application {
                 battleView.pause();
                 showHeroSelect(stage, username);
             };
-            root.getChildren().add(new GameOverView(restart, changeHero, () -> Platform.exit()));
+            root.getChildren().add(new GameOverView(hero, battleView.getKiller(), battleView.getKills(),
+                    battleView.getPlayTime(), restart, changeHero, () -> Platform.exit()));
         });
 
         stage.setScene(scene);

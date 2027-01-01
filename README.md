@@ -119,12 +119,13 @@ rpg-battle-arena/
     │   │       ├── FireParticles.java # Pixel flames: trails and explosions
     │   │       ├── SlamEffect.java  # Ground slam reach, shockwave, cracks
     │   │       ├── BlueFireEffect.java # Blinking outline and sparks of the Mage
-    │   │       ├── GameOverView.java # Restart, Change hero & Quit screen after the hero dies
+    │   │       ├── GameOverView.java # Kills, time, Try again, Change hero & Quit after the hero dies
     │   │       ├── HeroSelectView.java # Choose Mage or Warrior after login
     │   │       └── Stamina.java      # Stamina amount + its bar
     │   └── resources/
     │       ├── style.css             # JavaFX theme & button/table styling
     │       ├── hero-select.css       # Styling of the hero selection screen
+    │       ├── game-over.css         # Styling of the Game Over screen
     │       └── assets/               # PNG sprites & backgrounds (kenney.nl / itch.io)
     │           ├── heroes/           # warrior.png, mage.png
     │           ├── monsters/         # Orc, skeleton and vampire sprites
@@ -178,13 +179,13 @@ rpg-battle-arena/
 - **`SlamEffect.java`** — The circle on the floor for the Warrior's ground slam: in the air, the reach fills up; on landing, a flash, two shockwaves, and pixel-style glowing cracks, rocks, dust and sparks.
 - **`BlueFireEffect.java`** — The blinking outline, the magic circle and the sparks around the Mage during the blue fire.
 - **`DashWarning.java`** — The pixel-style arrow on the floor that shows where the Vampire will dash.
-- **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero of the same type), **Change hero** (back to the hero selection screen) and **Quit** buttons.
+- **`GameOverView.java`** — Screen shown 1 second after the hero dies (design: page 16 of `docs/UI-Design.pdf`, styled by `game-over.css`). It fades in and shows the fallen hero, who won, and the kills and time counting up from 0. Buttons: **Try again** (new battle with a new hero of the same type), **Change hero** (back to the hero selection screen) and **Quit** buttons.
 - **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with idle animation, stats, special attack and a Play button (design: page 3 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 60 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/setha-plan.md](docs/setha-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it), and so is `fonts/VT323.ttf`, used for numbers. `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/setha-plan.md](docs/setha-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 
