@@ -5,7 +5,6 @@ import java.util.Map;
 
 import com.arena.model.Character;
 import com.arena.model.Monster;
-import com.arena.model.Warrior;
 
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.Image;
@@ -201,8 +200,8 @@ public class MonsterEntity {
         animator.setFrameTime(getFrameTime());
         animator.update(now);
 
-        double dx = battleView.getImageView().getLayoutX() - imageView.getLayoutX();
-        double dy = battleView.getImageView().getLayoutY() - imageView.getLayoutY();
+        double dx = battleView.getHeroEntity().getX() - imageView.getLayoutX();
+        double dy = battleView.getHeroEntity().getY() - imageView.getLayoutY();
         double dist = Math.hypot(dx, dy);
 
         double centerX = imageView.getLayoutX() + 100;
@@ -217,7 +216,8 @@ public class MonsterEntity {
         int frame = animator.getFrameIndex();
         boolean activeHitFrame = isAttack && (frame == hitFrame || frame == hitFrame + 1);
         if (activeHitFrame && isAttack && !hasHitHero
-                && attackHitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent())) {
+                && attackHitbox.getBoundsInParent()
+                        .intersects(battleView.getHeroEntity().getHitbox().getBoundsInParent())) {
             if (isSpecAttack) {
                 data.specialAttack(hero);
             } else {
@@ -297,15 +297,11 @@ public class MonsterEntity {
 
     // True while the sword touches this monster. Each swing damages it only once.
     protected boolean checkSword(Character hero, BattleView battleView) {
-        int heroFrame = battleView.getHeroAnim().getFrameIndex();
-        boolean isSwinging = hero instanceof Warrior // only the Warrior has a sword
-                && battleView.isAttack() && !battleView.isSpecial() // the slam is in BattleView
-                && (heroFrame == 3 || heroFrame == 4);
-        if (!isSwinging) {
+        if (!battleView.getHeroEntity().isSwinging()) { // only the Warrior has a sword
             wasHit = false;
             return false;
         }
-        if (!battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent()))
+        if (!battleView.getHeroEntity().getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent()))
             return false;
 
         showHurt();
@@ -343,8 +339,8 @@ public class MonsterEntity {
         animator.switchAnimation("attack", false);
 
         // Put the attack hitbox between the Vampire and the hero
-        double angle = Math.atan2(battleView.getImageView().getLayoutY() - getY(),
-                battleView.getImageView().getLayoutX() - getX());
+        double angle = Math.atan2(battleView.getHeroEntity().getY() - getY(),
+                battleView.getHeroEntity().getX() - getX());
         attackHitbox.setLayoutX(getX() + 100 + Math.cos(angle) * ATTACK_RADIUS - attackHitbox.getWidth() / 2);
         attackHitbox.setLayoutY(getY() + 100 + Math.sin(angle) * ATTACK_RADIUS - attackHitbox.getHeight() / 2);
     }
@@ -364,12 +360,12 @@ public class MonsterEntity {
     }
 
     public boolean isTouchingHero(BattleView battleView) {
-        return hitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent());
+        return hitbox.getBoundsInParent().intersects(battleView.getHeroEntity().getHitbox().getBoundsInParent());
     }
 
     // The Vampire's dash only stuns. The damage comes from the bite after it.
     public void hitHeroWithDash(BattleView battleView) {
-        battleView.stunHero();
+        battleView.getHeroEntity().stun();
     }
 
     // A hit stops the attack, but nothing stops the Vampire's dash
@@ -400,8 +396,8 @@ public class MonsterEntity {
     protected void walkToHero(double step, BattleView battleView) {
         double x = imageView.getLayoutX();
         double y = imageView.getLayoutY();
-        double dx = battleView.getImageView().getLayoutX() - x;
-        double dy = battleView.getImageView().getLayoutY() - y;
+        double dx = battleView.getHeroEntity().getX() - x;
+        double dy = battleView.getHeroEntity().getY() - y;
         double dist = Math.hypot(dx, dy);
         int dirX = dx < 0 ? -1 : 1;
         int dirY = dy < 0 ? -1 : 1;

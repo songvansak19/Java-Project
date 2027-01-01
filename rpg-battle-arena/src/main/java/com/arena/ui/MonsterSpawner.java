@@ -92,8 +92,8 @@ public class MonsterSpawner {
     }
 
     private boolean isTooClose(double x, double y) {
-        double heroX = battleView.getImageView().getLayoutX();
-        double heroY = battleView.getImageView().getLayoutY();
+        double heroX = battleView.getHeroEntity().getX();
+        double heroY = battleView.getHeroEntity().getY();
         if (Math.hypot(heroX - x, heroY - y) < HERO_DISTANCE)
             return true;
 

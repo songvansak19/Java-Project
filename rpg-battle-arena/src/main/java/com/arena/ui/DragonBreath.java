@@ -45,8 +45,8 @@ public class DragonBreath {
     }
 
     private boolean canReachHero(DragonEntity dragon, BattleView battleView) {
-        double distance = Math.hypot(battleView.getHeroX() - dragon.getCenterX(),
-                battleView.getHeroY() - dragon.getCenterY());
+        double distance = Math.hypot(battleView.getHeroEntity().getCenterX() - dragon.getCenterX(),
+                battleView.getHeroEntity().getCenterY() - dragon.getCenterY());
         return distance <= START_RANGE && canSeeHero(dragon, battleView);
     }
 
@@ -80,8 +80,8 @@ public class DragonBreath {
 
         // A hero behind a wall can't be followed
         if (time < FOLLOW_TIME && canSeeHero(dragon, battleView)) {
-            targetX = battleView.getHeroX();
-            targetY = battleView.getHeroY();
+            targetX = battleView.getHeroEntity().getCenterX();
+            targetY = battleView.getHeroEntity().getCenterY();
         }
         time += dt;
         warning.draw(targetX, targetY, time, Math.min(time / WARNING_TIME, 1), time >= FOLLOW_TIME);
@@ -113,7 +113,8 @@ public class DragonBreath {
     }
 
     private boolean isInCircle(BattleView battleView) {
-        return Math.hypot(battleView.getHeroX() - targetX, battleView.getHeroY() - targetY) <= RADIUS;
+        return Math.hypot(battleView.getHeroEntity().getCenterX() - targetX,
+                battleView.getHeroEntity().getCenterY() - targetY) <= RADIUS;
     }
 
     // Walk along the line to the hero and look for walls
@@ -121,8 +122,8 @@ public class DragonBreath {
         final int STEPS = 30;
         final double SIZE = 10;
         for (int i = 0; i <= STEPS; i++) {
-            double x = dragon.getX() + (battleView.getImageView().getLayoutX() - dragon.getX()) * i / STEPS;
-            double y = dragon.getY() + (battleView.getImageView().getLayoutY() - dragon.getY()) * i / STEPS;
+            double x = dragon.getX() + (battleView.getHeroEntity().getX() - dragon.getX()) * i / STEPS;
+            double y = dragon.getY() + (battleView.getHeroEntity().getY() - dragon.getY()) * i / STEPS;
             if (battleView.hitsWall(x, y, SIZE, SIZE))
                 return false;
         }

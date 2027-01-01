@@ -4,7 +4,7 @@
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
-**Your files:** `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and the monster, spawner and effect files in `ui/`
+**Your files:** `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and the hero (`HeroEntity.java`, `MageEntity.java`, `WarriorEntity.java`), monster, spawner and effect files in `ui/`
 
 ## Order of work
 1. **Endless:** split the spawner, add the mode selection screen, and make monsters stronger and faster.

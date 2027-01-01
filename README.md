@@ -110,7 +110,10 @@ rpg-battle-arena/
     │   │       ├── LoginView.java    # Login/Register screen (PasswordField)
     │   │       ├── DashboardView.java# Hero CRUD, Leaderboard, Navigation
     │   │       ├── ShopView.java     # Item CRUD, Basic & Advanced Search, Buy
-    │   │       ├── BattleView.java   # Real-time arena: game loop, input, HP bars
+    │   │       ├── BattleView.java   # Real-time arena: game loop, camera, input
+    │   │       ├── HeroEntity.java   # The hero in the arena: what both heroes share
+    │   │       ├── MageEntity.java   # Fireballs, Fire Ring and blue fire
+    │   │       ├── WarriorEntity.java # Sword and ground slam
     │   │       ├── FireBall.java     # Special-attack projectile
     │   │       ├── MonsterSpawner.java # When and where monsters appear
     │   │       ├── VampireDash.java # Vampire mini boss dash skill
@@ -172,7 +175,9 @@ rpg-battle-arena/
 - **`LoginView.java`** — Login & Register form using `PasswordField` (hidden password typing), friendly error/success labels, and 3-attempt lockout feedback.
 - **`DashboardView.java`** — Displays the player's heroes (with sprites & stats), Hero CRUD dialogs (Create/Rename/Delete), Leaderboard `TableView`, and navigation buttons to Shop and Battle Arena.
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
-- **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, keyboard & mouse controls, and an `AnimationTimer` game loop that updates movement, attacks, monsters and sprite animations every frame.
+- **`BattleView.java`** — The battle itself: the map, the camera, keyboard & mouse controls, the screen shake, the kill count, and an `AnimationTimer` game loop that updates the hero, the monsters and the fireballs every frame.
+- **`HeroEntity.java`** *(abstract class)* — What both heroes share in the arena: picture, hitboxes, walking, dash, stun, HP bar, stamina and the aiming arc. Each hero must write its own `tryAttack()`, `trySpecialAttack()`, `updateAttack()` and effects (polymorphism).
+- **`MageEntity.java`** / **`WarriorEntity.java`** *(extends `HeroEntity`)* — The attacks of each hero: fireballs, Fire Ring and blue fire; or the sword and the ground slam.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
 - **Hero choice & controls** — After login, the player picks the Mage or the Warrior in `HeroSelectView`. Heroes are not saved yet. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball (hold the button to keep shooting). `Q` uses the special attack: the Warrior's **Power Strike** slams the ground and hits every monster in a circle 5 tiles across (30 damage and 10 HP healed for each monster), but the Warrior can't move for 1 second. The Mage's **Fire Ring** shoots 8 big fireballs in all directions (60 damage) and starts 5 seconds of **blue fire**: the Mage's outline blinks blue, yellow and white with sparks around it, and the Mage shoots bigger, stronger blue fireballs (45 damage instead of 30) for free and 2 times faster. During that time the stamina doesn't refill and Fire Ring can't be used. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle. The top right corner shows the kill count of the current battle.
 - **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, monsters and fireballs. Monsters walk around them and never spawn inside a wall.
@@ -204,7 +209,7 @@ rpg-battle-arena/
 | Member | Responsibilities |
 | :--- | :--- |
 | **Member 1 — Lyfang** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java`. Planned: `HeroSave.java`, `BattleResult.java`, `ProgressService.java`, `ProfileView.java`, `LeaderboardView.java`, `login.css` ([guide](docs/lyfang-plan.md)) |
-| **Member 2 — Sak** | `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java`, `HeroSelectView.java`, `GameOverView.java` + sprites/animations |
+| **Member 2 — Sak** | `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java`, `HeroEntity.java`, `MageEntity.java`, `WarriorEntity.java`, `HeroSelectView.java`, `GameOverView.java` + sprites/animations |
 | **Member 3 — Setha** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `DashboardView.java`, `ShopView.java`, `style.css` |
 
 ### Git Workflow

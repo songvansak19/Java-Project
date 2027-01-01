@@ -56,12 +56,12 @@ public class DragonTail {
         if (!wasSpinning) // the spin starts
             battleView.shakeScreen(6, 0.3);
         warning.hide();
-        double dx = battleView.getHeroX() - dragon.getCenterX();
-        double dy = battleView.getHeroY() - dragon.getCenterY();
+        double dx = battleView.getHeroEntity().getCenterX() - dragon.getCenterX();
+        double dy = battleView.getHeroEntity().getCenterY() - dragon.getCenterY();
         if (!hasHitHero && Math.hypot(dx, dy) <= RADIUS) {
             hasHitHero = true;
             battleView.getHero().takeDamage(DAMAGE);
-            battleView.pushHero(Math.atan2(dy, dx), PUSH);
+            battleView.getHeroEntity().push(Math.atan2(dy, dx), PUSH);
         }
         if (time >= WARNING_TIME + SPIN_TIME)
             stop();

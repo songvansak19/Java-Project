@@ -276,9 +276,10 @@ public class DragonEntity extends MonsterEntity {
 
     // Push a hero who stands too close 2 tiles away, without damage
     private void pushCloseHero(BattleView battleView) {
-        double distance = Math.hypot(battleView.getHeroX() - getCenterX(), battleView.getHeroY() - getCenterY());
+        double distance = Math.hypot(battleView.getHeroEntity().getCenterX() - getCenterX(),
+                battleView.getHeroEntity().getCenterY() - getCenterY());
         if (distance < LANDING_RADIUS)
-            battleView.pushHero(Math.toRadians(getHeroAngle(battleView)), 100);
+            battleView.getHeroEntity().push(Math.toRadians(getHeroAngle(battleView)), 100);
     }
 
     // The screen shakes when the body hits the floor. Embers and smoke rise for 2 seconds.
@@ -350,13 +351,14 @@ public class DragonEntity extends MonsterEntity {
     }
 
     private double getHeroAngle(BattleView battleView) {
-        return Math.toDegrees(Math.atan2(battleView.getHeroY() - getCenterY(), battleView.getHeroX() - getCenterX()));
+        return Math.toDegrees(Math.atan2(battleView.getHeroEntity().getCenterY() - getCenterY(),
+                battleView.getHeroEntity().getCenterX() - getCenterX()));
     }
 
     // We look from above, so up and down distances look shorter. Count them more.
     private boolean isClose(BattleView battleView) {
-        double dx = battleView.getHeroX() - getCenterX();
-        double dy = battleView.getHeroY() - getCenterY();
+        double dx = battleView.getHeroEntity().getCenterX() - getCenterX();
+        double dy = battleView.getHeroEntity().getCenterY() - getCenterY();
         return Math.hypot(dx, dy * 1.3) <= BITE_RANGE;
     }
 

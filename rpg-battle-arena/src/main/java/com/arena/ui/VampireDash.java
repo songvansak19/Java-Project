@@ -75,7 +75,7 @@ public class VampireDash {
     private void aim(MonsterEntity vampire, BattleView battleView) {
         double x = vampire.getX();
         double y = vampire.getY();
-        angle = Math.atan2(battleView.getImageView().getLayoutY() - y, battleView.getImageView().getLayoutX() - x);
+        angle = Math.atan2(battleView.getHeroEntity().getY() - y, battleView.getHeroEntity().getX() - x);
 
         final double STEP = 5;
         distanceLeft = 0;
@@ -93,8 +93,8 @@ public class VampireDash {
     }
 
     private double getHeroDistance(MonsterEntity vampire, BattleView battleView) {
-        return Math.hypot(battleView.getImageView().getLayoutX() - vampire.getX(),
-                battleView.getImageView().getLayoutY() - vampire.getY());
+        return Math.hypot(battleView.getHeroEntity().getX() - vampire.getX(),
+                battleView.getHeroEntity().getY() - vampire.getY());
     }
 
     // True while pausing or dashing
