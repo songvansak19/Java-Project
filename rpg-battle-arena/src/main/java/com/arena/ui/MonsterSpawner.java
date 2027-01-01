@@ -35,6 +35,8 @@ public class MonsterSpawner {
     public MonsterSpawner(BattleView battleView, ArrayList<MonsterEntity> monsters) {
         this.battleView = battleView;
         this.monsters = monsters;
+        // Load the Dragon's pictures now, so the game doesn't stop for a moment when it appears
+        new DragonEntity(battleService.createMonster(DRAGON), 0, 0);
     }
 
     public void update(double dt) {

@@ -76,6 +76,14 @@ public class Animator {
         }
     }
 
+    // Show one picture of an animation, for when the time doesn't decide which one
+    public void showFrame(String name, int index) {
+        switchAnimation(name, false);
+        frameIndex = index;
+        double size = images.get(currentName).getHeight();
+        target.setViewport(new Rectangle2D(frameIndex * size, 0, size, size));
+    }
+
     public void setFrameTime(long milliseconds) {
         frameTime = milliseconds;
     }

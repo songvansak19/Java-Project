@@ -32,7 +32,7 @@ The design is in [UI-Design.pdf](UI-Design.pdf), in the order of the game:
 Login → choose hero → **choose mode** → battle.
 
 ### Endless
-- Same spawning as today: a Skeleton every 5 s, an Orc every 8 s, and a boss after every 10 kills: first the Vampire, then the Dragon, then the Vampire again.
+- Same spawning as today: a Skeleton every 5 s, an Orc every 8 s, and a boss after every 10 kills: first the Vampire, then the Dragon, then the Vampire again. Beating a boss gives the hero back half of their full health.
 - Each dead boss makes it harder:
   - new monsters, including the next boss, get +15% of their normal health and attack
   - spawn waits get 10% shorter, but never under half of today's (2.5 s and 4 s)

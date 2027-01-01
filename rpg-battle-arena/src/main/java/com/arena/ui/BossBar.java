@@ -16,7 +16,6 @@ public class BossBar extends VBox {
         Font.loadFont(getClass().getResourceAsStream("/assets/fonts/PixelifySans.ttf"), 16);
         nameLabel.setStyle("-fx-font-family: 'Pixelify Sans'; -fx-font-size: 22px; -fx-text-fill: #f7ead7;");
         hpBar.setPrefSize(360, 16);
-        hpBar.setStyle("-fx-accent: #a05ae0;");
 
         setAlignment(Pos.CENTER);
         setSpacing(2);
@@ -30,6 +29,7 @@ public class BossBar extends VBox {
     public void update(MonsterEntity boss) {
         setVisible(boss != null);
         if (boss != null) {
+            hpBar.setStyle(boss.isAngry() ? "-fx-accent: #e8502a;" : "-fx-accent: #a05ae0;");
             nameLabel.setText(boss.getData().getName());
             hpBar.setProgress((double) boss.getData().getHp() / boss.getData().getMaxHp());
         }

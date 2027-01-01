@@ -4,6 +4,7 @@ package com.arena.ui;
 // wait -> a circle blinks around the Dragon -> it spins around once and pushes the hero away
 public class DragonTail {
     private final double WAIT = 3; // seconds
+    private final double ANGRY_WAIT = 2;
     private final double WARNING_TIME = 0.5;
     private final double SPIN_TIME = 0.48; // 0.06 for each of the 8 directions
     private final double RADIUS = 110;
@@ -13,9 +14,15 @@ public class DragonTail {
     private double waitTime = 0;
     private double time = 0; // seconds since the circle appeared
     private boolean isActive = false;
+    private boolean isAngry = false;
     private boolean hasHitHero = false;
 
     private CircleWarning warning = new CircleWarning(RADIUS);
+
+    // From now on, wait less
+    public void becomeAngry() {
+        isAngry = true;
+    }
 
     public void updateWait(double dt) {
         waitTime -= dt;
@@ -33,11 +40,12 @@ public class DragonTail {
 
     public void stop() {
         isActive = false;
-        waitTime = WAIT;
+        waitTime = isAngry ? ANGRY_WAIT : WAIT;
         warning.hide();
     }
 
     public void update(double dt, DragonEntity dragon, BattleView battleView) {
+        boolean wasSpinning = isSpinning();
         time += dt;
         if (!isSpinning()) {
             boolean isBright = (int) (time / 0.1) % 2 == 1; // blink
@@ -45,6 +53,8 @@ public class DragonTail {
             return;
         }
 
+        if (!wasSpinning) // the spin starts
+            battleView.shakeScreen(6, 0.3);
         warning.hide();
         double dx = battleView.getHeroX() - dragon.getCenterX();
         double dy = battleView.getHeroY() - dragon.getCenterY();

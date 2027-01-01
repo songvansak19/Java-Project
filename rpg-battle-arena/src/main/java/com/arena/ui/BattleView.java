@@ -63,7 +63,9 @@ public class BattleView extends Pane {
     // The screen shakes when the slam lands
     private final double SHAKE_TIME = 0.3; // seconds
     private final double SHAKE_SIZE = 7; // pixels
-    private double shakeLeft = 0;
+    private double shakeLeft = 0; // seconds
+    private double shakeTime = SHAKE_TIME; // for the current shake
+    private double shakeSize = 0;
     private Translate shake = new Translate();
 
     // The Dragon pushes the hero away
@@ -279,7 +281,7 @@ public class BattleView extends Pane {
 
         hasShot = true;
         slamEffect.start();
-        shakeScreen();
+        shakeScreen(SHAKE_SIZE, SHAKE_TIME);
         for (MonsterEntity monster : monsters) {
             if (monster.canBeHit() && isInSlam(monster)) {
                 hero.specialAttack(monster.getData());
@@ -306,7 +308,7 @@ public class BattleView extends Pane {
 
         // Shake less and less
         shakeLeft = Math.max(shakeLeft - dt, 0);
-        double size = SHAKE_SIZE * shakeLeft / SHAKE_TIME;
+        double size = getShakeNow();
         shake.setX((Math.random() * 2 - 1) * size);
         shake.setY((Math.random() * 2 - 1) * size);
     }
@@ -324,7 +326,7 @@ public class BattleView extends Pane {
                 addFireBall(angle, FIRE_RING_RADIUS);
             }
             fireParticles.addBlast(imageView.getLayoutX() + 100, imageView.getLayoutY() + 100);
-            shakeLeft = SHAKE_TIME / 2; // half as strong as the slam
+            shakeScreen(SHAKE_SIZE / 2, SHAKE_TIME / 2); // half as strong as the slam
             startBlueFire();
         } else {
             addFireBall(movement.getAttackAngle(), 0);
@@ -406,8 +408,18 @@ public class BattleView extends Pane {
         return stunTimeLeft > 0;
     }
 
-    public void shakeScreen() {
-        shakeLeft = SHAKE_TIME;
+    // A weak shake never replaces a stronger one that is still running
+    public void shakeScreen(double size, double time) {
+        if (size < getShakeNow())
+            return;
+        shakeSize = size;
+        shakeTime = time;
+        shakeLeft = time;
+    }
+
+    // Pixels. It gets smaller until the time is over.
+    private double getShakeNow() {
+        return shakeSize * shakeLeft / shakeTime;
     }
 
     // Push the hero in this direction. A Warrior who jumps for the slam can't be pushed.
@@ -448,6 +460,8 @@ public class BattleView extends Pane {
 
     // Called once for each monster that dies
     public void addKill(MonsterEntity monster) {
+        if (monster == monsterSpawner.getBoss() && hero.isAlive())
+            hero.heal(hero.getMaxHp() / 2); // the reward for beating a boss
         monsterSpawner.addKill(monster);
         kills++;
         killLabel.setText("Kills: " + kills);

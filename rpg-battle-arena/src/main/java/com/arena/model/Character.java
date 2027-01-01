@@ -35,7 +35,12 @@ public abstract class Character {
     }
 
     public void heal() {
-        hp = Math.min(hp + 10, maxHp);
+        heal(10);
+    }
+
+    // Never more than full health
+    public void heal(int amount) {
+        hp = Math.min(hp + amount, maxHp);
     }
 
     public void restoreHp() {

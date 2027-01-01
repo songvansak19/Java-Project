@@ -1,5 +1,8 @@
 package com.arena.ui;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.arena.model.Character;
 import com.arena.model.Monster;
 import com.arena.model.Warrior;
@@ -12,6 +15,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class MonsterEntity {
+    // Every picture is loaded only once and shared by all monsters
+    private static final Map<String, Image> IMAGES = new HashMap<>();
+
     // DragonEntity also uses the protected ones
     protected Pane pane;
 
@@ -145,26 +151,33 @@ public class MonsterEntity {
 
     // Big boss. What it does is in DragonEntity.
     private void loadDragon() {
-        final double SIZE = 256;
+        final double SIZE = 256; // on the screen
+        final double FILE_SIZE = 128; // small pictures load faster
         speed = 50;
         hitboxWidth = 90; // the body, without wings, neck and tail
         hitboxHeight = 60;
         hpBar.setVisible(false);
 
         for (String view : new String[] { "Right", "DownRight", "Down", "UpRight", "Up" }) {
-            for (String name : new String[] { "Idle", "Walk", "Bite", "Aim", "Fire" }) {
-                addAnimation(name + "_" + view, "dragon/Dragon_" + name + "_" + view + ".png", SIZE);
+            for (String name : new String[] { "Idle", "Walk", "Bite", "Aim", "Fire", "BreatheEnd", "Roar" }) {
+                String fileName = "Dragon_" + name + "_" + view + ".png";
+                addAnimation(name + "_" + view, "dragon/" + fileName, FILE_SIZE);
+                addAnimation("Rage_" + name + "_" + view, "dragon/rage/" + fileName, FILE_SIZE); // glowing eyes
             }
         }
-        addAnimation("Fly_Down", "dragon/Dragon_Fly_Down.png", SIZE);
-        addAnimation("death", "dragon/Dragon_Death.png", SIZE);
+        addAnimation("Fly_Down", "dragon/Dragon_Fly_Down.png", FILE_SIZE);
+        addAnimation("death", "dragon/Dragon_Death.png", FILE_SIZE);
 
+        imageView.setFitWidth(SIZE);
+        imageView.setFitHeight(SIZE);
         imageView.setTranslateX((200 - SIZE) / 2);
         imageView.setTranslateY(DRAGON_Y);
     }
 
     private void addAnimation(String name, String fileName, double size) {
-        animator.addAnimation(name, new Image("assets/monsters/" + fileName, 0, size, true, false));
+        if (!IMAGES.containsKey(fileName))
+            IMAGES.put(fileName, new Image("assets/monsters/" + fileName, 0, size, true, false));
+        animator.addAnimation(name, IMAGES.get(fileName));
     }
 
     public void addToPane(BattleView battleView) {
@@ -467,6 +480,11 @@ public class MonsterEntity {
     // Fireballs and the slam check this. The Dragon can't be hit while it flies.
     public boolean canBeHit() {
         return isAlive();
+    }
+
+    // Only the Dragon gets angry, at half health
+    public boolean isAngry() {
+        return false;
     }
 
     public boolean isRemoved() {

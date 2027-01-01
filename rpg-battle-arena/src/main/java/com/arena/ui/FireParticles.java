@@ -6,7 +6,8 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
-// Small squares of fire: trails behind fireballs, explosions, the Fire Ring blast and the Dragon's breath.
+// Small squares of fire: trails behind fireballs, explosions, the Fire Ring blast,
+// and the breath, embers and smoke of the Dragon.
 // They are all drawn on one canvas that covers the map.
 public class FireParticles {
     private final double PIXEL = 4; // all squares stay on a grid of this size
@@ -19,6 +20,8 @@ public class FireParticles {
     private final Color[] STREAM_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE };
     private final Color[] HOT_COLORS = { YELLOW, ORANGE, ORANGE };
     private final Color[] COLD_COLORS = { ORANGE, ORANGE, RED };
+    private final Color[] EMBER_COLORS = { YELLOW, ORANGE, RED };
+    private final Color[] SMOKE_COLORS = { Color.web("#8b7b88"), Color.web("#6b5a6b"), Color.web("#4a3d4d") };
 
     private final Canvas canvas;
     private final ArrayList<Particle> particles = new ArrayList<>();
@@ -98,6 +101,19 @@ public class FireParticles {
                         random(0.2, 0.4), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS); // flames rise
             }
         }
+    }
+
+    // Glowing sparks that rise from a place this wide and high
+    public void addEmbers(double x, double y, double width, double height, int count) {
+        for (int i = 0; i < count; i++) {
+            add(x + random(-width, width) / 2, y + random(-height, height) / 2, random(-2, -1.1), random(20, 80),
+                    random(0.5, 1.1), 1 + i % 2, EMBER_COLORS);
+        }
+    }
+
+    // One small cloud that rises
+    public void addSmoke(double x, double y) {
+        add(x, y, random(-1.9, -1.2), random(25, 55), random(0.4, 0.8), 3, SMOKE_COLORS);
     }
 
     private void add(double x, double y, double angle, double speed, double lifeTime, int size, Color[] colors) {
