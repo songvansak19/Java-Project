@@ -40,14 +40,14 @@ While the Vampire is alive in wave 3, a wide purple health bar with its name sho
 - Change mode goes to the mode screen and keeps the hero type.
 - Every new run starts fresh: 500 gold, no swords, full health.
 
-### Shop items (both modes, next to the two existing ones)
+### Shop items (both modes)
+Every item belongs to one of five classes, from weakest to strongest:
 
-| Sword | Gold | Attack |
-|---|---|---|
-| Dagger | 150 | +10 |
-| Katana | 220 | +14 |
-| Fire Sword | 300 | +18 |
-| Legendary Sword | 400 | +25 |
+**Common → Uncommon → Rare → Epic → Legendary**
+
+- **Setha decides the prices**, and which item goes in which class.
+- The hero starts with 500 gold and there are no gold rewards yet, so an item above 500 gold can't be bought for now.
+- The items and prices in `docs/UI-Design.pdf` are only examples. The PDF doesn't show the classes yet.
 
 ### The stall
 - `Stall.png`: a short wooden stall with a striped roof. Swords and a shield hang on the back wall, and two potions stand on the counter.
@@ -72,7 +72,7 @@ Only the PDF changes. The shop in the game stays as Setha built it, and Setha ca
 **Bag page (redrawn)**
 - The same frame, without Mira, since in Story the bag also opens away from the stall. Shows the cards, what is equipped, and Equip and Discard. For the equipped item, the Equip button says Unequip.
 
-Both pages use the real items and prices from this plan. Iron Sword uses the silver sword picture, and I draw a small ring for the Power Ring. The other pages only get new page numbers.
+The items and prices on both pages are only examples. Iron Sword uses the silver sword picture, and I draw a small ring for the Power Ring. The other pages only get new page numbers.
 
 The PDF is shared, so tell the team.
 
@@ -89,7 +89,7 @@ The PDF is shared, so tell the team.
 - `ui/MonsterSpawner.java`: becomes the abstract parent of the two spawners. It keeps `spawn()` and `isTooClose()`, and `spawn()` also takes a strength (1.0 = normal).
 - `ui/BattleView.java`: takes a `GameMode` and creates the matching spawner. Adds the play time, the big wave text, Enter, showing and hiding the stall, and the boss bar, and `setOnVictory()`, using the same 1 second delay as Game Over.
 - `ui/GameOverView.java`: also used for Victory, with a different title, color and first button. Adds the Change mode button. Shows kills and time.
-- `MainApp.java`: adds the mode screen, keeps the mode on Restart, handles `E` and `I` for each mode, adds the 4 swords. In Story, `I` shows Setha's `InventoryView` directly.
+- `MainApp.java`: adds the mode screen, keeps the mode on Restart, handles `E` and `I` for each mode, gets the shop items from Setha's code. In Story, `I` shows Setha's `InventoryView` directly.
 - `model/Character.java`: adds `heal(int amount)`. The current `heal()` stays.
 
 **Pictures in `resources/assets/shop/`**: `Mira_Big.png`, `Stall.png` and `Power_Ring.png` (all already added).
@@ -101,24 +101,33 @@ Setha's and Lyfang's Java files aren't changed.
 ## Who does what
 
 **Setha: the shop, menu and bag screens**
-- Files: `MenuView.java`, `ShopView.java`, `InventoryView.java`, `ItemService.java`, `style.css`.
-- Rebuild them to match pages 5 to 7 of `docs/UI-Design.pdf`: Mira, item cards, details, filters and bag.
+- Files: `Item.java`, `MenuView.java`, `ShopView.java`, `InventoryView.java`, `ItemService.java`, `style.css`.
+- **Item classes:** add Common, Uncommon, Rare, Epic and Legendary to `Item`, and show the class on the cards, in the details and in the bag.
+- **Items and prices:** choose the items, their class, price and attack.
+- Rebuild the screens to match pages 5 to 7 of `docs/UI-Design.pdf`: Mira, item cards, details, filters and bag.
 - Pictures are ready in `assets/shop/` (`Mira_Big.png`, `Power_Ring.png`) and `assets/items/swords/`.
 - Use `Mira_Big.png` from the project, not the original download: the white spots in the hair and on the forehead are fixed only in ours.
 - Draw the roof stripes as separate solid blocks, not as a color gradient, so they stay sharp.
 - Keep using `ShopTest.java` to run only the shop and bag, without login or a battle. Update it for the new design:
   - window size 800x600, the same as the game (it is 720x600 now)
-  - add the 4 new swords, so all 6 items show
+  - use the new items, with at least one from each class
   - try both a `Warrior` and a `Mage`, because their attack numbers differ
   - run it from `rpg-battle-arena/` with `mvn compile javafx:run -Dmain.class=com.arena.ShopTest`
 
-**Sak: everything else in this plan**
-- This includes the stall on the battlefield and the `E` and `I` keys, which only open and close Setha's screens.
+**Sak: the game modes and the battle**
+- **Mode selection screen:** `ModeSelectView.java`, two cards (Endless and Story) shown after hero selection, in the same style as the hero cards.
+- **Endless:** `EndlessSpawner.java`, monsters get faster and stronger.
+- **Story:** `StorySpawner.java`, 3 waves, breaks between waves, and the Vampire's health bar.
+- **End screens:** `GameOverView.java`, Game Over and Victory, with the Change mode button.
+- **Stall on the battlefield:** `ShopStall.java`, and the `E` and `I` keys in `MainApp.java`, which only open and close Setha's screens.
+
+**Lyfang:** nothing to do for this plan. Saving results is not included yet.
 
 **How the two parts connect**
 - `MainApp` opens the screens with `new MenuView(shop, hero)` and `new InventoryView(shop, hero)`. If these stay the same, both parts can be built separately, in any order.
 - Until the new screens are ready, `E` and `I` open the current ones.
-- The 4 swords are added in `MainApp`, next to the two existing items. Agree on names and prices together.
+- Suggestion: keep the item list in `ItemService`, for example in a method `addDefaultItems()`. `MainApp` and `ShopTest` then both call it, and Setha can change prices without touching `MainApp`.
+- `MainApp` creates two items with `new Item(id, name, category, price, bonusAtk)` today. If adding the class changes this, tell Sak, so `MainApp` is updated at the same time and the project still compiles.
 
 ## Not included
 - Gold and win rewards, and saving results or best scores
@@ -129,7 +138,7 @@ Setha's and Lyfang's Java files aren't changed.
 1. ~~Redesign the shop pages in the PDF.~~ Done.
 2. Split the spawner, add the mode screen, and finish Endless.
 3. Story waves, breaks, boss bar and Victory.
-4. Stall, `E` key and swords.
+4. Stall, `E` key, and Setha's item list.
 5. README.
 
 ## Verification
