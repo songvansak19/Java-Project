@@ -76,8 +76,8 @@ public class DragonEntity extends MonsterEntity {
     public void removeFromPane(long now) {
         super.removeFromPane(now);
         if (isRemoved())
-            pane.getChildren().removeAll(entrance.getLandingEffect().getGroup(), shadow, breath.getWarning().getCanvas(),
-                    tail.getWarning().getCanvas(), tail.getTrail().getCanvas());
+            pane.getChildren().removeAll(entrance.getLandingEffect().getGroup(), shadow,
+                    breath.getWarning().getCanvas(), tail.getWarning().getCanvas(), tail.getTrail().getCanvas());
     }
 
     @Override

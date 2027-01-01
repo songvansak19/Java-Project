@@ -1,18 +1,20 @@
 package com.arena.ui;
 
 // The Dragon's tail hit, against a hero who is near:
-// wait -> a circle blinks and it pulls its tail to one side -> it spins around once -> the tail comes to rest.
+// wait -> wind-up -> it spins around once -> the tail comes to rest.
+// Wind-up: a circle blinks, it lifts its tail, rattles with it, and pulls it back to one side.
 // The tail hits the hero at the moment when it passes, and pushes the hero away.
 public class DragonTail {
     public static final double RADIUS = 119.5; // a hero inside this circle is "near"
 
     private final double WAIT = 3; // seconds
     private final double ANGRY_WAIT = 2;
-    private final double AIM_TIME = 0.5;
+    private double aimTime = 0.8; // the wind-up, shorter when it is angry
     private final double SPIN_TIME = 0.55;
     private final double END_TIME = 0.25;
+    private final double CROUCH = 0.7; // after this part of the wind-up it crouches and pulls its tail back
 
-    private final int DAMAGE = 10;
+    private final int DAMAGE = 15;
     private final double PUSH = 100; // at least 2 tiles
     private final double SAFE_DISTANCE = 160; // the push ends at least this far from the Dragon
 
@@ -33,9 +35,10 @@ public class DragonTail {
     private CircleWarning warning = new CircleWarning(RADIUS);
     private TailTrail trail = new TailTrail(RADIUS);
 
-    // From now on, wait less
+    // From now on, wait less and attack faster
     public void becomeAngry() {
         isAngry = true;
+        aimTime = 0.6;
     }
 
     public void updateWait(double dt) {
@@ -66,8 +69,7 @@ public class DragonTail {
         boolean wasAiming = isAiming();
         time += dt;
         if (isAiming()) {
-            boolean isBright = (int) (time / 0.1) % 2 == 1; // blink
-            warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, time / AIM_TIME, isBright);
+            windUp(dt, dragon, battleView);
         } else if (isSpinning()) {
             if (wasAiming) // the spin starts
                 battleView.shakeScreen(6, 0.3);
@@ -76,14 +78,36 @@ public class DragonTail {
         } else {
             warning.hide();
             trail.hide();
-            if (time >= AIM_TIME + SPIN_TIME + END_TIME)
+            if (time >= aimTime + SPIN_TIME + END_TIME)
                 stop();
         }
     }
 
+    private void windUp(double dt, DragonEntity dragon, BattleView battleView) {
+        double progress = time / aimTime; // from 0 to 1
+        boolean isBright = (int) (time / 0.1) % 2 == 1; // blink
+        warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, progress, isBright);
+        trail.drawWind(dragon.getCenterX(), dragon.getCenterY(), progress, way, isAngry);
+
+        if (progress < CROUCH)
+            return;
+        if (Math.random() < 28 * dt) // about 28 per second: dust where the claws scratch the floor
+            battleView.getDragonFire().addSmoke(dragon.getCenterX() + Math.random() * 150 - 75,
+                    dragon.getCenterY() + 36 + Math.random() * 14);
+        if (isAngry && Math.random() < 50 * dt)
+            addTailEmbers(dragon, battleView);
+    }
+
+    // Embers from the glowing end of the tail. We look from the side, so up and down are drawn shorter.
+    private void addTailEmbers(DragonEntity dragon, BattleView battleView) {
+        double angle = Math.toRadians(back + way * PULLED);
+        battleView.getDragonFire().addEmbers(dragon.getCenterX() + Math.cos(angle) * 115,
+                dragon.getCenterY() + 13 + Math.sin(angle) * 41, 24, 24, 2);
+    }
+
     private void spin(double dt, DragonEntity dragon, BattleView battleView) {
         double lastTurn = tailTurn;
-        tailTurn = 360 * (time - AIM_TIME) / SPIN_TIME - LATE;
+        tailTurn = 360 * (time - aimTime) / SPIN_TIME - LATE;
         double tailAngle = back + way * tailTurn;
         trail.draw(dragon.getCenterX(), dragon.getCenterY(), tailAngle, way, tailTurn - PULLED, isAngry);
         addDust(dt, tailAngle, dragon, battleView);
@@ -125,20 +149,20 @@ public class DragonTail {
     }
 
     public boolean isAiming() {
-        return isActive && time < AIM_TIME;
+        return isActive && time < aimTime;
     }
 
     public boolean isSpinning() {
-        return isActive && time >= AIM_TIME && time < AIM_TIME + SPIN_TIME;
+        return isActive && time >= aimTime && time < aimTime + SPIN_TIME;
     }
 
-    // Which of the 4 "TailAim", 16 "TailSpin" or 3 "TailEnd" pictures to show
+    // Which of the 10 "TailAim", 16 "TailSpin" or 3 "TailEnd" pictures to show
     public int getPicture() {
         if (isAiming())
-            return (int) (time / AIM_TIME * 4);
+            return (int) (time / aimTime * 10);
         if (isSpinning())
-            return (int) ((time - AIM_TIME) / SPIN_TIME * 16);
-        return Math.min((int) ((time - AIM_TIME - SPIN_TIME) / END_TIME * 3), 2);
+            return (int) ((time - aimTime) / SPIN_TIME * 16);
+        return Math.min((int) ((time - aimTime - SPIN_TIME) / END_TIME * 3), 2);
     }
 
     public CircleWarning getWarning() {

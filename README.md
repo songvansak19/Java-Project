@@ -123,7 +123,7 @@ rpg-battle-arena/
     │   │       ├── DragonBite.java  # Dragon bite
     │   │       ├── DragonBreath.java # Dragon fire breath
     │   │       ├── DragonTail.java  # Dragon tail hit
-    │   │       ├── TailTrail.java   # Bright trail behind the tail
+    │   │       ├── TailTrail.java   # Wind and bright trail of the tail
     │   │       ├── DragonLeap.java  # Leaps away from a hero who stays near
     │   │       ├── DragonEntrance.java # Flies in and lands
     │   │       ├── DragonRoar.java  # Roar after the landing and in rage
@@ -196,8 +196,8 @@ rpg-battle-arena/
 - **`DragonRoar.java`** — The roar after the landing and when it gets angry. The angry roar pushes a close hero away.
 - **`DragonBite.java`** — A quick bite in front of it (15 damage). After two bites it uses its tail.
 - **`DragonBreath.java`** — The Dragon's fire: a circle 3 tiles wide follows the player for 0.4 seconds, then it locks, and 0.9 seconds later fire fills it for 1 second (15 damage every 0.25 seconds, up to 60). Only the circle hurts, and it never starts through a wall. Then it needs 0.4 seconds to close its mouth, a good moment to hit it. An angry Dragon reaches 7 tiles instead of 5 and makes two circles in a row, 4 tiles wide, with a longer warning (1.6 seconds) and 10 damage per hit.
-- **`DragonTail.java`** — The tail hit, when the player is beside or behind the Dragon or after two bites: a circle blinks for 0.5 seconds while it pulls its tail to one side, then it spins once. The tail hits at the moment it passes the player: 10 damage and a push of at least 2 tiles.
-- **`TailTrail.java`** — The bright pixel trail behind the tail. It is made of fire when the Dragon is angry.
+- **`DragonTail.java`** — The tail hit, when the player is beside or behind the Dragon or after two bites. First a wind-up of 0.8 seconds (0.6 when angry): a red circle blinks, the Dragon looks back, lifts its tail and rattles with it, then crouches and pulls the tail to one side while its tip flashes. Then it spins once. The tail hits at the moment it passes the player: 15 damage and a push of at least 2 tiles. It spins even if the player leaves the circle.
+- **`TailTrail.java`** — The lines of wind before the spin, which turn in the same direction, and the bright pixel trail behind the tail. Both look like fire when the Dragon is angry.
 - **`DragonLeap.java`** — If the player stays near for 5 seconds (3.5 when angry) or hides behind a wall, it crouches, pushes the player 1 tile with its wings, flies about 4 tiles away and breathes fire at once. It can fly over walls, and can't be hit in the air.
 - **`CircleWarning.java`** — The pixel-style red circle on the floor for the fire and the tail hit.
 - **`BossBar.java`** — The name and the wide purple health bar of the Vampire or the Dragon at the top of the screen. It turns orange-red when the Dragon gets angry.
