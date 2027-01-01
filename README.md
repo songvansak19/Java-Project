@@ -93,6 +93,7 @@ rpg-battle-arena/
     │   │   ├── Launcher.java         # 1-click VS Code Run/Debug entry point (launches MainApp)
     │   │   ├── MainApp.java          # JavaFX Application entry point & scene switching
     │   │   ├── DragonTest.java      # Only for testing: a battle with only the Dragon
+    │   │   ├── DragonLauncher.java  # 1-click VS Code Run/Debug entry point for DragonTest
     │   │   ├── model/
     │   │   │   ├── User.java
     │   │   │   ├── Character.java    # Abstract class (Encapsulation + Abstraction)
@@ -179,7 +180,7 @@ rpg-battle-arena/
 
 ### 5. `src/main/java/com/arena/ui/` & `MainApp.java` — JavaFX GUI
 - **`MainApp.java`** — Extends JavaFX `Application`, initializes `FileManager` and services, loads `style.css`, and switches scenes between views.
-- **`DragonTest.java`** — Only for testing: opens a battle against the Dragon, without login and without other monsters. Keys: `1` Mage, `2` Warrior, `R` Dragon to half health, `H` heal, `I` immortal on or off (the health bar still goes down, but fills up again at half health). Run it with `mvn compile javafx:run -Dmain.class=com.arena.DragonTest`.
+- **`DragonTest.java`** — Only for testing: opens a battle against the Dragon, without login and without other monsters. Keys: `1` Mage, `2` Warrior, `R` Dragon to half health, `H` heal, `I` immortal on or off (the health bar still goes down, but fills up again at half health). Open `DragonLauncher.java` and click **Run**, or use `mvn compile javafx:run -Dmain.class=com.arena.DragonTest`.
 - **`LoginView.java`** — Login & Register form using `PasswordField` (hidden password typing), friendly error/success labels, and 3-attempt lockout feedback.
 - **`DashboardView.java`** — Displays the player's heroes (with sprites & stats), Hero CRUD dialogs (Create/Rename/Delete), Leaderboard `TableView`, and navigation buttons to Shop and Battle Arena.
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
