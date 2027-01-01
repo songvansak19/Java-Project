@@ -1,0 +1,43 @@
+/* Colors and fonts of the "Choose your hero" screen */
+.hero-select {
+    -fx-background-color: #2b1a27;
+    -fx-font-family: "Pixelify Sans";
+}
+
+.hero-select .title { -fx-text-fill: #f7ead7; -fx-font-size: 40px; }
+
+.hero-select .card {
+    -fx-background-color: #24131a;
+    -fx-border-color: #7d5245;
+    -fx-border-width: 3;
+    -fx-padding: 12;
+    -fx-pref-width: 350;
+}
+.hero-select .picture-box { -fx-background-color: #4a2d47; }
+
+.hero-select .hero-name { -fx-text-fill: #f7ead7; -fx-font-size: 26px; }
+.hero-select .description { -fx-text-fill: #cdb5a4; -fx-font-size: 16px; }
+.hero-select .stat { -fx-text-fill: #f7ead7; -fx-font-size: 18px; }
+.hero-select .damage { -fx-text-fill: #ffae42; -fx-font-size: 18px; }
+
+.hero-select .progress-bar > .track {
+    -fx-background-color: #24131a;
+    -fx-background-radius: 0;
+    -fx-border-color: #7d5245;
+    -fx-border-width: 2;
+}
+.hero-select .progress-bar > .bar { -fx-background-radius: 0; -fx-background-insets: 2; }
+.hero-select .health-bar > .bar { -fx-background-color: #4caf50; }
+.hero-select .attack-bar > .bar { -fx-background-color: #e04f4f; }
+
+.hero-select .separator .line { -fx-border-color: #5c3a35; -fx-border-width: 2 0 0 0; }
+
+.hero-select .button {
+    -fx-background-color: #ffd15c;
+    -fx-background-radius: 0;
+    -fx-text-fill: #24131a;
+    -fx-font-size: 20px;
+    -fx-padding: 9;
+    -fx-cursor: hand;
+}
+.hero-select .button:hover, .hero-select .button:focused { -fx-background-color: #ffe08f; }

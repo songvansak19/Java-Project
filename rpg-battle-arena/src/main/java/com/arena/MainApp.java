@@ -6,6 +6,7 @@ import java.io.IOException;
 
 import com.arena.ui.BattleView;
 import com.arena.ui.GameOverView;
+import com.arena.ui.HeroSelectView;
 import com.arena.ui.LoginView;
 import com.arena.ui.MenuView;
 import com.arena.model.Character;
@@ -15,6 +16,7 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -37,9 +39,6 @@ public class MainApp extends Application {
     private final double SCALEX = 1;
     private final double SCALEY = 1;
 
-    // Change to false to play as the Warrior
-    private final boolean PLAY_AS_MAGE = false;
-
     private final int SCREEN_W = 800;
     private final int SCREEN_H = 600;
 
@@ -48,7 +47,7 @@ public class MainApp extends Application {
         AuthService auth = new AuthService(new FileManager());
         LoginView login = new LoginView(auth, user -> {
             System.out.println("Logged in: " + user.getUsername());
-            showBattle(stage, user.getUsername());
+            showHeroSelect(stage, user.getUsername());
         });
         Scene loginScene = new Scene(login, 800, 600);
 
@@ -59,16 +58,23 @@ public class MainApp extends Application {
         stage.show();
     }
 
-    private Character createHero(String username) {
-        if (PLAY_AS_MAGE) {
+    // The player picks a hero, then the battle starts
+    private void showHeroSelect(Stage stage, String username) {
+        HeroSelectView heroSelect = new HeroSelectView(username, hero -> showBattle(stage, username, hero));
+        stage.setScene(new Scene(heroSelect, SCREEN_W, SCREEN_H));
+        stage.centerOnScreen();
+    }
+
+    // A new hero of the same type (used by the Restart button)
+    private Character createSameHero(Character hero, String username) {
+        if (hero instanceof Mage) {
             return new Mage("Mage", username);
         }
         return new Warrior("Warrior", username);
     }
 
-    // Starts a new battle with a new hero (also used by the Restart button)
-    private void showBattle(Stage stage, String username) {
-        BattleView battleView = new BattleView(createHero(username));
+    private void showBattle(Stage stage, String username, Character hero) {
+        BattleView battleView = new BattleView(hero);
         battleView.setScaleX(SCALEX);
         battleView.setScaleY(SCALEY);
         double mapWidth = battleView.getMapWidth();
@@ -87,6 +93,13 @@ public class MainApp extends Application {
         StackPane.setAlignment(staminaBox, Pos.BOTTOM_LEFT);
         StackPane.setMargin(staminaBox, new Insets(15));
         root.getChildren().add(staminaBox);
+
+        // Kill count stays in the top right corner
+        Label killLabel = battleView.getKillLabel();
+        killLabel.setMouseTransparent(true); // clicks go through to the game
+        StackPane.setAlignment(killLabel, Pos.TOP_RIGHT);
+        StackPane.setMargin(killLabel, new Insets(15));
+        root.getChildren().add(killLabel);
 
         scene = new Scene(root, SCREEN_W, SCREEN_H, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
@@ -112,13 +125,17 @@ public class MainApp extends Application {
             e.consume();
         });
 
-        // Game Over screen with the Restart and Quit buttons
+        // Game Over screen with the Restart, Change hero and Quit buttons
         battleView.setOnGameOver(() -> {
             Runnable restart = () -> {
                 battleView.pause(); // stop the old battle
-                showBattle(stage, username);
+                showBattle(stage, username, createSameHero(hero, username));
             };
-            root.getChildren().add(new GameOverView(restart, () -> Platform.exit()));
+            Runnable changeHero = () -> {
+                battleView.pause();
+                showHeroSelect(stage, username);
+            };
+            root.getChildren().add(new GameOverView(restart, changeHero, () -> Platform.exit()));
         });
 
         stage.setScene(scene);

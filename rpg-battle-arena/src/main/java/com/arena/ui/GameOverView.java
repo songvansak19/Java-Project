@@ -8,7 +8,7 @@ import javafx.scene.layout.VBox;
 // Dark screen shown on top of the battle after the hero dies
 public class GameOverView extends VBox {
 
-    public GameOverView(Runnable onRestart, Runnable onQuit) {
+    public GameOverView(Runnable onRestart, Runnable onChangeHero, Runnable onQuit) {
         super(20);
         setAlignment(Pos.CENTER);
         setStyle("-fx-background-color: rgba(0, 0, 0, 0.7);");
@@ -16,7 +16,8 @@ public class GameOverView extends VBox {
         Label title = new Label("GAME OVER");
         title.setStyle("-fx-text-fill: #e04040; -fx-font-size: 56px; -fx-font-weight: bold;");
 
-        getChildren().addAll(title, createButton("Restart", onRestart), createButton("Quit", onQuit));
+        getChildren().addAll(title, createButton("Restart", onRestart),
+                createButton("Change hero", onChangeHero), createButton("Quit", onQuit));
     }
 
     private Button createButton(String text, Runnable action) {

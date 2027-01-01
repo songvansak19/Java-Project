@@ -126,6 +126,13 @@ public class Movement {
         isDashing = true;
     }
 
+    // End the dash early (used when the hero is stunned)
+    public void stopDash() {
+        isDashing = false;
+        sprint = BASE_SPRINT;
+        speed = BASE_SPEED;
+    }
+
     public boolean isDashing() {
         return isDashing;
     }

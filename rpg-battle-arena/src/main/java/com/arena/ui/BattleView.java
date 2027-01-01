@@ -4,7 +4,6 @@ import java.util.ArrayList;
 
 import com.arena.model.Mage;
 import com.arena.model.Character;
-import com.arena.service.BattleService;
 
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Point2D;
@@ -66,6 +65,11 @@ public class BattleView extends Pane {
     // Mosnters array list
     private ArrayList<MonsterEntity> monsters = new ArrayList<>();
 
+    private int kills = 0;
+    private Label killLabel = whiteLabel("Kills: 0");
+
+    private MonsterSpawner monsterSpawner = new MonsterSpawner(this, monsters);
+
     private ArrayList<FireBall> fireballs = new ArrayList<>();
 
     private MapView mapView = new MapView();
@@ -76,6 +80,11 @@ public class BattleView extends Pane {
     private boolean isSpecial = false; // true if the current attack is the special attack
     private boolean isDead = false;
     private boolean hasShot = false; // shoot only once per attack
+
+    // The Vampire's dash stuns the hero
+    private final double STUN_TIME = 1; // seconds
+    private double stunTimeLeft = 0;
+    private Label stunLabel = new Label("Stunned!");
 
     private boolean isPaused = false; // true while the menu is open
 
@@ -137,7 +146,9 @@ public class BattleView extends Pane {
         }
 
         // Add player sprite to the screen at last
-        getChildren().addAll(imageView, heroHpBar);
+        stunLabel.setStyle("-fx-text-fill: #ffd15c; -fx-font-size: 16px; -fx-font-weight: bold;");
+        stunLabel.setVisible(false);
+        getChildren().addAll(imageView, heroHpBar, stunLabel);
     }
 
     private void loadWarriorAnimations() {
@@ -166,7 +177,7 @@ public class BattleView extends Pane {
 
     // Left click: the normal attack
     private void tryAttack() {
-        if (isAttack || isDead)
+        if (isAttack || isDead || isStunned())
             return;
         // The Mage pays stamina for each fireball, the Warrior attacks for free
         if (hero instanceof Mage && !attackStamina.use(FIREBALL_COST))
@@ -178,7 +189,7 @@ public class BattleView extends Pane {
 
     // Q key: Fire Ring for the Mage, Power Strike for the Warrior
     private void trySpecialAttack() {
-        if (isAttack || isDead)
+        if (isAttack || isDead || isStunned())
             return;
         double cost = hero instanceof Mage ? FIRE_RING_COST : POWER_STRIKE_COST;
         if (!attackStamina.use(cost))
@@ -246,9 +257,39 @@ public class BattleView extends Pane {
 
     // Player dash while moving
     private void tryDash() {
-        if (!isDead && !movement.isDashing() && isWalking() && dashStamina.use(DASH_COST)) {
+        if (!isDead && !isStunned() && !movement.isDashing() && isWalking() && dashStamina.use(DASH_COST)) {
             movement.startDash();
         }
+    }
+
+    // Stop everything the hero is doing (called when the Vampire's dash hits)
+    public void stunHero() {
+        stunTimeLeft = STUN_TIME;
+        isAttack = false;
+        movement.stopDash();
+    }
+
+    public boolean isStunned() {
+        return stunTimeLeft > 0;
+    }
+
+    private void updateStun(double dt) {
+        stunTimeLeft -= dt;
+        stunLabel.setVisible(isStunned() && !isDead);
+        stunLabel.setLayoutX(imageView.getLayoutX() + 65);
+        stunLabel.setLayoutY(imageView.getLayoutY() + 25); // above the HP bar
+    }
+
+    // Called once for each monster that dies
+    public void addKill(MonsterEntity monster) {
+        monsterSpawner.addKill(monster);
+        kills++;
+        killLabel.setText("Kills: " + kills);
+    }
+
+    // Kill count for the corner of the screen (added in MainApp)
+    public Label getKillLabel() {
+        return killLabel;
     }
 
     // Labels and bars for the corner of the screen (added in MainApp)
@@ -373,10 +414,7 @@ public class BattleView extends Pane {
     AnimationTimer loop = new AnimationTimer() { // Alternative method beside While loop.
         private long lastTime = 0;
         private double dt;
-        private final long SPAWN_DELAY = 3_000_000_000L; // 3 seconds
-        private long spawnTime = 0;
-        // Game clock: stands still while paused. Starts at 3s so the first monster spawns at once.
-        private long gameTime = SPAWN_DELAY;
+        private long gameTime = 1_000_000_000L; // game clock, stands still while paused
 
         @Override
         public void handle(long now) {
@@ -385,20 +423,9 @@ public class BattleView extends Pane {
             lastTime = now;
             gameTime += (long) (dt * 1_000_000_000L);
 
-            // Monster spawn timer
-            if (gameTime - spawnTime >= SPAWN_DELAY && !isDead) {
-                spawnTime = gameTime;
-                double spawnX, spawnY;
-                do { // pick again if the monster would be inside a wall
-                    spawnX = Math.random() * (getMapWidth() - 200);
-                    spawnY = Math.random() * (getMapHeight() - 200);
-                } while (hitsWall(spawnX, spawnY));
-                int type = Math.random() < 0.6 ? 1 : 2; // 60% Skeleton, 40% Orc
-                MonsterEntity newMonsterEntity = new MonsterEntity(new BattleService().createMonster(type), spawnX, spawnY,
-                        SCALEX, SCALEY);
-                monsters.add(newMonsterEntity);
-                newMonsterEntity.addToPane(BattleView.this);
-            }
+            // New monsters
+            if (!isDead)
+                monsterSpawner.update(dt);
 
             // Camera
             double playerCenterX = imageView.getLayoutX() + 100;
@@ -431,7 +458,7 @@ public class BattleView extends Pane {
                 if (heroAnim.isFinished()) {
                     isAttack = false;
                 }
-            } else if (isWalking()) {
+            } else if (isWalking() && !isStunned()) {
                 heroAnim.switchAnimation("walk", true);
             } else {
                 heroAnim.switchAnimation("idle", true);
@@ -440,8 +467,9 @@ public class BattleView extends Pane {
             heroAnim.update(gameTime);
             shootFireBalls();
 
-            if (!isDead && hero.getAttack() > 0)
+            if (!isDead && !isStunned() && hero.getAttack() > 0)
                 movement.update(dt, isAttack);
+            updateStun(dt);
             updateStamina(dt);
             updateAimArc();
             updateGameOver(dt);

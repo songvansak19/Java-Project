@@ -21,13 +21,16 @@ public class MonsterEntity {
     private ProgressBar hpBar = new ProgressBar(1.0);
     private boolean isAttack, isSpecAttack, isDead, wasHit, hasHitHero;
 
-    // These are different for each monster (see loadOrc and loadSkeleton)
+    // These are different for each monster (see loadOrc, loadSkeleton and loadVampire)
     private double speed; // pixels per second, the player walks at 100
     private int hitFrame; // the attack frame where the weapon hits
     private long attackFrameTime; // milliseconds per attack frame
 
-    private final double HITBOX_W = 30;
-    private final double HITBOX_H = 40;
+    private double hitboxWidth = 30;
+    private double hitboxHeight = 40;
+    private String hpBarColor = "#c42e2e";
+
+    private VampireDash dash; // only the Vampire has it, null for the others
 
     private double SCALEX;
 
@@ -46,6 +49,8 @@ public class MonsterEntity {
         animator = new Animator(imageView);
         if (data.getName().equals("Skeleton")) {
             loadSkeleton();
+        } else if (data.getName().equals("Vampire")) {
+            loadVampire();
         } else {
             loadOrc();
         }
@@ -56,10 +61,10 @@ public class MonsterEntity {
         imageView.setLayoutY(spawnY);
         imageView.setSmooth(false);
 
-        hitbox = new Rectangle((200 - HITBOX_W) / 2.0, (200 - HITBOX_H) / 2.0, HITBOX_W, HITBOX_H);
+        hitbox = new Rectangle((200 - hitboxWidth) / 2.0, (200 - hitboxHeight) / 2.0, hitboxWidth, hitboxHeight);
         hitbox.setFill(Color.TRANSPARENT);
 
-        attackHitbox = new Rectangle(HITBOX_W, HITBOX_H);
+        attackHitbox = new Rectangle(hitboxWidth, hitboxHeight);
         attackHitbox.setFill(Color.TRANSPARENT);
         attackHitbox.setVisible(isAttack);
 
@@ -70,7 +75,7 @@ public class MonsterEntity {
         hpBar.setLayoutY(imageView.getLayoutY() + 50);
         hpBar.setPrefWidth(70);
         hpBar.setPrefSize(70, 10);
-        hpBar.setStyle("-fx-border-width: 1px; -fx-accent: #c42e2e;");
+        hpBar.setStyle("-fx-border-width: 1px; -fx-accent: " + hpBarColor + ";");
 
         hpBar.setProgress((double) data.getHp() / data.getMaxHp());
 
@@ -110,6 +115,28 @@ public class MonsterEntity {
         imageView.setTranslateY((200 - SIZE) / 2);
     }
 
+    // Mini boss: bigger than the hero, and it can dash
+    private void loadVampire() {
+        final double SIZE = 96;
+        speed = 90;
+        hitFrame = 9;
+        attackFrameTime = 60;
+        hitboxWidth = 40;
+        hitboxHeight = 52;
+        hpBarColor = "#a05ae0";
+        dash = new VampireDash();
+
+        addAnimation("idle", "enemies-vampire_idle.png", SIZE);
+        addAnimation("walk", "enemies-vampire_movement.png", SIZE);
+        addAnimation("attack", "enemies-vampire_attack.png", SIZE);
+        addAnimation("hurt", "Vampire_Hurt.png", SIZE);
+        addAnimation("death", "enemies-vampire_death.png", SIZE);
+
+        // The Vampire image is smaller than 200x200, so move it to the center
+        imageView.setTranslateX((200 - SIZE) / 2);
+        imageView.setTranslateY((200 - SIZE) / 2);
+    }
+
     private void addAnimation(String name, String fileName, double size) {
         animator.addAnimation(name, new Image("assets/monsters/" + fileName, 0, size, true, false));
     }
@@ -117,12 +144,16 @@ public class MonsterEntity {
     public void addToPane(Pane pane) {
         this.pane = pane;
         pane.getChildren().addAll(imageView, hitbox, attackHitbox, hpBar);
+        if (dash != null)
+            pane.getChildren().add(1, dash.getWarningLine()); // on the floor, under everyone
     }
 
     public void removeFromPane(long now) {
         // Keep the body on the floor for 3 seconds, then remove it
         if (isDead && animator.isFinished() && now - lastTime >= 3_000_000_000L) {
             pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
+            if (dash != null)
+                pane.getChildren().remove(dash.getWarningLine());
             isRemoved = true;
         }
     }
@@ -168,17 +199,21 @@ public class MonsterEntity {
                 lastTime = now;
                 isDead = true;
                 isAttack = false;
+                if (dash != null)
+                    dash.stop();
                 animator.switchAnimation("death", false);
+                battleView.addKill(this);
             }
         } else if (battleView.isDead()) {
             isAttack = false;
+            if (dash != null)
+                dash.stop();
             // Walk loops forever, so stop it now. Other animations finish first.
             if ("walk".equals(animator.getCurrentName()) || animator.isFinished())
                 animator.switchAnimation("idle", true);
         } else if (hero instanceof Warrior && activeHeroHitFrame // only the Warrior has a sword
                 && battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
-            animator.switchAnimation("hurt", false);
-            isAttack = false;
+            showHurt();
             if (!wasHit) {
                 wasHit = true;
                 if (battleView.isSpecial()) {
@@ -188,6 +223,8 @@ public class MonsterEntity {
                 }
                 hpBar.setProgress((double) data.getHp() / data.getMaxHp());
             }
+        } else if (isDashActive()) {
+            // Pausing or dashing: see updateDash
         } else if ("idle".equals(animator.getCurrentName()) && !animator.isFinished()) {
             // Just spawned: wait for the idle animation to finish
         } else if ("hurt".equals(animator.getCurrentName()) && !animator.isFinished()) {
@@ -198,7 +235,8 @@ public class MonsterEntity {
             }
         } else if (dist <= 50) {
             isAttack = true;
-            isSpecAttack = Math.random() < 0.3; // 30% chance of a special attack
+            // 30% chance of a special attack (the Vampire has its dash instead)
+            isSpecAttack = dash == null && Math.random() < 0.3;
             imageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
             attackHitbox.setLayoutX(hitX);
             attackHitbox.setLayoutY(hitY);
@@ -214,10 +252,7 @@ public class MonsterEntity {
             }
             if ("walk".equals(animator.getCurrentName()) || !isDead) {
                 walkToHero(dx, dy, dist, speed * dt, battleView);
-                hitbox.setLayoutX(imageView.getLayoutX());
-                hitbox.setLayoutY(imageView.getLayoutY());
-                hpBar.setLayoutX(imageView.getLayoutX() + 60);
-                hpBar.setLayoutY(imageView.getLayoutY() + 50);
+                moveTo(imageView.getLayoutX(), imageView.getLayoutY());
                 imageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
 
                 attackHitbox.setLayoutX(hitX);
@@ -227,10 +262,63 @@ public class MonsterEntity {
         }
         if (!activeHeroHitFrame)
             wasHit = false;
+
+        if (dash != null && data.isAlive() && !battleView.isDead())
+            updateDash(dt, battleView);
+    }
+
+    private void updateDash(double dt, BattleView battleView) {
+        if (dash.isActive()) {
+            dash.update(dt, this, battleView);
+            imageView.setScaleX(dash.isFacingLeft() ? -SCALEX : SCALEX);
+            if (!dash.isActive()) // the dash just ended
+                animator.switchAnimation("walk", true);
+            return;
+        }
+
+        dash.updateWait(dt);
+        if (!isAttack && dash.canStart(this, battleView)) {
+            dash.start();
+            animator.switchAnimation("attack", false);
+        }
+    }
+
+    private boolean isDashActive() {
+        return dash != null && dash.isActive();
+    }
+
+    // Move the picture, the hitbox and the HP bar together
+    public void moveTo(double x, double y) {
+        imageView.setLayoutX(x);
+        imageView.setLayoutY(y);
+        hitbox.setLayoutX(x);
+        hitbox.setLayoutY(y);
+        hpBar.setLayoutX(x + 60);
+        hpBar.setLayoutY(y + 50);
+    }
+
+    public boolean isTouchingHero(BattleView battleView) {
+        return hitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent());
+    }
+
+    // The Vampire's dash hit the hero
+    public void hitHeroWithDash(BattleView battleView) {
+        data.specialAttack(battleView.getHero());
+        battleView.stunHero();
+    }
+
+    // A hit stops the attack, but nothing stops the Vampire's dash
+    private void showHurt() {
+        if (isDashActive())
+            return;
+        isAttack = false;
+        animator.switchAnimation("hurt", false);
     }
 
     // Milliseconds per picture
     private long getFrameTime() {
+        if (isDashActive()) // slow while pausing, then a fast bite
+            return dash.isPausing() ? 125 : 70;
         if (isAttack)
             return attackFrameTime;
         if ("hurt".equals(animator.getCurrentName()))
@@ -284,11 +372,18 @@ public class MonsterEntity {
     public void hitBySpecial(Character hero) {
         hero.specialAttack(data);
         hpBar.setProgress((double) data.getHp() / data.getMaxHp());
-        isAttack = false;
-        animator.switchAnimation("hurt", false);
+        showHurt();
     }
 
     // Getter methods
+    public double getX() {
+        return imageView.getLayoutX();
+    }
+
+    public double getY() {
+        return imageView.getLayoutY();
+    }
+
     public Rectangle getHitbox() {
         return hitbox;
     }

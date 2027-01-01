@@ -95,10 +95,14 @@ rpg-battle-arena/
     │   │       ├── ShopView.java     # Item CRUD, Basic & Advanced Search, Buy
     │   │       ├── BattleView.java   # Real-time arena: game loop, input, HP bars
     │   │       ├── FireBall.java     # Special-attack projectile
-    │   │       ├── GameOverView.java # Restart & Quit screen after the hero dies
+    │   │       ├── MonsterSpawner.java # When and where monsters appear
+    │   │       ├── VampireDash.java # Vampire mini boss dash skill
+    │   │       ├── GameOverView.java # Restart, Change hero & Quit screen after the hero dies
+    │   │       ├── HeroSelectView.java # Choose Mage or Warrior after login
     │   │       └── Stamina.java      # Stamina amount + its bar
     │   └── resources/
     │       ├── style.css             # JavaFX theme & button/table styling
+    │       ├── hero-select.css       # Styling of the hero selection screen
     │       └── assets/               # PNG sprites & backgrounds (kenney.nl / itch.io)
     │           ├── heroes/           # warrior.png, mage.png
     │           ├── monsters/         # Orc, skeleton and vampire sprites
@@ -132,7 +136,7 @@ rpg-battle-arena/
 - **`AuthService.java`** *(Security)* — Uses `HashMap<String, User>` for fast lookup and duplicate username checks. Implements `hashPassword()` (SHA-256 via `MessageDigest`), `register()`, and `login()` with a **3-attempt lockout**.
 - **`HeroService.java`** *(Hero CRUD + Leaderboard)* — Uses `ArrayList<Character>`. Implements `createHero()` (duplicate name check), `getHeroesByUser()`, `updateHeroName()`, `equipItem()`, `deleteHero()`, and `getLeaderboard()` (sorted by wins descending).
 - **`ItemService.java`** *(Item CRUD + Basic & Advanced Search)* — Uses `HashMap<String, Item>`. Implements `addItem()` (duplicate ID/name check), `viewAllItems()`, `updateItem()`, `deleteItem()`, basic search (`searchById`, `searchByName`, `searchByCategory`), `advancedSearch(category, minPrice, maxPrice, minAtk)`, and `buyItem(hero, itemId)`.
-- **`BattleService.java`** *(Gameplay + Factory Pattern)* — Implements `createMonster(difficulty)` factory (`1` Skeleton, `2` Orc, `3` Dragon) and battle rules (`playerAttack()`, `playerSpecialSkill()`, `monsterAttack()`, `victoryRewards()`). The real-time loop itself is in `BattleView`.
+- **`BattleService.java`** *(Gameplay + Factory Pattern)* — Implements `createMonster(difficulty)` factory (`1` Skeleton, `2` Orc, `3` Dragon, `4` Vampire) and battle rules (`playerAttack()`, `playerSpecialSkill()`, `monsterAttack()`, `victoryRewards()`). The real-time loop itself is in `BattleView`.
 
 ### 5. `src/main/java/com/arena/ui/` & `MainApp.java` — JavaFX GUI
 - **`MainApp.java`** — Extends JavaFX `Application`, initializes `FileManager` and services, loads `style.css`, and switches scenes between views.
@@ -141,15 +145,18 @@ rpg-battle-arena/
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
 - **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, keyboard & mouse controls, and an `AnimationTimer` game loop that updates movement, attacks, monsters and sprite animations every frame.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
-- **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. `Q` uses the special attack: the Warrior's **Power Strike** hits every monster in a wide area, and the Mage's **Fire Ring** shoots 8 fireballs in all directions. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle.
+- **Hero choice & controls** — After login, the player picks the Mage or the Warrior in `HeroSelectView`. Heroes are not saved yet. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. `Q` uses the special attack: the Warrior's **Power Strike** hits every monster in a wide area, and the Mage's **Fire Ring** shoots 8 fireballs in all directions. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle. The top right corner shows the kill count of the current battle.
 - **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, monsters and fireballs. Monsters walk around them and never spawn inside a wall.
-- **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. About 60% of spawns are Skeletons.
-- **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero) and **Quit** buttons.
+- **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. `loadVampire()` sets up the mini boss.
+- **`MonsterSpawner.java`** — Decides when and where monsters appear: a Skeleton every 5 seconds, an Orc every 8 seconds, and the Vampire after every 10 kills (one at a time). Monsters never appear in a wall, and normally not close to the player or each other.
+- **`VampireDash.java`** — The Vampire's special skill: it pauses for 1 second with a red warning line, then dashes at the player. A hit deals damage, cancels the player's attack and stuns them for 1 second. Hitting the Vampire does not stop its dash.
+- **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero of the same type), **Change hero** (back to the hero selection screen) and **Quit** buttons.
+- **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with picture, stats, special attack and a Play button (design: page 1 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 30 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png`, `Mage_Special.png` and `Skeleton_Hurt.png` were made for this project from the original sprites.
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it).
 
 ---
 
@@ -158,7 +165,7 @@ rpg-battle-arena/
 | Member | Responsibilities |
 | :--- | :--- |
 | **Member 1 — Lyfang** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
-| **Member 2 — Sak** | `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java` + sprites/animations |
+| **Member 2 — Sak** | `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java`, `HeroSelectView.java`, `GameOverView.java` + sprites/animations |
 | **Member 3 — Setha** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `DashboardView.java`, `ShopView.java`, `style.css` |
 
 ### Git Workflow
