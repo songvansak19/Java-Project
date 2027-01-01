@@ -106,6 +106,11 @@ Setha's and Lyfang's Java files aren't changed.
 - Pictures are ready in `assets/shop/` (`Mira_Big.png`, `Power_Ring.png`) and `assets/items/swords/`.
 - Use `Mira_Big.png` from the project, not the original download: the white spots in the hair and on the forehead are fixed only in ours.
 - Draw the roof stripes as separate solid blocks, not as a color gradient, so they stay sharp.
+- Keep using `ShopTest.java` to run only the shop and bag, without login or a battle. Update it for the new design:
+  - window size 800x600, the same as the game (it is 720x600 now)
+  - add the 4 new swords, so all 6 items show
+  - try both a `Warrior` and a `Mage`, because their attack numbers differ
+  - run it from `rpg-battle-arena/` with `mvn compile javafx:run -Dmain.class=com.arena.ShopTest`
 
 **Sak: everything else in this plan**
 - This includes the stall on the battlefield and the `E` and `I` keys, which only open and close Setha's screens.
