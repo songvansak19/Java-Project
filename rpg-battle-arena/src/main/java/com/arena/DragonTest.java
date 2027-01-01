@@ -17,22 +17,19 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 // Only for testing: a battle against the Dragon, without login and without other monsters.
 // Run it with: mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 public class DragonTest extends Application {
-    private Stage stage;
+    private GameWindow window;
     private BattleView battleView;
     private Label help = BattleView.whiteLabel("");
     private boolean isImmortal = false; // stays on for the next battle
 
     @Override
     public void start(Stage stage) {
-        this.stage = stage;
-        stage.setTitle("Dragon Test");
-        stage.setResizable(false);
+        window = new GameWindow(stage, "Dragon Test");
         showBattle(new Mage("Mage", "test"));
         stage.show();
 
@@ -80,12 +77,12 @@ public class DragonTest extends Application {
         StackPane.setMargin(battleView.getBossBar(), new Insets(12));
         StackPane.setMargin(help, new Insets(15));
 
-        Scene scene = new Scene(root, 800, 600, Color.web("#111116"));
+        Scene scene = window.createScene(root);
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> pressTestKey(e.getCode()));
         battleView.update(scene);
         battleView.setOnGameOver(() -> showBattle(createSameHero(hero))); // try again at once
-        stage.setScene(scene);
+        window.show(scene);
     }
 
     private void pressTestKey(KeyCode key) {

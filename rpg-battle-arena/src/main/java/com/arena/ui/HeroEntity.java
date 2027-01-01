@@ -73,6 +73,7 @@ public abstract class HeroEntity {
         imageView.setLayoutY(START);
         imageView.setScaleX(facingRight);
         imageView.setSmooth(false);
+        animator.makeSharp();
 
         hpBar.setPrefSize(70, 10);
         hpBar.setStyle("-fx-border-width: 1px; -fx-accent: #2ec42e;");

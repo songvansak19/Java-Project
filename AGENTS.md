@@ -10,7 +10,7 @@ Check `git config user.name`. If it isn't in the table, ask which member it is b
 | Member | Git name | Guide to read first | Files they own |
 |---|---|---|---|
 | **Lyfang** | `lyfang519` | `docs/lyfang-plan.md` | `pom.xml`, `User`, `AuthService`, `FileManager`, `LoginView`, and the new files in the guide |
-| **Sak** | `saksaksak7473` | `docs/sak-plan.md` | `MainApp`, `DragonTest`, `DragonLauncher`, `Character`, `Warrior`, `Mage`, `Monster`, `BattleService`, `BattleView`, `HeroSelectView`, `GameOverView`, `hero-select.css`, `game-over.css`, and the hero (`HeroEntity`, `MageEntity`, `WarriorEntity`), monster, spawner and effect files in `ui/` |
+| **Sak** | `saksaksak7473` | `docs/sak-plan.md` | `MainApp`, `GameWindow`, `DragonTest`, `DragonLauncher`, `Character`, `Warrior`, `Mage`, `Monster`, `BattleService`, `BattleView`, `HeroSelectView`, `GameOverView`, `hero-select.css`, `game-over.css`, and the hero (`HeroEntity`, `MageEntity`, `WarriorEntity`), monster, spawner and effect files in `ui/` |
 | **Setha** | `Mony Viseth Setha` | `docs/setha-plan.md` | `Item`, `ItemService`, `HeroService`, `MenuView`, `ShopView`, `InventoryView`, `DashboardView`, `ShopTest`, `style.css` |
 
 Then read `docs/game-modes-plan.md` for the game rules and how the three parts connect. The design of every screen is in `docs/UI-Design.pdf`.

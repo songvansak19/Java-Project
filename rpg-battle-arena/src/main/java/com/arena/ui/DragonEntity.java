@@ -88,6 +88,7 @@ public class DragonEntity extends MonsterEntity {
 
     @Override
     public void update(long now, double dt, Character hero, BattleView battleView) {
+        stopAtHalfHealth();
         animator.setFrameTime(getFrameTime());
         animator.update(now);
         entrance.getLandingEffect().update(dt);
@@ -114,7 +115,8 @@ public class DragonEntity extends MonsterEntity {
             return;
         }
 
-        checkSword(hero, battleView);
+        if (canBeHit())
+            checkSword(hero, battleView);
         if (!isAlive())
             return; // it falls down in the next frame
         updateWaiting(dt, battleView);
@@ -159,7 +161,7 @@ public class DragonEntity extends MonsterEntity {
         boolean isBeside = Math.abs(getTurn(heroAngle)) > 70; // beside or behind the Dragon
         boolean wantsTail = isBeside || bite.getCount() >= BITES_BEFORE_TAIL;
 
-        if (!isAngry && data.getHp() <= data.getMaxHp() / 2) {
+        if (isWaitingForRage()) {
             battleView.startMovie(rage); // it gets angry in there
         } else if (leap.canStart(this, battleView)) {
             leap.start();
@@ -444,10 +446,21 @@ public class DragonEntity extends MonsterEntity {
         flashLeft = FLASH_TIME;
     }
 
-    // Nothing can hit it in the air
+    // Nothing can hit it in the air, or at half health until the rage scene is over
     @Override
     public boolean canBeHit() {
-        return isAlive() && !entrance.isActive() && !leap.isInAir();
+        return isAlive() && !entrance.isActive() && !leap.isInAir() && !isWaitingForRage();
+    }
+
+    // At half health it finishes its attack first, and then the scene starts
+    private boolean isWaitingForRage() {
+        return !isAngry && data.getHp() <= data.getMaxHp() / 2;
+    }
+
+    // The last hit before the rage can't take more than half of the health
+    private void stopAtHalfHealth() {
+        if (isAlive() && isWaitingForRage())
+            data.heal(data.getMaxHp() / 2 - data.getHp());
     }
 
     @Override

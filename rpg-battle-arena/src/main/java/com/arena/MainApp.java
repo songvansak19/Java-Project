@@ -20,7 +20,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 import com.arena.model.Item;
@@ -35,12 +34,10 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
 public class MainApp extends Application {
+    private GameWindow window;
     private Scene scene;
     private final double SCALEX = 1;
     private final double SCALEY = 1;
-
-    private final int SCREEN_W = 800;
-    private final int SCREEN_H = 600;
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -49,20 +46,15 @@ public class MainApp extends Application {
             System.out.println("Logged in: " + user.getUsername());
             showHeroSelect(stage, user.getUsername());
         });
-        Scene loginScene = new Scene(login, 800, 600);
-
-        stage.setTitle("Dungeon Arena");
-        stage.setResizable(false);
-        stage.setScene(loginScene);
-        stage.centerOnScreen();
+        window = new GameWindow(stage, "Dungeon Arena");
+        window.show(window.createScene(login));
         stage.show();
     }
 
     // The player picks a hero, then the battle starts
     private void showHeroSelect(Stage stage, String username) {
         HeroSelectView heroSelect = new HeroSelectView(username, hero -> showBattle(stage, username, hero));
-        stage.setScene(new Scene(heroSelect, SCREEN_W, SCREEN_H));
-        stage.centerOnScreen();
+        window.show(window.createScene(heroSelect));
     }
 
     // A new hero of the same type (used by the Restart button)
@@ -107,7 +99,7 @@ public class MainApp extends Application {
         root.getChildren().add(battleView.getBossBar());
         root.getChildren().add(battleView.getMovieBars()); // for the scene when the Dragon gets angry
 
-        scene = new Scene(root, SCREEN_W, SCREEN_H, Color.web("#111116"));
+        scene = window.createScene(root);
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 
         battleView.update(scene);
@@ -116,7 +108,6 @@ public class MainApp extends Application {
         shop.addItem(new Item("S1", "Iron Sword", "Sword", 30, 5));
         shop.addItem(new Item("R1", "Power Ring", "Ring", 50, 8));
         MenuView menu = new MenuView(shop, battleView.getHero());
-        menu.setMaxSize(SCREEN_W, SCREEN_H);
         menu.setOnMousePressed(e -> e.consume()); // clicks don't reach the game
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             boolean isTyping = scene.getFocusOwner() instanceof TextInputControl;
@@ -145,8 +136,7 @@ public class MainApp extends Application {
                     battleView.getPlayTime(), restart, changeHero, () -> Platform.exit()));
         });
 
-        stage.setScene(scene);
-        stage.centerOnScreen();
+        window.show(scene);
     }
 
     public static void main(String[] args) {

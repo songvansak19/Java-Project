@@ -91,10 +91,13 @@ public class DragonBreath {
             targetY = battleView.getHeroEntity().getCenterY();
         }
         time += dt;
-        warning.draw(targetX, targetY, time, Math.min(time / warningTime, 1), time >= FOLLOW_TIME);
+        if (isFiring())
+            warning.hide(); // now the flames show the circle
+        else
+            warning.draw(targetX, targetY, time, time / warningTime, time >= FOLLOW_TIME);
 
         if (isFiring()) {
-            battleView.getDragonFire().addStream(dragon.getMouthX(), dragon.getMouthY(), targetX, targetY, dt);
+            battleView.getDragonFire().addStream(dragon.getMouthX(), dragon.getMouthY(), targetX, targetY, 1, dt);
             battleView.getFloorFire().addFlames(targetX, targetY, radius, dt);
             battleView.shakeScreen(2, 0.1); // again and again, so it shakes as long as the fire
             damageTimer -= dt;

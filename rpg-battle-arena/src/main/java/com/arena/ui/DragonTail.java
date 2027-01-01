@@ -74,10 +74,10 @@ public class DragonTail {
         if (isAiming()) {
             windUp(dt, dragon, battleView);
         } else if (isSpinning()) {
-            warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, 0, true); // light, to see the trail
+            warning.hide(); // the attack starts, so the warning is over
             spin(dt, dragon, battleView);
         } else {
-            warning.hide(); // the trail fades out
+            // The trail fades out
             if (time >= aimTime + SPIN_TIME + END_TIME)
                 stop();
         }

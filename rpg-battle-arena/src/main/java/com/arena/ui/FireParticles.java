@@ -18,9 +18,15 @@ public class FireParticles {
     private final Color ORANGE = Color.web("#feae34");
     private final Color RED = Color.web("#b5311c");
     private final Color[] STREAM_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE };
-    private final Color[] HOT_COLORS = { YELLOW, ORANGE, ORANGE };
-    private final Color[] COLD_COLORS = { ORANGE, ORANGE, RED };
-    private final Color[] COLUMN_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE, Color.web("#f77622"), RED };
+    private final Color DEEP_ORANGE = Color.web("#f77622");
+    private final Color DARK_RED = Color.web("#6a2028");
+    private final Color[] CORE_COLORS = { Color.WHITE, Color.WHITE, Color.web("#fff1b8"), YELLOW };
+    private final Color[] OUTER_COLORS = { YELLOW, ORANGE, DEEP_ORANGE, DEEP_ORANGE, RED };
+    private final Color[] FLASH_COLORS = { Color.WHITE, Color.web("#fff1b8") };
+    private final Color[] HOT_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE, DEEP_ORANGE };
+    private final Color[] WARM_COLORS = { YELLOW, ORANGE, DEEP_ORANGE, RED };
+    private final Color[] COLD_COLORS = { ORANGE, DEEP_ORANGE, RED, DARK_RED };
+    private final Color[] COLUMN_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE, DEEP_ORANGE, RED };
     private final Color[] EMBER_COLORS = { YELLOW, ORANGE, RED };
     private final Color[] HIT_COLORS = { Color.WHITE, Color.web("#fff1c0"), Color.web("#cfc0a8") };
     private final Color[] SMOKE_COLORS = { Color.web("#8b7b88"), Color.web("#6b5a6b"), Color.web("#4a3d4d") };
@@ -28,6 +34,7 @@ public class FireParticles {
     private final Canvas canvas;
     private final ArrayList<Particle> particles = new ArrayList<>();
     private double streamLeft = 0; // parts of the breath that still have to appear
+    private double streamTime = 0;
     private double flamesLeft = 0;
     private double columnLeft = 0;
 
@@ -39,6 +46,7 @@ public class FireParticles {
         int size; // in squares
         Color[] colors; // from hot to cold
         boolean isGrowing = false; // the others get smaller
+        boolean isOnTop = false; // hot ones are drawn over the others
     }
 
     public FireParticles(double width, double height) {
@@ -82,48 +90,76 @@ public class FireParticles {
         }
     }
 
-    // The Dragon's breath: a stream from its mouth to the circle
-    public void addStream(double mouthX, double mouthY, double targetX, double targetY, double dt) {
-        final double PER_SECOND = 200;
+    // The Dragon's breath: a stream from its mouth to the circle. It has a white-hot core, wider flames around it,
+    // and sparks that fly off. strength: 1 is normal, more is thicker.
+    public void addStream(double mouthX, double mouthY, double targetX, double targetY, double strength, double dt) {
+        final double PER_SECOND = 220;
         final double FLY_TIME = 0.25; // seconds from the mouth to the circle
-        double angle = Math.atan2(targetY - mouthY, targetX - mouthX);
         double speed = Math.hypot(targetX - mouthX, targetY - mouthY) / FLY_TIME;
+        streamTime += dt;
+        double angle = Math.atan2(targetY - mouthY, targetX - mouthX) + Math.sin(streamTime * 30) * 0.04; // it waves
 
-        streamLeft += PER_SECOND * dt;
+        streamLeft += PER_SECOND * strength * dt;
         while (streamLeft >= 1) {
             streamLeft--;
-            add(mouthX, mouthY, angle + random(-0.1, 0.1), speed * random(0.8, 1), FLY_TIME, 3, STREAM_COLORS);
+            double width = 0.15 * strength;
+            add(mouthX, mouthY, angle + random(-width, width), speed * random(0.7, 0.95), FLY_TIME, 4, OUTER_COLORS);
             particles.getLast().isGrowing = true;
+            add(mouthX, mouthY, angle + random(-width, width) / 3, speed * random(0.85, 1), FLY_TIME, 3, CORE_COLORS);
+            particles.getLast().isGrowing = true;
+            particles.getLast().isOnTop = true;
+            if (Math.random() < 0.25)
+                add(mouthX, mouthY, angle + random(-0.45, 0.45), speed * random(0.4, 0.9), random(0.2, 0.45), 1,
+                        EMBER_COLORS);
         }
     }
 
-    // Flames that fill a circle on the floor. A bigger circle needs more of them.
+    // Flames that fill a circle on the floor: white-hot in the middle, and red at the edge.
+    // A bigger circle needs more of them.
     public void addFlames(double x, double y, double radius, double dt) {
-        flamesLeft += radius * radius / 7 * dt; // 800 per second in the normal circle of the breath
+        flamesLeft += radius * radius / 6 * dt; // about 900 per second in the normal circle of the breath
         while (flamesLeft >= 1) {
             flamesLeft--;
-            double angle = random(0, 2 * Math.PI);
-            double way = Math.sqrt(Math.random()); // from 0 to 1, the same number of flames everywhere
-            add(x + Math.cos(angle) * way * radius * 0.92, y + Math.sin(angle) * way * radius * 0.92, -Math.PI / 2,
-                    random(5, 25), random(0.2, 0.4), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS); // flames rise
+            addFlame(x, y, radius, random(0.25, 0.5));
+            if (Math.random() < 0.06)
+                addEmbers(x, y, radius * 1.5, radius, 1);
+            if (Math.random() < 0.03)
+                addSmoke(x + random(-radius, radius) * 0.6, y - radius * 0.5);
         }
     }
 
-    // The Dragon's burst hits the floor: a ring of fire that grows to the edge of the circle,
-    // and flames that burn inside it for a moment
+    // One flame somewhere in the circle. It rises and gets smaller.
+    private void addFlame(double x, double y, double radius, double lifeTime) {
+        double angle = random(0, 2 * Math.PI);
+        double way = Math.sqrt(Math.random()); // from 0 to 1, the same number of flames everywhere
+        Color[] colors = way < 0.45 ? HOT_COLORS : way < 0.8 ? WARM_COLORS : COLD_COLORS;
+        add(x + Math.cos(angle) * way * radius * 0.92, y + Math.sin(angle) * way * radius * 0.92,
+                -Math.PI / 2 + random(-0.3, 0.3), random(20, 60), lifeTime, way < 0.8 ? 4 : 3, colors);
+        particles.getLast().isOnTop = way < 0.45;
+    }
+
+    // The Dragon's burst hits the floor: a white flash, a ring of fire that grows to the edge of the circle,
+    // sparks that fly out of it, flames that burn for a moment, and smoke
     public void addFireBlast(double x, double y, double radius) {
-        final int COUNT = 50;
+        final int COUNT = 60;
         final double GROW_TIME = 0.3; // seconds
         for (int i = 0; i < COUNT; i++) {
-            add(x, y, 2 * Math.PI * i / COUNT, radius / GROW_TIME * random(0.8, 1), GROW_TIME, 3, STREAM_COLORS);
+            double angle = 2 * Math.PI * i / COUNT;
+            add(x, y, angle, radius / GROW_TIME * random(0.9, 1), GROW_TIME, 3, CORE_COLORS);
+            particles.getLast().isGrowing = true;
+            particles.getLast().isOnTop = true;
+            add(x, y, angle, radius / GROW_TIME * random(0.5, 0.85), GROW_TIME * 1.1, 4, OUTER_COLORS);
             particles.getLast().isGrowing = true;
 
-            double angle = random(0, 2 * Math.PI);
-            double way = Math.sqrt(Math.random()) * 0.9; // the same number of flames everywhere
-            add(x + Math.cos(angle) * way * radius, y + Math.sin(angle) * way * radius, -Math.PI / 2, random(10, 50),
-                    random(0.35, 0.8), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS);
+            addFlame(x, y, radius, random(0.4, 0.9));
+            add(x, y, random(0, 2 * Math.PI), random(150, 420), random(0.25, 0.55), 1 + i % 2, EMBER_COLORS);
+            if (i % 4 == 0) {
+                add(x + random(-radius, radius) / 2, y + random(-radius, radius) / 2, 0, 0, 0.12, 8, FLASH_COLORS);
+                particles.getLast().isOnTop = true;
+                addSmoke(x + random(-radius, radius) * 0.7, y + random(-radius, radius) * 0.5);
+            }
         }
-        addEmbers(x, y, radius * 2, radius, 24);
+        addEmbers(x, y, radius * 2, radius, 30);
     }
 
     // Glowing sparks that rise from a place this wide and high
@@ -214,7 +250,14 @@ public class FireParticles {
         }
         particles.removeIf(particle -> particle.age >= particle.lifeTime);
 
+        draw(gc, false);
+        draw(gc, true);
+    }
+
+    private void draw(GraphicsContext gc, boolean isOnTop) {
         for (Particle particle : particles) {
+            if (particle.isOnTop != isOnTop)
+                continue;
             // The fire gets colder and smaller: white, yellow, orange, red
             double progress = particle.age / particle.lifeTime; // from 0 to 1
             gc.setFill(particle.colors[(int) (progress * particle.colors.length)]);

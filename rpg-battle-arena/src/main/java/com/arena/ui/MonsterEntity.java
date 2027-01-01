@@ -54,6 +54,7 @@ public class MonsterEntity {
 
         imageView = new ImageView();
         animator = new Animator(imageView);
+        animator.makeSharp();
         if (data.getName().equals("Skeleton")) {
             loadSkeleton();
         } else if (data.getName().equals("Vampire")) {

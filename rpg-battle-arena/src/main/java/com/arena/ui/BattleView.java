@@ -245,8 +245,10 @@ public class BattleView extends Pane {
         dragonFire.update(dt);
         floorFire.update(dt);
         updateShake(dt);
-        if (!movie.isActive())
+        if (!movie.isActive()) {
             movie = null;
+            updateDepth();
+        }
     }
 
     // See MovieBars. The labels and bars of the game fade out.
