@@ -26,7 +26,8 @@ public class FireParticles {
 
     private final Canvas canvas;
     private final ArrayList<Particle> particles = new ArrayList<>();
-    private double breathLeft = 0; // flames of the breath that still have to appear
+    private double streamLeft = 0; // parts of the breath that still have to appear
+    private double flamesLeft = 0;
 
     private class Particle {
         double x, y;
@@ -41,7 +42,6 @@ public class FireParticles {
     public FireParticles(double width, double height) {
         canvas = new Canvas(width, height);
         canvas.setMouseTransparent(true);
-        canvas.setViewOrder(-1); // in front of the monsters and the fireballs
     }
 
     // Flames that stay behind a flying fireball
@@ -80,28 +80,30 @@ public class FireParticles {
         }
     }
 
-    // The Dragon's fire: a stream from its mouth to the circle, and flames that fill the circle
-    public void addBreath(double mouthX, double mouthY, double targetX, double targetY, double radius, double dt) {
-        final double PER_SECOND = 200; // for the stream
-        // Flames in the circle for each one in the stream: 4 in the normal circle, 7 in the big one
-        final long FLAMES = Math.round(radius * radius / 1400);
+    // The Dragon's breath: a stream from its mouth to the circle
+    public void addStream(double mouthX, double mouthY, double targetX, double targetY, double dt) {
+        final double PER_SECOND = 200;
         final double FLY_TIME = 0.25; // seconds from the mouth to the circle
         double angle = Math.atan2(targetY - mouthY, targetX - mouthX);
         double speed = Math.hypot(targetX - mouthX, targetY - mouthY) / FLY_TIME;
 
-        breathLeft += PER_SECOND * dt;
-        while (breathLeft >= 1) {
-            breathLeft--;
+        streamLeft += PER_SECOND * dt;
+        while (streamLeft >= 1) {
+            streamLeft--;
             add(mouthX, mouthY, angle + random(-0.1, 0.1), speed * random(0.8, 1), FLY_TIME, 3, STREAM_COLORS);
             particles.getLast().isGrowing = true;
+        }
+    }
 
-            for (int i = 0; i < FLAMES; i++) {
-                double flameAngle = random(0, 2 * Math.PI);
-                double way = Math.sqrt(Math.random()); // from 0 to 1, the same number of flames everywhere
-                add(targetX + Math.cos(flameAngle) * way * radius * 0.92,
-                        targetY + Math.sin(flameAngle) * way * radius * 0.92, -Math.PI / 2, random(5, 25),
-                        random(0.2, 0.4), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS); // flames rise
-            }
+    // Flames that fill a circle on the floor. A bigger circle needs more of them.
+    public void addFlames(double x, double y, double radius, double dt) {
+        flamesLeft += radius * radius / 7 * dt; // 800 per second in the normal circle of the breath
+        while (flamesLeft >= 1) {
+            flamesLeft--;
+            double angle = random(0, 2 * Math.PI);
+            double way = Math.sqrt(Math.random()); // from 0 to 1, the same number of flames everywhere
+            add(x + Math.cos(angle) * way * radius * 0.92, y + Math.sin(angle) * way * radius * 0.92, -Math.PI / 2,
+                    random(5, 25), random(0.2, 0.4), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS); // flames rise
         }
     }
 

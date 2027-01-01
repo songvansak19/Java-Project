@@ -87,6 +87,7 @@ public class MonsterEntity {
         hpBar.setStyle("-fx-border-width: 1px; -fx-accent: #c42e2e;");
 
         hpBar.setProgress((double) data.getHp() / data.getMaxHp());
+        hpBar.setViewOrder(BattleView.BARS);
 
         animator.switchAnimation("idle", false);
     }
@@ -280,6 +281,11 @@ public class MonsterEntity {
         }
         if (dash != null && data.isAlive() && !battleView.isDead())
             updateDash(dt, battleView);
+    }
+
+    // Called every frame by BattleView. A dead monster lies on the floor, under everyone.
+    public void updateDepth() {
+        imageView.setViewOrder(data.isAlive() ? BattleView.getDepth(getY() + 100 + hitboxHeight / 2) : 0);
     }
 
     // Fall down once, then wait until the body disappears

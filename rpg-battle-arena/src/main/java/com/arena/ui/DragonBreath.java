@@ -94,8 +94,8 @@ public class DragonBreath {
         warning.draw(targetX, targetY, time, Math.min(time / warningTime, 1), time >= FOLLOW_TIME);
 
         if (isFiring()) {
-            battleView.getDragonFire().addBreath(dragon.getMouthX(), dragon.getMouthY(), targetX, targetY,
-                    radius, dt);
+            battleView.getDragonFire().addStream(dragon.getMouthX(), dragon.getMouthY(), targetX, targetY, dt);
+            battleView.getFloorFire().addFlames(targetX, targetY, radius, dt);
             battleView.shakeScreen(2, 0.1); // again and again, so it shakes as long as the fire
             damageTimer -= dt;
             if (damageTimer <= 0) {

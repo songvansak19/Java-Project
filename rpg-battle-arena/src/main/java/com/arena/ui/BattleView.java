@@ -21,6 +21,13 @@ import javafx.scene.transform.Translate;
 // The battle: the map, the game loop, the camera, and the keyboard and mouse.
 // The hero is in HeroEntity, and the monsters are in MonsterEntity.
 public class BattleView extends Pane {
+    // What is drawn in front: JavaFX draws the small numbers last.
+    // 0 is the floor, then come the characters (see getDepth), and then these:
+    public static final double FIREBALLS = -0.9;
+    public static final double FLAMES = -1;
+    public static final double FLYING = -2; // the Dragon in the air
+    public static final double BARS = -3;
+
     private MapView mapView = new MapView();
     private HeroEntity heroEntity;
 
@@ -30,8 +37,9 @@ public class BattleView extends Pane {
 
     private ArrayList<FireBall> fireballs = new ArrayList<>();
     private FireParticles fireParticles = new FireParticles(getMapWidth(), getMapHeight());
-    // The Dragon's fire is drawn behind the hero, so the player can always see the hero
-    private FireParticles dragonFire = new FireParticles(getMapWidth(), getMapHeight());
+    private FireParticles dragonFire = new FireParticles(getMapWidth(), getMapHeight()); // right in front of the Dragon
+    // Flames in the Dragon's circles. They are under everyone, so the player can still see the hero.
+    private FireParticles floorFire = new FireParticles(getMapWidth(), getMapHeight());
 
     // Result of the battle
     private int kills = 0;
@@ -55,11 +63,11 @@ public class BattleView extends Pane {
     public BattleView(Character hero) {
         heroEntity = hero instanceof Mage ? new MageEntity(hero, this) : new WarriorEntity(hero, this);
 
-        // From the floor to the front. Monsters are added later, in front of the hero.
-        getChildren().addAll(mapView.getCanvas(), dragonFire.getCanvas());
+        // From the floor to the front. Monsters are added later.
+        getChildren().addAll(mapView.getCanvas(), floorFire.getCanvas(), dragonFire.getCanvas());
         heroEntity.addToPane();
         getChildren().add(fireParticles.getCanvas());
-        dragonFire.getCanvas().setViewOrder(0);
+        fireParticles.getCanvas().setViewOrder(FLAMES);
         getTransforms().add(shake);
     }
 
@@ -135,6 +143,7 @@ public class BattleView extends Pane {
             updateMonsters(gameTime, dt);
             updateFireBalls(gameTime, dt);
             heroEntity.update(gameTime, dt);
+            updateDepth();
             updateShake(dt);
             updateGameOver(dt);
         }
@@ -171,6 +180,20 @@ public class BattleView extends Pane {
         fireballs.removeIf(fireBall -> !fireBall.isAlive());
         fireParticles.update(dt);
         dragonFire.update(dt);
+        floorFire.update(dt);
+    }
+
+    // Whoever stands lower on the screen is drawn in front
+    private void updateDepth() {
+        heroEntity.updateDepth();
+        for (MonsterEntity monster : monsters) {
+            monster.updateDepth();
+        }
+    }
+
+    // feetY: where the feet are on the map. The result is between 0 and -0.75, because the map is 750 pixels high.
+    public static double getDepth(double feetY) {
+        return -feetY / 1000;
     }
 
     // Count down after the hero dies, then show the Game Over screen
@@ -323,6 +346,10 @@ public class BattleView extends Pane {
 
     public FireParticles getFireParticles() {
         return fireParticles;
+    }
+
+    public FireParticles getFloorFire() {
+        return floorFire;
     }
 
     public FireParticles getDragonFire() {

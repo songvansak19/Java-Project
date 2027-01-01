@@ -94,6 +94,10 @@ public abstract class HeroEntity {
 
         stunLabel.setStyle("-fx-text-fill: #ffd15c; -fx-font-size: 16px; -fx-font-weight: bold;");
         stunLabel.setVisible(false);
+
+        aimArc.setViewOrder(BattleView.BARS);
+        hpBar.setViewOrder(BattleView.BARS);
+        stunLabel.setViewOrder(BattleView.BARS);
     }
 
     protected void addAnimation(String name, String fileName, double size) {
@@ -211,6 +215,11 @@ public abstract class HeroEntity {
             attackStamina.update(dt);
         updateEffects(dt);
         updateAimArc();
+    }
+
+    // Called every frame by BattleView
+    public void updateDepth() {
+        imageView.setViewOrder(BattleView.getDepth(getCenterY() + HITBOX_HEIGHT / 2));
     }
 
     // Die, finish an attack, walk or stand

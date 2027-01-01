@@ -45,9 +45,9 @@ public class DragonBurst {
         warning.draw(targetX, targetY, time, Math.min(time / HIT_TIME, 1), time >= LOCK_TIME);
 
         if (isFiring()) {
-            double fireRadius = time < ARRIVE_TIME ? 0 : RADIUS; // no flames in the circle before the fire arrives
-            battleView.getDragonFire().addBreath(dragon.getMouthX(), dragon.getMouthY(), targetX, targetY,
-                    fireRadius, dt);
+            battleView.getDragonFire().addStream(dragon.getMouthX(), dragon.getMouthY(), targetX, targetY, dt);
+            if (time >= ARRIVE_TIME)
+                battleView.getFloorFire().addFlames(targetX, targetY, RADIUS, dt);
             battleView.shakeScreen(3, 0.1); // again and again, so it shakes as long as the fire
         }
         if (time >= HIT_TIME && !hasHit)
@@ -58,7 +58,7 @@ public class DragonBurst {
 
     private void hit(BattleView battleView) {
         hasHit = true;
-        battleView.getDragonFire().addFireBlast(targetX, targetY, RADIUS);
+        battleView.getFloorFire().addFireBlast(targetX, targetY, RADIUS);
         battleView.shakeScreen(7, 0.3);
         double distance = Math.hypot(battleView.getHeroEntity().getCenterX() - targetX,
                 battleView.getHeroEntity().getCenterY() - targetY);

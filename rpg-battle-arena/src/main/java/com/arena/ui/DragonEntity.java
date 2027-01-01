@@ -58,7 +58,6 @@ public class DragonEntity extends MonsterEntity {
         super(data, spawnX, spawnY, 1, 1);
         shadow.setFill(Color.web("#100a14", 0.5));
         animator.switchAnimation("Fly_Down", true);
-        imageView.setViewOrder(-2); // it flies in, in front of everyone
     }
 
     @Override
@@ -68,7 +67,7 @@ public class DragonEntity extends MonsterEntity {
         battleView.getChildren().addAll(1, List.of(entrance.getLandingEffect().getGroup(), shadow,
                 breath.getWarning().getCanvas(), tail.getWarning().getCanvas(), tail.getTrail().getCanvas(),
                 leap.getBurst().getWarning().getCanvas()));
-        // The Dragon is big, so draw it behind the hero. Then the player can always see the hero.
+        // Right behind its fire
         battleView.getChildren().remove(imageView);
         int place = battleView.getChildren().indexOf(battleView.getDragonFire().getCanvas());
         battleView.getChildren().add(place, imageView);
@@ -241,8 +240,6 @@ public class DragonEntity extends MonsterEntity {
         } else {
             turnTo(getHeroAngle(battleView));
         }
-        if (leap.getBurst().isFiring())
-            imageView.setViewOrder(0); // behind its fire
         showPicture("Leap", leap.getPicture());
         if (!leap.isActive() && canSeeHero(battleView))
             breath.start(battleView);
@@ -252,14 +249,12 @@ public class DragonEntity extends MonsterEntity {
     public void takeOff(BattleView battleView, double wind) {
         pushCloseHero(battleView, DragonTail.RADIUS, wind);
         addDust(battleView);
-        imageView.setViewOrder(-2); // in front of everyone
         shadow.setVisible(true);
     }
 
     // Called by DragonLeap
     public void touchDown(BattleView battleView) {
         setHeight(0, 1);
-        imageView.setViewOrder(0);
         shadow.setVisible(false); // the landing picture has its own shadow
         addDust(battleView);
         battleView.shakeScreen(3, 0.2);
@@ -285,7 +280,6 @@ public class DragonEntity extends MonsterEntity {
     private void updateEntrance(double dt, BattleView battleView) {
         entrance.update(dt, this, battleView);
         if (!entrance.isActive()) { // it just landed
-            imageView.setViewOrder(0);
             shadow.setVisible(false); // the other pictures have their own shadow
             roar.start();
         }
@@ -318,6 +312,16 @@ public class DragonEntity extends MonsterEntity {
         breath.stop();
         leap.stop();
         shadow.setVisible(false);
+    }
+
+    // In the air it is in front of everyone, until its fire has to reach the hero. Its fire moves with it.
+    @Override
+    public void updateDepth() {
+        super.updateDepth();
+        boolean isBeforeBurst = leap.getBurst().isActive() && !leap.getBurst().isFiring();
+        if (isAlive() && (entrance.isActive() || isBeforeBurst))
+            imageView.setViewOrder(BattleView.FLYING);
+        ((BattleView) pane).getDragonFire().getCanvas().setViewOrder(imageView.getViewOrder());
     }
 
     // Play an animation in the direction it is looking

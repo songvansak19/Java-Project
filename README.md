@@ -183,7 +183,7 @@ rpg-battle-arena/
 - **`LoginView.java`** — Login & Register form using `PasswordField` (hidden password typing), friendly error/success labels, and 3-attempt lockout feedback.
 - **`DashboardView.java`** — Displays the player's heroes (with sprites & stats), Hero CRUD dialogs (Create/Rename/Delete), Leaderboard `TableView`, and navigation buttons to Shop and Battle Arena.
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
-- **`BattleView.java`** — The battle itself: the map, the camera, keyboard & mouse controls, the screen shake, the kill count, and an `AnimationTimer` game loop that updates the hero, the monsters and the fireballs every frame.
+- **`BattleView.java`** — The battle itself: the map, the camera, keyboard & mouse controls, the screen shake, the kill count, and an `AnimationTimer` game loop that updates the hero, the monsters and the fireballs every frame. It also decides what is drawn in front (`getDepth()`): whoever stands lower on the screen is in front of the others, dead monsters lie on the floor, and the health bars are always visible.
 - **`HeroEntity.java`** *(abstract class)* — What both heroes share in the arena: picture, hitboxes, walking, dash, stun, HP bar, stamina and the aiming arc. While stunned, the hero can't walk, dash or attack, but the dash key already works 0.1 seconds before the stun ends. Each hero must write its own `tryAttack()`, `trySpecialAttack()`, `updateAttack()` and effects (polymorphism).
 - **`MageEntity.java`** / **`WarriorEntity.java`** *(extends `HeroEntity`)* — The attacks of each hero: fireballs, Fire Ring and blue fire; or the sword and the ground slam.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
@@ -204,7 +204,7 @@ rpg-battle-arena/
 - **`CircleWarning.java`** — The pixel-style red circle on the floor for the fire, the burst and the tail hit. It turns white in the last moment of the burst.
 - **`BossBar.java`** — The name and the wide purple health bar of the Vampire or the Dragon at the top of the screen. It turns orange-red when the Dragon gets angry.
 - **`FireBallType.java`** — The three kinds of Mage fireballs (normal, blue, big) with their picture, size and flame colors.
-- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, the Fire Ring blast, the Dragon's breath and burst, embers and smoke, and the hit of its tail.
+- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, the Fire Ring blast, the Dragon's breath and burst, embers and smoke, and the sparks and the hit of its tail. There are three of them: in front of everyone, right in front of the Dragon, and on the floor under the hero.
 - **`SlamEffect.java`** — The circle on the floor for the Warrior's ground slam: in the air, the reach fills up; on landing, a flash, two shockwaves, and pixel-style glowing cracks, rocks, dust and sparks.
 - **`BlueFireEffect.java`** — The blinking outline, the magic circle and the sparks around the Mage during the blue fire.
 - **`DashWarning.java`** — The pixel-style arrow on the floor that shows where the Vampire will dash.

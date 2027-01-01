@@ -44,6 +44,7 @@ public class MageEntity extends HeroEntity {
         super.addToPane();
         ObservableList<Node> children = battleView.getChildren();
         children.add(children.indexOf(imageView) + 1, blueFireEffect.getSparks()); // in front of the Mage
+        blueFireEffect.getSparks().viewOrderProperty().bind(imageView.viewOrderProperty()); // always together
         children.add(1, blueFireEffect.getCircle()); // on the floor, under everyone
     }
 

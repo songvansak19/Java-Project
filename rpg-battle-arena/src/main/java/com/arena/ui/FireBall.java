@@ -33,6 +33,7 @@ public class FireBall {
 
         imageView = new ImageView(type.getImage());
         imageView.setSmooth(false);
+        imageView.setViewOrder(BattleView.FIREBALLS);
         imageView.setLayoutX(x - Math.cos(angle) * headOffset - size / 2);
         imageView.setLayoutY(y - Math.sin(angle) * headOffset - size / 2);
         // The sprite is drawn facing left, so turn it around
