@@ -20,13 +20,13 @@
 
 ### a. Topic Name
 
-**RPG Battle Arena** — A Java + JavaFX Turn-Based Role-Playing Game with Hero Management, Item Shop, and Secure Player Accounts.
+**RPG Battle Arena** — A Java + JavaFX Real-Time Role-Playing Game with Hero Management, Item Shop, and Secure Player Accounts.
 
 ### b. Objective
 
 The objective of **RPG Battle Arena** is to build an interactive, user-friendly desktop RPG application in Java that demonstrates core Object-Oriented Programming (OOP) principles (**Encapsulation, Abstraction, Inheritance, Polymorphism**), clean data structures, persistent **File I/O** (CSV storage), and **security best practices** (SHA-256 password hashing, hidden password input, and login attempt limits).
 
-Players register and log into their accounts, create and manage custom heroes (`Warrior` or `Mage`), battle preset monsters in turn-based combat to earn Gold and Wins, search and filter items in the Item Shop to upgrade their heroes, and compete on a global Leaderboard—all inside a **JavaFX GUI** (+Bonus).
+Players register and log into their accounts, create and manage custom heroes (`Warrior` or `Mage`), battle preset monsters in real-time combat to earn Gold and Wins, search and filter items in the Item Shop to upgrade their heroes, and compete on a global Leaderboard—all inside a **JavaFX GUI** (+Bonus).
 
 ---
 
@@ -37,7 +37,7 @@ Players register and log into their accounts, create and manage custom heroes (`
 | Member Name | Role | Description & Responsibilities |
 | :--- | :--- | :--- |
 | **Lyfang** *(Member 1)* | **Auth, Security & Storage Lead** | `[Short description / student ID]`. Owns `pom.xml`, `User.java`, `AuthService.java` (SHA-256 hashing, duplicate check, 3-attempt lockout), `FileManager.java` (CSV File I/O), and `LoginView.java`. |
-| **Sak** *(Member 2)* | **Game Engine & OOP Lead** | `[Short description / student ID]`. Owns `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (turn-based combat & Enemy factory), `BattleView.java`, and game sprites/animations. |
+| **Sak** *(Member 2)* | **Game Engine & OOP Lead** | `[Short description / student ID]`. Owns `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (battle rules & Enemy factory), `BattleView.java`, and game sprites/animations. |
 | **Setha** *(Member 3)* | **CRUD, Search & UI Lead** | `[Short description / student ID]`. Owns `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced multi-filter search), `DashboardView.java`, `ShopView.java`, and `style.css`. |
 
 ---
@@ -58,8 +58,8 @@ Players register and log into their accounts, create and manage custom heroes (`
 | | Basic search | Search shop items by a single criterion: **ID**, **Name**, or **Category** (e.g., Sword, Staff, Ring). |
 | | Advanced search | Filter items using **multiple criteria simultaneously** (Category + Min/Max Price + Minimum Bonus Attack). |
 | | Buy item | Purchase an item with Hero Gold, deduct balance, equip the item, and apply its Attack bonus. |
-| **Battle Arena** | Select opponent | Choose an enemy difficulty (`Goblin`, `Orc`, `Dragon`) spawned via a **Factory** method in `BattleService`. |
-| | Turn-based combat | Players take turns choosing **Basic Attack** or **Special Skill** (polymorphic behavior for `Warrior`, `Mage`, and `Monster`) with HP bars and visual hit animations. |
+| **Battle Arena** | Select opponent | Choose an enemy difficulty (`Skeleton`, `Orc`, `Dragon`) spawned via a **Factory** method in `BattleService`. |
+| | Real-time combat | Players move, aim, dash and use **Basic Attack** or **Special Skill** while monsters chase and attack them (polymorphic behavior for `Warrior`, `Mage`, and `Monster`) with HP bars and visual hit animations. |
 | | Battle rewards | Award Gold and increment Wins upon victory, restore HP after battle, and display a battle summary. |
 | **Data Persistence (File I/O)** | CSV save & load | Automatically load on startup and save changes to `data/users.csv`, `data/heroes.csv`, and `data/items.csv`. |
 | **Bonus Features** | JavaFX GUI | Full desktop GUI (`LoginView`, `DashboardView`, `ShopView`, `BattleView`) styled with CSS and free pixel-art assets (Kenney.nl / itch.io). |
@@ -74,7 +74,7 @@ Players register and log into their accounts, create and manage custom heroes (`
 | **Week 1** | 15-Dec – 21-Dec | **Proposal Submission** | Finalize topic, features, UML class diagram, Maven + JavaFX project skeleton, and submit Proposal PDF. | All Members |
 | **Week 2** | 22-Dec – 29-Dec | **Progress Follow-up 1** | Implement all `model/` classes (`User`, `Character`, `Warrior`, `Mage`, `Monster`, `Item`), `FileManager` CSV I/O, and `AuthService` (hashing + 3-attempt lockout) + `LoginView`. | Lyfang & Sak |
 | **Week 3** | 30-Dec – 05-Jan | **Progress Follow-up 2** | Implement `HeroService` (Hero CRUD + duplicate check + leaderboard), `ItemService` (Item CRUD + basic & advanced search), and `DashboardView` + `ShopView`. | Setha & Lyfang |
-| **Week 4** | 06-Jan – 12-Jan | **Progress Follow-up 3** | Implement `BattleService` (turn-based combat + Monster factory + rewards) and `BattleView` (sprites, HP bars, Attack/Special Skill buttons, hit animations). | Sak & Setha |
+| **Week 4** | 06-Jan – 12-Jan | **Progress Follow-up 3** | Implement `BattleService` (battle rules + Monster factory + rewards) and `BattleView` (real-time game loop, keyboard & mouse controls, sprites, HP bars, hit animations). | Sak & Setha |
 | **Week 5** | 13-Jan – 19-Jan | **Progress Follow-up 4** | Integrate all screens in `MainApp`, apply `style.css` & Kenney.nl/itch.io assets, test edge cases (duplicates, invalid inputs, lockout, file persistence), optional SQLite bonus. | All Members |
 | **Week 6** | 20-Jan – 23-Jan | **Final Submission & Demo** | Bug fixes, code cleanup, record demo video, write Final Report PDF (with screenshots & meeting history), package `TeamNumber-RPGBattleArena.zip`, prepare 10-min presentation. | All Members |
 
@@ -97,7 +97,7 @@ Players register and log into their accounts, create and manage custom heroes (`
 | `com.arena.service` | `AuthService` | Registration, SHA-256 hashing, login verification, and 3-attempt lockout. |
 | `com.arena.service` | `HeroService` | Hero CRUD, duplicate name check, item equipping, and Leaderboard ranking. |
 | `com.arena.service` | `ItemService` | Item CRUD, duplicate check, basic search, advanced multi-filter search, and purchases. |
-| `com.arena.service` | `BattleService` | Monster factory (`createMonster`) and turn-based combat logic. |
+| `com.arena.service` | `BattleService` | Monster factory (`createMonster`), battle rules and victory rewards. |
 | `com.arena.ui` | `LoginView`, `DashboardView`, `ShopView`, `BattleView` | JavaFX GUI screens interacting with the service layer. |
 
 ### b. UML Class Diagram & Relationships
@@ -203,7 +203,7 @@ classDiagram
         +createMonster(int difficulty) Monster
         +playerAttack(Character, Monster) int
         +playerSpecialSkill(Character, Monster) int
-        +monsterTurn(Monster, Character) int
+        +monsterAttack(Monster, Character) int
         +applyVictoryRewards(Character, Monster) void
     }
 

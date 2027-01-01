@@ -1,6 +1,6 @@
 # RPG Battle Arena
 
-A Java + JavaFX turn-based RPG Battle Arena team project built for **PDI2026 (AIECS)** by a team of 3 students.
+A Java + JavaFX real-time RPG Battle Arena team project built for **PDI2026 (AIECS)** by a team of 3 students.
 
 ## Tech Stack & Setup
 
@@ -19,7 +19,7 @@ A Java + JavaFX turn-based RPG Battle Arena team project built for **PDI2026 (AI
 
 1. **Sign In:** Players register or log in securely with password hashing and brute-force protection.
 2. **Create a Hero:** Choose a class (`Warrior` or `Mage`) with unique base stats and special skills.
-3. **Battle Monsters:** Fight preset enemies (e.g., Goblin, Orc, Dragon) in turn-based combat using **Basic Attack** or **Special Skill**.
+3. **Battle Monsters:** Fight preset enemies (e.g., Skeleton, Orc, Dragon) in real-time combat: move, aim with the mouse, attack, and dash to avoid hits.
 4. **Earn Gold & Upgrade:** Winning awards **Gold** and **+1 Win**. Search and filter the **Item Shop** to buy gear that boosts Attack, and climb the **Leaderboard**.
 5. **Auto-Save:** Accounts, heroes, and shop items persist automatically via File I/O (CSV).
 
@@ -41,8 +41,8 @@ A Java + JavaFX turn-based RPG Battle Arena team project built for **PDI2026 (AI
 | | Basic search | Search items by a single field: **ID**, **Name**, or **Category** (e.g., Sword, Staff, Ring). |
 | | Advanced search | Filter items using **multiple criteria at once** (e.g., Category + Min/Max Price + Minimum Bonus Attack). |
 | | Buy item | Purchase an item using Hero Gold, deduct the price, and equip/apply its Attack bonus. |
-| **Battle Arena** | Choose opponent | Pick a difficulty/enemy (e.g., Goblin, Orc, Dragon) generated via a **Factory** method. |
-| | Turn-based combat | Take turns choosing **Attack** or **Special Skill** (different behavior for `Warrior` vs. `Mage` via **Polymorphism**) until HP reaches 0. |
+| **Battle Arena** | Choose opponent | Pick a difficulty/enemy (e.g., Skeleton, Orc, Dragon) generated via a **Factory** method. |
+| | Real-time combat | Move, aim, attack and dash while monsters chase and attack the hero (different attacks for `Warrior` vs. `Mage` via **Polymorphism**) until HP reaches 0. |
 | | Battle rewards | Award Gold and increment the Hero's win count upon victory; display battle summary. |
 | **Data Persistence (File I/O)** | Save & load data | Read/write `users.csv`, `heroes.csv`, and `items.csv` automatically on startup and after every change. |
 | **Bonus** | GUI (JavaFX) | Visual screens for Login (`PasswordField`), Dashboard, Shop/Search (`TableView`), and Battle (`ImageView`, `ProgressBar`, hit/attack animations). |
@@ -86,14 +86,14 @@ rpg-battle-arena/
     │   │   │   ├── AuthService.java  # Login, register, hashing, attempt limit
     │   │   │   ├── HeroService.java  # Hero CRUD + duplicate check + leaderboard
     │   │   │   ├── ItemService.java  # Item CRUD + basic & advanced search
-    │   │   │   └── BattleService.java# Turn-based battle + Enemy factory
+    │   │   │   └── BattleService.java# Battle rules + Enemy factory
     │   │   ├── storage/
     │   │   │   └── FileManager.java  # Read/Write the 3 CSV files
     │   │   └── ui/
     │   │       ├── LoginView.java    # Login/Register screen (PasswordField)
     │   │       ├── DashboardView.java# Hero CRUD, Leaderboard, Navigation
     │   │       ├── ShopView.java     # Item CRUD, Basic & Advanced Search, Buy
-    │   │       ├── BattleView.java   # Arena visuals, HP bars, Attack/Skill buttons
+    │   │       ├── BattleView.java   # Real-time arena: game loop, input, HP bars
     │   │       ├── FireBall.java     # Special-attack projectile
     │   │       ├── GameOverView.java # Restart & Quit screen after the hero dies
     │   │       └── Stamina.java      # Stamina amount + its bar
@@ -101,7 +101,7 @@ rpg-battle-arena/
     │       ├── style.css             # JavaFX theme & button/table styling
     │       └── assets/               # PNG sprites & backgrounds (kenney.nl / itch.io)
     │           ├── heroes/           # warrior.png, mage.png
-    │           ├── monsters/         # goblin.png, orc.png, dragon.png
+    │           ├── monsters/         # Orc, skeleton and vampire sprites
     │           ├── items/            # sword.png, staff.png, ring.png
     │           └── backgrounds/      # arena_bg.png
     └── test/java/                    # Unit tests
@@ -132,23 +132,24 @@ rpg-battle-arena/
 - **`AuthService.java`** *(Security)* — Uses `HashMap<String, User>` for fast lookup and duplicate username checks. Implements `hashPassword()` (SHA-256 via `MessageDigest`), `register()`, and `login()` with a **3-attempt lockout**.
 - **`HeroService.java`** *(Hero CRUD + Leaderboard)* — Uses `ArrayList<Character>`. Implements `createHero()` (duplicate name check), `getHeroesByUser()`, `updateHeroName()`, `equipItem()`, `deleteHero()`, and `getLeaderboard()` (sorted by wins descending).
 - **`ItemService.java`** *(Item CRUD + Basic & Advanced Search)* — Uses `HashMap<String, Item>`. Implements `addItem()` (duplicate ID/name check), `viewAllItems()`, `updateItem()`, `deleteItem()`, basic search (`searchById`, `searchByName`, `searchByCategory`), `advancedSearch(category, minPrice, maxPrice, minAtk)`, and `buyItem(hero, itemId)`.
-- **`BattleService.java`** *(Gameplay + Factory Pattern)* — Implements `createMonster(difficulty)` factory (`1` Goblin, `2` Orc, `3` Dragon) and turn resolution logic (`playerTurn()`, `monsterTurn()`, `applyRewards()`).
+- **`BattleService.java`** *(Gameplay + Factory Pattern)* — Implements `createMonster(difficulty)` factory (`1` Skeleton, `2` Orc, `3` Dragon) and battle rules (`playerAttack()`, `playerSpecialSkill()`, `monsterAttack()`, `victoryRewards()`). The real-time loop itself is in `BattleView`.
 
 ### 5. `src/main/java/com/arena/ui/` & `MainApp.java` — JavaFX GUI
 - **`MainApp.java`** — Extends JavaFX `Application`, initializes `FileManager` and services, loads `style.css`, and switches scenes between views.
 - **`LoginView.java`** — Login & Register form using `PasswordField` (hidden password typing), friendly error/success labels, and 3-attempt lockout feedback.
 - **`DashboardView.java`** — Displays the player's heroes (with sprites & stats), Hero CRUD dialogs (Create/Rename/Delete), Leaderboard `TableView`, and navigation buttons to Shop and Battle Arena.
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
-- **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, **Attack** & **Special Skill** buttons, battle log, and simple `TranslateTransition` / `FadeTransition` hit animations.
+- **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, keyboard & mouse controls, and an `AnimationTimer` game loop that updates movement, attacks, monsters and sprite animations every frame.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
 - **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle.
-- **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, Orcs and fireballs. Orcs walk around them and never spawn inside a wall.
+- **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, monsters and fireballs. Monsters walk around them and never spawn inside a wall.
+- **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but a bit faster than the player. About 60% of spawns are Skeletons.
 - **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero) and **Quit** buttons.
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and fireballs (Mage, 15 each). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png` was made for this project from the Mage sprite.
 
 ---
 
