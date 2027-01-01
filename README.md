@@ -28,7 +28,17 @@ A Java + JavaFX real-time RPG Battle Arena team project built for **PDI2026 (AIE
 - **Endless:** Monsters keep coming until the hero dies. The current battle already works this way.
 - **Story:** Win by clearing 3 waves, with the Vampire as the boss in the last one. A shop appears on the battlefield between waves. Not built yet.
 
-Full plan: [docs/game-modes-plan.md](docs/game-modes-plan.md)
+Game rules: [docs/game-modes-plan.md](docs/game-modes-plan.md). Guide for each member: [Lyfang](docs/lyfang-plan.md), [Sak](docs/sak-plan.md), [Setha](docs/setha-plan.md).
+
+### Saving, Profile and Leaderboard (planned)
+
+- **Saving:** each account has one Mage and one Warrior, each with its own saved gold and items. Only accounts are saved today.
+- **Gold:** each kill gives gold, and the hero keeps it after dying.
+- **Login lock:** 30 seconds after 3 wrong passwords, also after restarting the game.
+- **Profile:** own results, change password, reset a hero, delete the account.
+- **Leaderboard:** best result of every account on the same computer, with search and filters.
+
+Lyfang's guide: [docs/lyfang-plan.md](docs/lyfang-plan.md). Design: pages 1, 2 and 4 to 6 of [docs/UI-Design.pdf](docs/UI-Design.pdf).
 
 ---
 
@@ -130,7 +140,8 @@ rpg-battle-arena/
 ### 1. Root & `data/` — Config & CSV Storage
 - **`pom.xml`** — Configures Java version, `javafx-controls`, `javafx-maven-plugin` (`mvn javafx:run`), and optional `sqlite-jdbc`.
 - **`data/users.csv`** — Registered accounts (`username,passwordHash`). Passwords are never stored in plain text.
-- **`data/heroes.csv`** — Saved heroes (`heroName,ownerUsername,heroClass,hp,attack,gold,wins,equippedItemName`).
+- **`data/heroes.csv`** — Saved heroes, still empty. Planned format: `username,heroType,gold,equippedItemId,ownedItemIds`. Attack isn't saved, so an item bonus is never added twice.
+- **`data/results.csv`**, **`data/locks.csv`** *(planned)* — Finished battles for the leaderboard, and the login lock.
 - **`data/items.csv`** — Shop items (`id,name,category,price,bonusAtk`).
 
 ### 2. `src/main/java/com/arena/model/` — OOP Data Classes
@@ -168,12 +179,12 @@ rpg-battle-arena/
 - **`BlueFireEffect.java`** — The blinking outline, the magic circle and the sparks around the Mage during the blue fire.
 - **`DashWarning.java`** — The pixel-style arrow on the floor that shows where the Vampire will dash.
 - **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero of the same type), **Change hero** (back to the hero selection screen) and **Quit** buttons.
-- **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with idle animation, stats, special attack and a Play button (design: page 1 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
+- **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with idle animation, stats, special attack and a Play button (design: page 3 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 60 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/game-modes-plan.md](docs/game-modes-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/setha-plan.md](docs/setha-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 
@@ -181,7 +192,7 @@ rpg-battle-arena/
 
 | Member | Responsibilities |
 | :--- | :--- |
-| **Member 1 — Lyfang** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java` |
+| **Member 1 — Lyfang** | `pom.xml`, `User.java`, `AuthService.java` (hashing, lockout), `FileManager.java` (CSV I/O), `LoginView.java`. Planned: `HeroSave.java`, `BattleResult.java`, `ProgressService.java`, `ProfileView.java`, `LeaderboardView.java`, `login.css` ([guide](docs/lyfang-plan.md)) |
 | **Member 2 — Sak** | `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java` (combat & Enemy factory), `BattleView.java`, `HeroSelectView.java`, `GameOverView.java` + sprites/animations |
 | **Member 3 — Setha** | `Item.java`, `HeroService.java`, `ItemService.java` (CRUD + basic & advanced search), `DashboardView.java`, `ShopView.java`, `style.css` |
 
