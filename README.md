@@ -4,7 +4,7 @@ A Java + JavaFX real-time RPG Battle Arena team project built for **PDI2026 (AIE
 
 ## Tech Stack & Setup
 
-- **Language & GUI:** Java 17+ (`maven.compiler.release: 17`) + **JavaFX 21** (`javafx-controls`, `javafx-fxml`, non-modular setup — no `module-info.java`)
+- **Language & GUI:** Java 25+ LTS (`maven.compiler.release: 25`) + **JavaFX 21** (`javafx-controls`, `javafx-fxml`, non-modular setup — no `module-info.java`)
 - **Build Tool:** **Maven** (`rpg-battle-arena/pom.xml`, `javafx-maven-plugin` `0.0.8`) — no Docker required
 - **IDE:** VS Code with **Extension Pack for Java**
 - **Game Assets:** Free sprites & UI assets from [Kenney.nl](https://kenney.nl/) (CC0) / [itch.io](https://itch.io/)
@@ -72,7 +72,7 @@ Full plan: [docs/game-modes-plan.md](docs/game-modes-plan.md)
 
 ```text
 rpg-battle-arena/
-├── pom.xml                           # Maven config (Java 17, JavaFX + optional SQLite)
+├── pom.xml                           # Maven config (Java 25, JavaFX + optional SQLite)
 ├── data/
 │   ├── users.csv
 │   ├── heroes.csv
