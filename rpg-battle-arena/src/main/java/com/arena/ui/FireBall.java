@@ -69,7 +69,7 @@ public class FireBall {
 
         // Damage only the first living monster it touches
         for (MonsterEntity monster : monsters) {
-            if (monster.isAlive() && isTouching(monster.getHitbox())) {
+            if (monster.canBeHit() && isTouching(monster.getHitbox())) {
                 damage(monster, hero);
                 alive = false;
                 return;

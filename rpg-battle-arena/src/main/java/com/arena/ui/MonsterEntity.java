@@ -12,27 +12,28 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class MonsterEntity {
-    private Pane pane;
+    // DragonEntity also uses the protected ones
+    protected Pane pane;
 
-    private Monster data;
-    private ImageView imageView;
-    private Animator animator;
+    protected Monster data;
+    protected ImageView imageView;
+    protected Animator animator;
     private Rectangle hitbox, attackHitbox;
     private ProgressBar hpBar = new ProgressBar(1.0);
     private boolean isAttack, isSpecAttack, isDead, wasHit, hasHitHero;
 
-    // These are different for each monster (see loadOrc, loadSkeleton and loadVampire)
-    private double speed; // pixels per second, the player walks at 100
+    // These are different for each monster (see loadOrc, loadSkeleton, loadVampire and loadDragon)
+    protected double speed; // pixels per second, the player walks at 100
     private int hitFrame; // the attack frame where the weapon hits
     private long attackFrameTime; // milliseconds per attack frame
 
     private double hitboxWidth = 30;
     private double hitboxHeight = 40;
-    private String hpBarColor = "#c42e2e";
 
     private VampireDash dash; // only the Vampire has it, null for the others
 
     private final double ATTACK_RADIUS = 30; // how far in front the attack hits
+    protected static final double DRAGON_Y = -74; // puts the body of the Dragon image into the hitbox
     private double SCALEX;
 
     private long lastTime = 0;
@@ -52,6 +53,8 @@ public class MonsterEntity {
             loadSkeleton();
         } else if (data.getName().equals("Vampire")) {
             loadVampire();
+        } else if (data.getName().equals("Dragon")) {
+            loadDragon();
         } else {
             loadOrc();
         }
@@ -76,7 +79,7 @@ public class MonsterEntity {
         hpBar.setLayoutY(imageView.getLayoutY() + 50);
         hpBar.setPrefWidth(70);
         hpBar.setPrefSize(70, 10);
-        hpBar.setStyle("-fx-border-width: 1px; -fx-accent: " + hpBarColor + ";");
+        hpBar.setStyle("-fx-border-width: 1px; -fx-accent: #c42e2e;");
 
         hpBar.setProgress((double) data.getHp() / data.getMaxHp());
 
@@ -126,7 +129,7 @@ public class MonsterEntity {
         attackFrameTime = 60;
         hitboxWidth = 40;
         hitboxHeight = 52;
-        hpBarColor = "#a05ae0";
+        hpBar.setVisible(false); // bosses have a BossBar at the top of the screen
         dash = new VampireDash();
 
         addAnimation("idle", "enemies-vampire_idle.png", SIZE);
@@ -140,12 +143,32 @@ public class MonsterEntity {
         imageView.setTranslateY((200 - SIZE) / 2 - 8);
     }
 
+    // Big boss. What it does is in DragonEntity.
+    private void loadDragon() {
+        final double SIZE = 256;
+        speed = 50;
+        hitboxWidth = 90; // the body, without wings, neck and tail
+        hitboxHeight = 60;
+        hpBar.setVisible(false);
+
+        for (String view : new String[] { "Right", "DownRight", "Down", "UpRight", "Up" }) {
+            for (String name : new String[] { "Idle", "Walk", "Bite", "Aim", "Fire" }) {
+                addAnimation(name + "_" + view, "dragon/Dragon_" + name + "_" + view + ".png", SIZE);
+            }
+        }
+        addAnimation("Fly_Down", "dragon/Dragon_Fly_Down.png", SIZE);
+        addAnimation("death", "dragon/Dragon_Death.png", SIZE);
+
+        imageView.setTranslateX((200 - SIZE) / 2);
+        imageView.setTranslateY(DRAGON_Y);
+    }
+
     private void addAnimation(String name, String fileName, double size) {
         animator.addAnimation(name, new Image("assets/monsters/" + fileName, 0, size, true, false));
     }
 
-    public void addToPane(Pane pane) {
-        this.pane = pane;
+    public void addToPane(BattleView battleView) {
+        pane = battleView;
         pane.getChildren().addAll(imageView, hitbox, attackHitbox, hpBar);
         if (dash != null)
             pane.getChildren().add(1, dash.getWarning().getCanvas()); // on the floor, under everyone
@@ -192,20 +215,9 @@ public class MonsterEntity {
         if (!activeHitFrame)
             hasHitHero = false;
 
-        // Mosnter taking damage & other states 
-        boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack()
-                && !battleView.isSpecial(); // the slam is in BattleView
+        // Monster taking damage & other states
         if (data.getHp() <= 0) {
-            removeFromPane(now);
-            if (!isDead) {
-                lastTime = now;
-                isDead = true;
-                isAttack = false;
-                if (dash != null)
-                    dash.stop();
-                animator.switchAnimation("death", false);
-                battleView.addKill(this);
-            }
+            updateDeath(now, battleView);
         } else if (battleView.isDead()) {
             isAttack = false;
             if (dash != null)
@@ -213,14 +225,8 @@ public class MonsterEntity {
             // Walk loops forever, so stop it now. Other animations finish first.
             if ("walk".equals(animator.getCurrentName()) || animator.isFinished())
                 animator.switchAnimation("idle", true);
-        } else if (hero instanceof Warrior && activeHeroHitFrame // only the Warrior has a sword
-                && battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
-            showHurt();
-            if (!wasHit) {
-                wasHit = true;
-                hero.attack(data);
-                hpBar.setProgress((double) data.getHp() / data.getMaxHp());
-            }
+        } else if (checkSword(hero, battleView)) {
+            // Just got hit by the sword
         } else if (isDashActive()) {
             // Pausing or dashing: see updateDash
         } else if ("idle".equals(animator.getCurrentName()) && !animator.isFinished()) {
@@ -249,7 +255,7 @@ public class MonsterEntity {
                 animator.switchAnimation("walk", true);
             }
             if ("walk".equals(animator.getCurrentName()) || !isDead) {
-                walkToHero(dx, dy, dist, speed * dt, battleView);
+                walkToHero(speed * dt, battleView);
                 moveTo(imageView.getLayoutX(), imageView.getLayoutY());
                 imageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
 
@@ -258,11 +264,44 @@ public class MonsterEntity {
                 attackHitbox.setRotate(Math.toDegrees(attackAngle));
             } else animator.switchAnimation("idle", true);
         }
-        if (!activeHeroHitFrame)
-            wasHit = false;
-
         if (dash != null && data.isAlive() && !battleView.isDead())
             updateDash(dt, battleView);
+    }
+
+    // Fall down once, then wait until the body disappears
+    protected void updateDeath(long now, BattleView battleView) {
+        removeFromPane(now);
+        if (!isDead) {
+            lastTime = now;
+            isDead = true;
+            isAttack = false;
+            if (dash != null)
+                dash.stop();
+            animator.switchAnimation("death", false);
+            battleView.addKill(this);
+        }
+    }
+
+    // True while the sword touches this monster. Each swing damages it only once.
+    protected boolean checkSword(Character hero, BattleView battleView) {
+        int heroFrame = battleView.getHeroAnim().getFrameIndex();
+        boolean isSwinging = hero instanceof Warrior // only the Warrior has a sword
+                && battleView.isAttack() && !battleView.isSpecial() // the slam is in BattleView
+                && (heroFrame == 3 || heroFrame == 4);
+        if (!isSwinging) {
+            wasHit = false;
+            return false;
+        }
+        if (!battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent()))
+            return false;
+
+        showHurt();
+        if (!wasHit) {
+            wasHit = true;
+            hero.attack(data);
+            hpBar.setProgress((double) data.getHp() / data.getMaxHp());
+        }
+        return true;
     }
 
     private void updateDash(double dt, BattleView battleView) {
@@ -321,7 +360,7 @@ public class MonsterEntity {
     }
 
     // A hit stops the attack, but nothing stops the Vampire's dash
-    private void showHurt() {
+    protected void showHurt() {
         if (isDashActive())
             return;
         isAttack = false;
@@ -345,9 +384,12 @@ public class MonsterEntity {
     }
 
     // Walk straight to the hero. If a wall is in the way, walk along it and around its end.
-    private void walkToHero(double dx, double dy, double dist, double step, BattleView battleView) {
+    protected void walkToHero(double step, BattleView battleView) {
         double x = imageView.getLayoutX();
         double y = imageView.getLayoutY();
+        double dx = battleView.getImageView().getLayoutX() - x;
+        double dy = battleView.getImageView().getLayoutY() - y;
+        double dist = Math.hypot(dx, dy);
         int dirX = dx < 0 ? -1 : 1;
         int dirY = dy < 0 ? -1 : 1;
 
@@ -405,12 +447,26 @@ public class MonsterEntity {
         return imageView.getLayoutY();
     }
 
+    // The middle of the body
+    public double getCenterX() {
+        return getX() + 100;
+    }
+
+    public double getCenterY() {
+        return getY() + 100;
+    }
+
     public Rectangle getHitbox() {
         return hitbox;
     }
 
     public boolean isAlive() {
         return data.isAlive();
+    }
+
+    // Fireballs and the slam check this. The Dragon can't be hit while it flies.
+    public boolean canBeHit() {
+        return isAlive();
     }
 
     public boolean isRemoved() {

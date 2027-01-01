@@ -66,6 +66,11 @@ public class BattleView extends Pane {
     private double shakeLeft = 0;
     private Translate shake = new Translate();
 
+    // The Dragon pushes the hero away
+    private final double PUSH_SPEED = 600; // pixels per second
+    private double pushLeft = 0; // pixels
+    private double pushAngle = 0;
+
     private final int FIRE_RING_COUNT = 8; // number of fireballs
     private final double FIRE_RING_RADIUS = 20; // how far from the Mage they start
 
@@ -95,12 +100,16 @@ public class BattleView extends Pane {
     private Label killLabel = whiteLabel("Kills: 0");
 
     private MonsterSpawner monsterSpawner = new MonsterSpawner(this, monsters);
+    private BossBar bossBar = new BossBar();
 
     private ArrayList<FireBall> fireballs = new ArrayList<>();
 
     private MapView mapView = new MapView();
 
     private FireParticles fireParticles = new FireParticles(getMapWidth(), getMapHeight());
+
+    // The Dragon's fire is drawn behind the hero, so the player can always see the hero
+    private FireParticles dragonFire = new FireParticles(getMapWidth(), getMapHeight());
 
     private Movement movement;
 
@@ -166,7 +175,9 @@ public class BattleView extends Pane {
         aimArc.setOpacity(0.7);
 
         // Add map and floor to the bottom on the screen
-        getChildren().addAll(mapView.getCanvas(), slamEffect.getGroup(), aimArc, attackHitbox, hitbox);
+        getChildren().addAll(mapView.getCanvas(), slamEffect.getGroup(), dragonFire.getCanvas(), aimArc,
+                attackHitbox, hitbox);
+        dragonFire.getCanvas().setViewOrder(0);
 
         // Add monsters to the screeen after map
         for (MonsterEntity monsterEntity : monsters) {
@@ -268,9 +279,9 @@ public class BattleView extends Pane {
 
         hasShot = true;
         slamEffect.start();
-        shakeLeft = SHAKE_TIME;
+        shakeScreen();
         for (MonsterEntity monster : monsters) {
-            if (monster.isAlive() && isInSlam(monster)) {
+            if (monster.canBeHit() && isInSlam(monster)) {
                 hero.specialAttack(monster.getData());
                 monster.showHit();
                 hero.heal(); // 10 HP for each monster, up to full health
@@ -395,6 +406,39 @@ public class BattleView extends Pane {
         return stunTimeLeft > 0;
     }
 
+    public void shakeScreen() {
+        shakeLeft = SHAKE_TIME;
+    }
+
+    // Push the hero in this direction. A Warrior who jumps for the slam can't be pushed.
+    public void pushHero(double angle, double distance) {
+        if (isSlamming())
+            return;
+        movement.stopDash();
+        pushAngle = angle;
+        pushLeft = distance;
+    }
+
+    private void updatePush(double dt) {
+        if (pushLeft <= 0)
+            return;
+
+        double step = Math.min(PUSH_SPEED * dt, pushLeft);
+        double x = imageView.getLayoutX() + Math.cos(pushAngle) * step;
+        double y = imageView.getLayoutY() + Math.sin(pushAngle) * step;
+        if (hitsWall(x, y, HITBOX_W, HITBOX_H)) {
+            pushLeft = 0;
+            return;
+        }
+        pushLeft -= step;
+        imageView.setLayoutX(x);
+        imageView.setLayoutY(y);
+        hitbox.setLayoutX(x);
+        hitbox.setLayoutY(y);
+        heroHpBar.setLayoutX(x + 60);
+        heroHpBar.setLayoutY(y + 50);
+    }
+
     private void updateStun(double dt) {
         stunTimeLeft -= dt;
         stunLabel.setVisible(isStunned() && !isDead);
@@ -412,6 +456,11 @@ public class BattleView extends Pane {
     // Kill count for the corner of the screen (added in MainApp)
     public Label getKillLabel() {
         return killLabel;
+    }
+
+    // Name and health of the boss for the top of the screen (added in MainApp)
+    public BossBar getBossBar() {
+        return bossBar;
     }
 
     // Labels and bars for the corner of the screen (added in MainApp)
@@ -586,7 +635,9 @@ public class BattleView extends Pane {
             }
             updateFireBalls(gameTime, dt);
             fireParticles.update(dt);
+            dragonFire.update(dt);
             monsters.removeIf(monster -> monster.isRemoved());
+            bossBar.update(monsterSpawner.getBoss());
 
             // Update player hp bar
             heroHpBar.setProgress((double) hero.getHp() / hero.getMaxHp());
@@ -618,6 +669,7 @@ public class BattleView extends Pane {
 
             if (!isDead && !isStunned() && !isSlamming() && hero.getAttack() > 0)
                 movement.update(dt, isAttack);
+            updatePush(dt);
             updateStun(dt);
             updateSlam(dt);
             updateStamina(dt);
@@ -672,6 +724,19 @@ public class BattleView extends Pane {
 
     public Character getHero() {
         return hero;
+    }
+
+    // The middle of the hero
+    public double getHeroX() {
+        return imageView.getLayoutX() + 100;
+    }
+
+    public double getHeroY() {
+        return imageView.getLayoutY() + 100;
+    }
+
+    public FireParticles getDragonFire() {
+        return dragonFire;
     }
 
     public ImageView getImageView() {

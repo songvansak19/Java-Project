@@ -85,8 +85,9 @@ public class GameOverView extends StackPane {
     }
 
     private String getMessage(String killer) {
-        // There is only one Vampire at a time, but many Orcs and Skeletons
-        return killer.equals("Vampire") ? "The Vampire got you." : "The " + killer + "s got you.";
+        // There is only one boss at a time, but many Orcs and Skeletons
+        boolean isBoss = killer.equals("Vampire") || killer.equals("Dragon");
+        return isBoss ? "The " + killer + " got you." : "The " + killer + "s got you.";
     }
 
     // The last picture of the death animation

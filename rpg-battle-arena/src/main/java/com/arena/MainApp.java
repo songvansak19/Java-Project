@@ -101,6 +101,11 @@ public class MainApp extends Application {
         StackPane.setMargin(killLabel, new Insets(15));
         root.getChildren().add(killLabel);
 
+        // The boss's name and health stay at the top
+        StackPane.setAlignment(battleView.getBossBar(), Pos.TOP_CENTER);
+        StackPane.setMargin(battleView.getBossBar(), new Insets(12));
+        root.getChildren().add(battleView.getBossBar());
+
         scene = new Scene(root, SCREEN_W, SCREEN_H, Color.web("#111116"));
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
 

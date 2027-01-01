@@ -6,14 +6,23 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
-// Small squares of fire: trails behind fireballs, explosions and the Fire Ring blast.
+// Small squares of fire: trails behind fireballs, explosions, the Fire Ring blast and the Dragon's breath.
 // They are all drawn on one canvas that covers the map.
 public class FireParticles {
     private final double PIXEL = 4; // all squares stay on a grid of this size
     private final double TRAIL_PER_SECOND = 55;
 
+    // For the Dragon's breath: the stream, then the middle and the edge of the circle
+    private final Color YELLOW = Color.web("#fee761");
+    private final Color ORANGE = Color.web("#feae34");
+    private final Color RED = Color.web("#b5311c");
+    private final Color[] STREAM_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE };
+    private final Color[] HOT_COLORS = { YELLOW, ORANGE, ORANGE };
+    private final Color[] COLD_COLORS = { ORANGE, ORANGE, RED };
+
     private final Canvas canvas;
     private final ArrayList<Particle> particles = new ArrayList<>();
+    private double breathLeft = 0; // flames of the breath that still have to appear
 
     private class Particle {
         double x, y;
@@ -22,6 +31,7 @@ public class FireParticles {
         double lifeTime; // seconds
         int size; // in squares
         Color[] colors; // from hot to cold
+        boolean isGrowing = false; // the others get smaller
     }
 
     public FireParticles(double width, double height) {
@@ -66,6 +76,30 @@ public class FireParticles {
         }
     }
 
+    // The Dragon's fire: a stream from its mouth to the circle, and flames that fill the circle
+    public void addBreath(double mouthX, double mouthY, double targetX, double targetY, double radius, double dt) {
+        final double PER_SECOND = 200; // for the stream
+        final int FLAMES = 4; // flames in the circle for each one in the stream
+        final double FLY_TIME = 0.25; // seconds from the mouth to the circle
+        double angle = Math.atan2(targetY - mouthY, targetX - mouthX);
+        double speed = Math.hypot(targetX - mouthX, targetY - mouthY) / FLY_TIME;
+
+        breathLeft += PER_SECOND * dt;
+        while (breathLeft >= 1) {
+            breathLeft--;
+            add(mouthX, mouthY, angle + random(-0.1, 0.1), speed * random(0.8, 1), FLY_TIME, 3, STREAM_COLORS);
+            particles.getLast().isGrowing = true;
+
+            for (int i = 0; i < FLAMES; i++) {
+                double flameAngle = random(0, 2 * Math.PI);
+                double way = Math.sqrt(Math.random()); // from 0 to 1, the same number of flames everywhere
+                add(targetX + Math.cos(flameAngle) * way * radius * 0.92,
+                        targetY + Math.sin(flameAngle) * way * radius * 0.92, -Math.PI / 2, random(5, 25),
+                        random(0.2, 0.4), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS); // flames rise
+            }
+        }
+    }
+
     private void add(double x, double y, double angle, double speed, double lifeTime, int size, Color[] colors) {
         Particle particle = new Particle();
         particle.x = x;
@@ -93,7 +127,8 @@ public class FireParticles {
             // The fire gets colder and smaller: white, yellow, orange, red
             double progress = particle.age / particle.lifeTime; // from 0 to 1
             gc.setFill(particle.colors[(int) (progress * particle.colors.length)]);
-            double size = PIXEL * Math.ceil(particle.size * (1 - progress));
+            double scale = particle.isGrowing ? 0.5 + progress : 1 - progress;
+            double size = PIXEL * Math.ceil(particle.size * scale);
             gc.fillRect(snap(particle.x - size / 2), snap(particle.y - size / 2), size, size);
         }
     }

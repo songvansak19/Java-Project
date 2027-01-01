@@ -15,7 +15,7 @@ public class BattleService {
                 return new Monster("Orc", 120, 10, 60);
             }
             case 3 -> {
-                return new Monster("Dragon", 250, 50, 150);
+                return new Monster("Dragon", 900, 15, 250);
             }
             case 4 -> {
                 return new Monster("Vampire", 400, 15, 150);

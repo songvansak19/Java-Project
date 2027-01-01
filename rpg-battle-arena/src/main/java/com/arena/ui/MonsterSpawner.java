@@ -10,16 +10,15 @@ public class MonsterSpawner {
     // Monster types in BattleService.createMonster()
     private final int SKELETON = 1;
     private final int ORC = 2;
+    private final int DRAGON = 3;
     private final int VAMPIRE = 4;
 
     // Seconds between two monsters of the same type
     private final double SKELETON_DELAY = 5;
     private final double ORC_DELAY = 8;
-    private final int KILLS_FOR_VAMPIRE = 10;
+    private final int KILLS_FOR_BOSS = 10;
 
     // Distance in pixels from a new monster to the others
-    private final double MAX_WIDTH = 40; // size of the biggest monster, the Vampire
-    private final double MAX_HEIGHT = 52;
     private final double HERO_DISTANCE = 250;
     private final double MONSTER_DISTANCE = 80;
 
@@ -30,7 +29,8 @@ public class MonsterSpawner {
     private double skeletonTimer = 0; // the first Skeleton appears at once
     private double orcTimer = ORC_DELAY;
     private int kills = 0;
-    private MonsterEntity vampire; // null when there is no Vampire
+    private MonsterEntity boss; // null when there is no boss
+    private int nextBoss = VAMPIRE; // the Vampire and the Dragon take turns
 
     public MonsterSpawner(BattleView battleView, ArrayList<MonsterEntity> monsters) {
         this.battleView = battleView;
@@ -50,32 +50,40 @@ public class MonsterSpawner {
             spawn(ORC);
         }
 
-        if (vampire == null && kills >= KILLS_FOR_VAMPIRE) {
-            vampire = spawn(VAMPIRE);
+        if (boss == null && kills >= KILLS_FOR_BOSS) {
+            boss = spawn(nextBoss);
+            nextBoss = nextBoss == VAMPIRE ? DRAGON : VAMPIRE;
         }
     }
 
     // Called once for each monster that dies
     public void addKill(MonsterEntity monster) {
-        if (monster == vampire) {
-            vampire = null;
-            kills = 0; // start counting for the next Vampire
-        } else if (vampire == null) {
+        if (monster == boss) {
+            boss = null;
+            kills = 0; // start counting for the next boss
+        } else if (boss == null) {
             kills++;
         }
     }
 
+    public MonsterEntity getBoss() {
+        return boss;
+    }
+
     private MonsterEntity spawn(int type) {
+        // Free space for the body: the Dragon needs more, the others fit in the size of the Vampire
+        double width = type == DRAGON ? 90 : 40;
+        double height = type == DRAGON ? 60 : 52;
         double x, y;
         int tries = 0;
         do { // pick again if the place is bad, but stop being picky after 50 tries
             x = Math.random() * (battleView.getMapWidth() - 200);
             y = Math.random() * (battleView.getMapHeight() - 200);
             tries++;
-        } while (battleView.hitsWall(x, y, MAX_WIDTH, MAX_HEIGHT) || (tries < 50 && isTooClose(x, y)));
+        } while (battleView.hitsWall(x, y, width, height) || (tries < 50 && isTooClose(x, y)));
 
         Monster data = battleService.createMonster(type);
-        MonsterEntity monster = new MonsterEntity(data, x, y, 1, 1);
+        MonsterEntity monster = type == DRAGON ? new DragonEntity(data, x, y) : new MonsterEntity(data, x, y, 1, 1);
         monsters.add(monster);
         monster.addToPane(battleView);
         return monster;
