@@ -3,6 +3,7 @@ package com.arena.ui;
 // The short breath of the Dragon while it hovers in the air (see DragonLeap):
 // a circle follows the hero -> the circle locks -> a strong stream of fire -> it hits the circle once.
 // It comes from above, so it goes over walls.
+// The hero is stunned until the fire starts. Then the circle turns white, and only a quick dash helps.
 public class DragonBurst {
     // Seconds since the take-off
     private final double LOCK_TIME = 0.15;
@@ -21,7 +22,9 @@ public class DragonBurst {
 
     private CircleWarning warning = new CircleWarning(RADIUS);
 
-    public void start() {
+    public void start(BattleView battleView) {
+        battleView.getHeroEntity().stun(FIRE_TIME);
+        warning.setWhite(false);
         isActive = true;
         hasHit = false;
         time = 0;
@@ -38,6 +41,7 @@ public class DragonBurst {
             targetY = battleView.getHeroEntity().getCenterY();
         }
         time += dt;
+        warning.setWhite(isFiring());
         warning.draw(targetX, targetY, time, Math.min(time / HIT_TIME, 1), time >= LOCK_TIME);
 
         if (isFiring()) {

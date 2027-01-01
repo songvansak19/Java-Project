@@ -52,9 +52,11 @@ public abstract class HeroEntity {
     private final double ARC_LENGTH = 60; // degrees
     private Arc aimArc = new Arc(0, 0, ARC_RADIUS, ARC_RADIUS, 0, ARC_LENGTH);
 
-    // The Vampire's dash stuns the hero
+    // The Vampire's dash and the Dragon's leap stun the hero
     private final double STUN_TIME = 1; // seconds
+    private final double EARLY_DASH = 0.1; // the dash key already works this long before the stun ends
     private double stunTimeLeft = 0;
+    private boolean isDashWaiting = false; // the dash key was pressed just before the end of the stun
     private Label stunLabel = new Label("Stunned!");
 
     // The Dragon pushes the hero away
@@ -167,7 +169,9 @@ public abstract class HeroEntity {
 
     // Dash while moving
     public void tryDash() {
-        if (!isDead && !isStunned() && canMove() && !movement.isDashing() && isWalking()
+        if (isStunned())
+            isDashWaiting = stunTimeLeft <= EARLY_DASH;
+        else if (!isDead && canMove() && !movement.isDashing() && isWalking()
                 && dashStamina.use(DASH_COST)) {
             movement.startDash();
         }
@@ -247,7 +251,12 @@ public abstract class HeroEntity {
 
     // Stop everything the hero is doing (called when the Vampire's dash hits)
     public void stun() {
-        stunTimeLeft = STUN_TIME;
+        stun(STUN_TIME);
+    }
+
+    public void stun(double seconds) {
+        stunTimeLeft = seconds;
+        isDashWaiting = false;
         isAttack = false;
         movement.stopDash();
     }
@@ -258,6 +267,10 @@ public abstract class HeroEntity {
 
     private void updateStun(double dt) {
         stunTimeLeft -= dt;
+        if (isDashWaiting && !isStunned()) {
+            isDashWaiting = false;
+            tryDash();
+        }
         stunLabel.setVisible(isStunned() && !isDead);
         stunLabel.setLayoutX(getX() + 65);
         stunLabel.setLayoutY(getY() + 25); // above the HP bar

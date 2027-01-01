@@ -1,7 +1,7 @@
 package com.arena.ui;
 
 // The Dragon gets away from a hero who stays near for too long, or who hides behind a wall:
-// crouch -> take off, the wind pushes the hero -> hover and breathe fire for a moment -> land.
+// crouch -> take off, the wind pushes and stuns the hero -> hover and breathe fire for a moment -> land.
 // Then it breathes fire again, this time longer (see DragonEntity).
 // It lands as far away as its fire can reach.
 public class DragonLeap {
@@ -72,8 +72,8 @@ public class DragonLeap {
         if (isInAir()) {
             if (!wasInAir) {
                 chooseSpot(dragon, battleView);
+                burst.start(battleView); // stuns the hero, also in the middle of a slam
                 dragon.takeOff(battleView, WIND);
-                burst.start();
             }
             double part = (time - CROUCH_TIME) / FLY_TIME; // from 0 to 1
             double way = 1 - (1 - part) * (1 - part); // fast at first, so it is almost there before the fire

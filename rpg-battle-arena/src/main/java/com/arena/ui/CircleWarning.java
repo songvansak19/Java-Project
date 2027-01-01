@@ -17,7 +17,10 @@ public class CircleWarning {
     private final Color FULL = Color.web("#ff2a2a", 0.4);
     private final Color EDGE = Color.web("#ff3c32", 0.86);
     private final Color LOCKED_EDGE = Color.web("#ffd9a0", 0.94);
+    private final Color WHITE = Color.web("#ffffff", 0.45);
+    private final Color WHITE_EDGE = Color.WHITE;
 
+    private boolean isWhite = false;
     private double radius;
     private double middle; // the middle of the circle on the canvas
     private final Canvas canvas = new Canvas();
@@ -33,6 +36,11 @@ public class CircleWarning {
         middle = snap(radius) + 2 * PIXEL;
         canvas.setWidth(middle * 2);
         canvas.setHeight(middle * 2);
+    }
+
+    // The whole circle turns white: the last moment to get out
+    public void setWhite(boolean isWhite) {
+        this.isWhite = isWhite;
     }
 
     public void hide() {
@@ -56,7 +64,9 @@ public class CircleWarning {
 
                 double angle = Math.toDegrees(Math.atan2(squareY, squareX)) + 180 + time * TURN_SPEED;
                 boolean isDash = angle % DASH > DASH_GAP;
-                if (distance > radius - EDGE_WIDTH && (isLocked || isDash))
+                if (isWhite)
+                    gc.setFill(distance > radius - EDGE_WIDTH ? WHITE_EDGE : WHITE);
+                else if (distance > radius - EDGE_WIDTH && (isLocked || isDash))
                     gc.setFill(isLocked ? LOCKED_EDGE : EDGE);
                 else
                     gc.setFill(distance < radius * progress ? FULL : EMPTY);
