@@ -4,6 +4,10 @@ package com.arena.ui;
 // An angry Dragon reaches farther, and makes two bigger circles in a row.
 // Only the circle hurts, not the stream of fire between the mouth and the circle.
 public class DragonBreath {
+    // How far it can start a fire, in pixels. DragonLeap lands this far from the hero.
+    public static final double RANGE = 250;
+    public static final double ANGRY_RANGE = 350;
+
     private final double FIRST_WAIT = 1.5; // seconds
     private final double WAIT = 4;
     private final double ANGRY_WAIT = 2.8;
@@ -17,7 +21,7 @@ public class DragonBreath {
 
     // These get bigger when it is angry
     private double warningTime = 1.3; // from the start until the fire
-    private double range = 250; // pixels
+    private double range = RANGE;
     private double radius = 74.5;
 
     private double waitTime = FIRST_WAIT;
@@ -34,7 +38,7 @@ public class DragonBreath {
     // From now on: wait less, reach farther, and make two bigger circles
     public void becomeAngry() {
         isAngry = true;
-        range = 350;
+        range = ANGRY_RANGE;
         radius = 99.5;
         warningTime = 1.6; // more time, because the way out is longer
         warning.setRadius(radius);
@@ -45,14 +49,9 @@ public class DragonBreath {
         waitTime -= dt;
     }
 
-    // Ready when it can reach the hero
+    // Ready when it can reach the hero. Not when the hero is near: then it bites or uses its tail.
     public boolean canStart(DragonEntity dragon, BattleView battleView) {
-        return waitTime <= 0 && canReachHero(dragon, battleView);
-    }
-
-    // Not when the hero is near: then it bites or uses its tail
-    private boolean canReachHero(DragonEntity dragon, BattleView battleView) {
-        return !dragon.isNear(battleView) && dragon.getHeroDistance(battleView) <= range
+        return waitTime <= 0 && !dragon.isNear(battleView) && dragon.getHeroDistance(battleView) <= range
                 && dragon.canSeeHero(battleView);
     }
 
@@ -109,9 +108,9 @@ public class DragonBreath {
             finishCircle(dragon, battleView);
     }
 
-    // Make the second circle, or close the mouth
+    // Make the second circle, or close the mouth. Running far away doesn't stop the second circle.
     private void finishCircle(DragonEntity dragon, BattleView battleView) {
-        if (circlesLeft > 0 && canReachHero(dragon, battleView)) {
+        if (circlesLeft > 0 && !dragon.isNear(battleView) && dragon.canSeeHero(battleView)) {
             circlesLeft--;
             startCircle(battleView);
         } else {

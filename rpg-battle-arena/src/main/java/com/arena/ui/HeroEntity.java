@@ -279,7 +279,7 @@ public abstract class HeroEntity {
         double step = Math.min(PUSH_SPEED * dt, pushLeft);
         double x = getX() + Math.cos(pushAngle) * step;
         double y = getY() + Math.sin(pushAngle) * step;
-        if (battleView.hitsWall(x, y, HITBOX_WIDTH, HITBOX_HEIGHT)) {
+        if (hitsWall(x, y)) {
             pushLeft = 0;
             return;
         }
@@ -290,6 +290,11 @@ public abstract class HeroEntity {
         hitbox.setLayoutY(y);
         hpBar.setLayoutX(x + 60);
         hpBar.setLayoutY(y + 50);
+    }
+
+    // True if the hero would touch a wall at x, y
+    public boolean hitsWall(double x, double y) {
+        return battleView.hitsWall(x, y, HITBOX_WIDTH, HITBOX_HEIGHT);
     }
 
     // ---- Getter methods ----

@@ -7,7 +7,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 // Small squares of fire: trails behind fireballs, explosions, the Fire Ring blast,
-// and the breath, embers and smoke of the Dragon.
+// the breath, embers and smoke of the Dragon, and the hit of its tail.
 // They are all drawn on one canvas that covers the map.
 public class FireParticles {
     private final double PIXEL = 4; // all squares stay on a grid of this size
@@ -21,6 +21,7 @@ public class FireParticles {
     private final Color[] HOT_COLORS = { YELLOW, ORANGE, ORANGE };
     private final Color[] COLD_COLORS = { ORANGE, ORANGE, RED };
     private final Color[] EMBER_COLORS = { YELLOW, ORANGE, RED };
+    private final Color[] HIT_COLORS = { Color.WHITE, Color.web("#fff1c0"), Color.web("#cfc0a8") };
     private final Color[] SMOKE_COLORS = { Color.web("#8b7b88"), Color.web("#6b5a6b"), Color.web("#4a3d4d") };
 
     private final Canvas canvas;
@@ -109,6 +110,15 @@ public class FireParticles {
         for (int i = 0; i < count; i++) {
             add(x + random(-width, width) / 2, y + random(-height, height) / 2, random(-2, -1.1), random(20, 80),
                     random(0.5, 1.1), 1 + i % 2, EMBER_COLORS);
+        }
+    }
+
+    // The Dragon's tail hits the hero: squares fly away in all directions
+    public void addHit(double x, double y, boolean isFire) {
+        final int COUNT = 24;
+        for (int i = 0; i < COUNT; i++) {
+            add(x, y, 2 * Math.PI * i / COUNT, random(90, 250), random(0.2, 0.4), 1 + i % 3,
+                    isFire ? EMBER_COLORS : HIT_COLORS);
         }
     }
 

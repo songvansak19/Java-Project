@@ -1,8 +1,9 @@
 package com.arena.ui;
 
 // The Dragon's tail hit, against a hero who is near:
-// wait -> wind-up -> it spins around once -> the tail comes to rest.
+// wait -> wind-up -> it spins around once -> the heavy tail swings too far, comes back and rests.
 // Wind-up: a circle blinks, it lifts its tail, rattles with it, and pulls it back to one side.
+// The spin is slow at first, fast in the middle and slow again.
 // The tail hits the hero at the moment when it passes, and pushes the hero away.
 public class DragonTail {
     public static final double RADIUS = 119.5; // a hero inside this circle is "near"
@@ -10,8 +11,8 @@ public class DragonTail {
     private final double WAIT = 3; // seconds
     private final double ANGRY_WAIT = 2;
     private double aimTime = 0.8; // the wind-up, shorter when it is angry
-    private final double SPIN_TIME = 0.55;
-    private final double END_TIME = 0.25;
+    private final double SPIN_TIME = 0.7;
+    private final double END_TIME = 0.4;
     private final double CROUCH = 0.7; // after this part of the wind-up it crouches and pulls its tail back
 
     private final int DAMAGE = 15;
@@ -66,13 +67,10 @@ public class DragonTail {
     }
 
     public void update(double dt, DragonEntity dragon, BattleView battleView) {
-        boolean wasAiming = isAiming();
         time += dt;
         if (isAiming()) {
             windUp(dt, dragon, battleView);
         } else if (isSpinning()) {
-            if (wasAiming) // the spin starts
-                battleView.shakeScreen(6, 0.3);
             warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, 0, true); // light, to see the trail
             spin(dt, dragon, battleView);
         } else {
@@ -107,9 +105,12 @@ public class DragonTail {
 
     private void spin(double dt, DragonEntity dragon, BattleView battleView) {
         double lastTurn = tailTurn;
-        tailTurn = 360 * (time - aimTime) / SPIN_TIME - LATE;
+        tailTurn = 360 * getSpinProgress() - LATE;
         double tailAngle = back + way * tailTurn;
-        trail.draw(dragon.getCenterX(), dragon.getCenterY(), tailAngle, way, tailTurn - PULLED, isAngry);
+        trail.draw(dragon.getCenterX(), dragon.getCenterY(), tailAngle, way, tailTurn - PULLED, getSpinSpeed(),
+                isAngry);
+        if (lastTurn < 180 && tailTurn >= 180) // about half a turn: here it is the fastest
+            battleView.shakeScreen(6, 0.3);
         addDust(dt, tailAngle, dragon, battleView);
 
         // Did the tail pass the hero since the last frame?
@@ -118,6 +119,9 @@ public class DragonTail {
         if (isPassing && !hasHitHero && dragon.isNear(battleView)) {
             hasHitHero = true;
             battleView.getHero().takeDamage(DAMAGE);
+            battleView.shakeScreen(9, 0.25);
+            battleView.getFireParticles().addHit(battleView.getHeroEntity().getCenterX(),
+                    battleView.getHeroEntity().getCenterY(), isAngry);
             double push = Math.max(PUSH, SAFE_DISTANCE - dragon.getHeroDistance(battleView));
             battleView.getHeroEntity().push(Math.toRadians(dragon.getHeroAngle(battleView)), push);
         }
@@ -130,9 +134,9 @@ public class DragonTail {
         return (turn % 360 + 360) % 360 + first;
     }
 
-    // Dust around the end of the tail, or embers if it's angry
+    // Dust around the end of the tail, or embers if it's angry. The faster the tail, the more.
     private void addDust(double dt, double tailAngle, DragonEntity dragon, BattleView battleView) {
-        if (Math.random() > 50 * dt) // about 50 per second
+        if (Math.random() > 90 * getSpinSpeed() * dt) // up to 90 per second
             return;
         double distance = RADIUS - 40 + Math.random() * 60;
         double x = dragon.getCenterX() + Math.cos(Math.toRadians(tailAngle)) * distance;
@@ -141,6 +145,23 @@ public class DragonTail {
             battleView.getDragonFire().addEmbers(x, y, 30, 30, 2);
         else
             battleView.getDragonFire().addSmoke(x, y);
+    }
+
+    // How much time of the spin is over, from 0 to 1
+    private double getSpinPart() {
+        return Math.min((time - aimTime) / SPIN_TIME, 1);
+    }
+
+    // How much of the turn is done, from 0 to 1. This formula makes it slow, fast and slow again.
+    private double getSpinProgress() {
+        double part = getSpinPart();
+        return part * part * (3 - 2 * part);
+    }
+
+    // From 0 (slow) to 1 (the fastest moment, in the middle)
+    private double getSpinSpeed() {
+        double part = getSpinPart();
+        return 4 * part * (1 - part);
     }
 
     // True from the first warning until the tail rests
@@ -156,13 +177,13 @@ public class DragonTail {
         return isActive && time >= aimTime && time < aimTime + SPIN_TIME;
     }
 
-    // Which of the 10 "TailAim", 16 "TailSpin" or 3 "TailEnd" pictures to show
+    // Which of the 10 "TailAim", 24 "TailSpin" or 6 "TailEnd" pictures to show
     public int getPicture() {
         if (isAiming())
             return (int) (time / aimTime * 10);
         if (isSpinning())
-            return (int) ((time - aimTime) / SPIN_TIME * 16);
-        return Math.min((int) ((time - aimTime - SPIN_TIME) / END_TIME * 3), 2);
+            return Math.min((int) (getSpinProgress() * 24), 23);
+        return Math.min((int) ((time - aimTime - SPIN_TIME) / END_TIME * 6), 5);
     }
 
     public CircleWarning getWarning() {

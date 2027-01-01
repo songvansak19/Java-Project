@@ -325,11 +325,11 @@ public class DragonEntity extends MonsterEntity {
         return (isAngry ? "Rage_" : "") + name + "_" + VIEWS[direction];
     }
 
-    // The "TailSpin" pictures show the whole turn in 16 steps, starting from the right.
+    // The "TailSpin" pictures show the whole turn in 24 steps, starting from the right.
     // step: how many of them it has turned.
     private void showSpin(int step) {
         int view = isLookingLeft() ? (12 - direction) % 8 : direction; // left is right, mirrored
-        animator.showFrame(isAngry ? "Rage_TailSpin" : "TailSpin", (view * 2 + step) % 16);
+        animator.showFrame(isAngry ? "Rage_TailSpin" : "TailSpin", (view * 3 + step) % 24);
         mirror();
     }
 
