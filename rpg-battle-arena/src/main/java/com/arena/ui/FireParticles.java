@@ -20,6 +20,7 @@ public class FireParticles {
     private final Color[] STREAM_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE };
     private final Color[] HOT_COLORS = { YELLOW, ORANGE, ORANGE };
     private final Color[] COLD_COLORS = { ORANGE, ORANGE, RED };
+    private final Color[] COLUMN_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE, Color.web("#f77622"), RED };
     private final Color[] EMBER_COLORS = { YELLOW, ORANGE, RED };
     private final Color[] HIT_COLORS = { Color.WHITE, Color.web("#fff1c0"), Color.web("#cfc0a8") };
     private final Color[] SMOKE_COLORS = { Color.web("#8b7b88"), Color.web("#6b5a6b"), Color.web("#4a3d4d") };
@@ -28,6 +29,7 @@ public class FireParticles {
     private final ArrayList<Particle> particles = new ArrayList<>();
     private double streamLeft = 0; // parts of the breath that still have to appear
     private double flamesLeft = 0;
+    private double columnLeft = 0;
 
     private class Particle {
         double x, y;
@@ -140,6 +142,20 @@ public class FireParticles {
             double flyTime = random(0.25, 0.45);
             add(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, angle + Math.PI, distance / flyTime,
                     flyTime, 2 + i % 2, EMBER_COLORS);
+        }
+    }
+
+    // The Dragon breathes fire to the sky: a wide column, and sparks that rain down around it
+    public void addFireColumn(double x, double y, double dt) {
+        columnLeft += 260 * dt;
+        while (columnLeft >= 1) {
+            columnLeft--;
+            add(x + random(-5, 5), y, -Math.PI / 2 + random(-0.17, 0.17), random(380, 680), random(0.35, 0.6), 5,
+                    COLUMN_COLORS);
+            particles.getLast().isGrowing = true;
+            if (Math.random() < 0.2)
+                add(x + random(-170, 170), y - random(40, 130), Math.PI / 2, random(70, 170), random(0.5, 1), 2,
+                        EMBER_COLORS);
         }
     }
 

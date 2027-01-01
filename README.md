@@ -131,6 +131,8 @@ rpg-battle-arena/
     │   │       ├── DragonRoar.java  # Roar after the landing
     │   │       ├── DragonRage.java  # Movie scene when it gets angry
     │   │       ├── DragonGlow.java  # Orange light around the angry Dragon
+    │   │       ├── LightRays.java   # Rays of light behind the roaring Dragon
+    │   │       ├── FloatingStones.java # Stones that lift off in the movie scene
     │   │       ├── BurntFloor.java  # Burnt place where it got angry
     │   │       ├── MovieBars.java   # Black bars and flash of the movie scene
     │   │       ├── CircleWarning.java # Circle that shows where the Dragon attacks
@@ -200,8 +202,10 @@ rpg-battle-arena/
 - **`DragonEntity.java`** — The second boss (`extends MonsterEntity`): 900 HP, slow, and it looks in 8 directions (5 pictures, the left ones are mirrored). It decides what to do next: **near** the hero (2.5 tiles) it only bites or uses its tail, from **far** away it breathes fire. Hits turn it red for a moment but never stop it. At half health it gets angry in a short movie scene (`DragonRage`). After that its eyes glow, it walks faster and waits less between attacks. What it can do is in the small classes below.
 - **`DragonEntrance.java`** — It flies in and lands with a shockwave that pushes a close hero away. It can't be hit in the air.
 - **`DragonRoar.java`** — The roar after the landing.
-- **`DragonRage.java`** — The movie scene at half health (4 seconds, `Space` skips it). Everything else stands still and nobody can get hurt. Black bars slide in, it gets dark, and the camera flies to the Dragon. It wraps its wings around itself, its chest beats like a heart, brighter each time, and then it rips its wings open and roars with a flash and a ring of fire. The roar pushes a close hero away. After the scene, embers float through the arena until the Dragon is dead.
+- **`DragonRage.java`** — The movie scene at half health (7 seconds, `Space` skips it). Everything else stands still and nobody can get hurt. Black bars slide in, it gets dark, and the camera flies to the Dragon. It wraps its wings around itself, and its chest beats like a heart, five times and faster and faster. With each beat glowing cracks spread over its body, stones lift off and the camera jumps closer. Then it rips its wings open, roars with a flash, rays of light and a ring of fire, and breathes a column of fire into the sky. The roar pushes a close hero away. After the scene, embers float through the arena until the Dragon is dead, and its body keeps a few weak cracks (the pictures in `assets/monsters/dragon/rage/`).
 - **`DragonGlow.java`** — The orange light on the floor: strong in the scene, and weak under the angry Dragon after it.
+- **`LightRays.java`** — The wide rays of light behind the roaring Dragon.
+- **`FloatingStones.java`** — The small stones in the scene: they lift off with each heartbeat, fall down, and fly away at the roar.
 - **`BurntFloor.java`** — The burnt place with glowing cracks where the Dragon got angry. It stays until the Dragon's body disappears.
 - **`MovieBars.java`** — The black bars, the white flash and "Space: skip" on the screen.
 - **`DragonBite.java`** — A quick bite in front of it (15 damage). After two bites it uses its tail.
@@ -213,7 +217,7 @@ rpg-battle-arena/
 - **`CircleWarning.java`** — The pixel-style red circle on the floor for the fire, the burst and the tail hit. It turns white in the last moment of the burst.
 - **`BossBar.java`** — The name and the wide purple health bar of the Vampire or the Dragon at the top of the screen. It turns orange-red when the Dragon gets angry.
 - **`FireBallType.java`** — The three kinds of Mage fireballs (normal, blue, big) with their picture, size and flame colors.
-- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, the Fire Ring blast, the Dragon's breath and burst, embers and smoke, and the sparks and the hit of its tail. There are three of them: in front of everyone, right in front of the Dragon, and on the floor under the hero.
+- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, the Fire Ring blast, the Dragon's breath and burst, its column of fire in the movie scene, embers and smoke, and the sparks and the hit of its tail. There are three of them: in front of everyone, right in front of the Dragon, and on the floor under the hero.
 - **`SlamEffect.java`** — The circle on the floor for the Warrior's ground slam: in the air, the reach fills up; on landing, a flash, two shockwaves, and pixel-style glowing cracks, rocks, dust and sparks.
 - **`BlueFireEffect.java`** — The blinking outline, the magic circle and the sparks around the Mage during the blue fire.
 - **`DashWarning.java`** — The pixel-style arrow on the floor that shows where the Vampire will dash.
