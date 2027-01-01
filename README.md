@@ -19,7 +19,7 @@ A Java + JavaFX real-time RPG Battle Arena team project built for **PDI2026 (AIE
 
 1. **Sign In:** Players register or log in securely with password hashing and brute-force protection.
 2. **Create a Hero:** Choose a class (`Warrior` or `Mage`) with unique base stats and special skills.
-3. **Battle Monsters:** Fight preset enemies (e.g., Skeleton, Orc, Dragon) in real-time combat: move, aim with the mouse, attack, and dash to avoid hits.
+3. **Battle Monsters:** Fight Skeletons and Orcs, and two bosses (the Vampire and the Dragon), in real-time combat: move, aim with the mouse, attack, and dash to avoid hits.
 4. **Earn Gold & Upgrade:** Winning awards **Gold** and **+1 Win**. Search and filter the **Item Shop** to buy gear that boosts Attack, and climb the **Leaderboard**.
 5. **Auto-Save:** Accounts, heroes, and shop items persist automatically via File I/O (CSV).
 
@@ -115,6 +115,11 @@ rpg-battle-arena/
     │   │       ├── MonsterSpawner.java # When and where monsters appear
     │   │       ├── VampireDash.java # Vampire mini boss dash skill
     │   │       ├── DashWarning.java # Arrow that shows the dash
+    │   │       ├── DragonEntity.java # Dragon boss: 8 directions, landing, bite
+    │   │       ├── DragonBreath.java # Dragon fire breath
+    │   │       ├── DragonTail.java  # Dragon tail hit
+    │   │       ├── CircleWarning.java # Circle that shows where the Dragon attacks
+    │   │       ├── BossBar.java     # Boss name and health at the top of the screen
     │   │       ├── FireBallType.java # Normal, blue and big fireballs
     │   │       ├── FireParticles.java # Pixel flames: trails and explosions
     │   │       ├── SlamEffect.java  # Ground slam reach, shockwave, cracks
@@ -171,11 +176,16 @@ rpg-battle-arena/
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
 - **Hero choice & controls** — After login, the player picks the Mage or the Warrior in `HeroSelectView`. Heroes are not saved yet. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball (hold the button to keep shooting). `Q` uses the special attack: the Warrior's **Power Strike** slams the ground and hits every monster in a circle 5 tiles across (30 damage and 10 HP healed for each monster), but the Warrior can't move for 1 second. The Mage's **Fire Ring** shoots 8 big fireballs in all directions (60 damage) and starts 5 seconds of **blue fire**: the Mage's outline blinks blue, yellow and white with sparks around it, and the Mage shoots bigger, stronger blue fireballs (45 damage instead of 30) for free and 2 times faster. During that time the stamina doesn't refill and Fire Ring can't be used. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle. The top right corner shows the kill count of the current battle.
 - **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, monsters and fireballs. Monsters walk around them and never spawn inside a wall.
-- **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. `loadVampire()` sets up the mini boss.
-- **`MonsterSpawner.java`** — Decides when and where monsters appear: a Skeleton every 5 seconds, an Orc every 8 seconds, and the Vampire after every 10 kills (one at a time). Monsters never appear in a wall, and normally not close to the player or each other.
+- **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. `loadVampire()` sets up the mini boss. `loadDragon()` loads the Dragon's pictures; what the Dragon does is in `DragonEntity`.
+- **`MonsterSpawner.java`** — Decides when and where monsters appear: a Skeleton every 5 seconds, an Orc every 8 seconds, and a boss after every 10 kills (one at a time). The Vampire comes first, then the Dragon, and they keep taking turns. Monsters never appear in a wall, and normally not close to the player or each other.
 - **`VampireDash.java`** — The Vampire's special skill: it pauses for 1 second while a red arrow on the floor fills up, then dashes at the player. In the last 0.3 seconds the arrow gets a bright edge: the aim is locked, so the player can step aside. The dash itself deals no damage: a hit cancels the player's attack and stuns them for 1 second, then the Vampire bites right away for 2.5x damage. Hitting the Vampire does not stop its dash.
+- **`DragonEntity.java`** — The second boss (`extends MonsterEntity`): 900 HP, slow, and it looks in 8 directions (5 pictures, the left ones are mirrored). It flies in and lands with a shockwave that pushes a close hero away. It can't be hit in the air. Up close it bites (15 damage). Hits turn it red for a moment but never stop it.
+- **`DragonBreath.java`** — The Dragon's fire: a circle 3 tiles wide follows the player for 0.4 seconds, then it locks, and 0.9 seconds later fire fills it for 1 second (15 damage every 0.25 seconds, up to 60). Only the circle hurts, and it never starts through a wall.
+- **`DragonTail.java`** — When the player stands behind the Dragon, a circle blinks around it for 0.5 seconds, then it spins once: 10 damage, and the player is pushed 2 tiles away.
+- **`CircleWarning.java`** — The pixel-style red circle on the floor for the fire and the tail hit.
+- **`BossBar.java`** — The name and the wide purple health bar of the Vampire or the Dragon at the top of the screen.
 - **`FireBallType.java`** — The three kinds of Mage fireballs (normal, blue, big) with their picture, size and flame colors.
-- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, and the Fire Ring blast.
+- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, the Fire Ring blast, and the Dragon's breath.
 - **`SlamEffect.java`** — The circle on the floor for the Warrior's ground slam: in the air, the reach fills up; on landing, a flash, two shockwaves, and pixel-style glowing cracks, rocks, dust and sparks.
 - **`BlueFireEffect.java`** — The blinking outline, the magic circle and the sparks around the Mage during the blue fire.
 - **`DashWarning.java`** — The pixel-style arrow on the floor that shows where the Vampire will dash.
@@ -185,7 +195,7 @@ rpg-battle-arena/
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it), and so is `fonts/VT323.ttf`, used for numbers. `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/setha-plan.md](docs/setha-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. The pictures in `monsters/dragon/` are based on a dragon design that our team made with an AI tool. An AI assistant wrote the code that redrew it for all directions. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it), and so is `fonts/VT323.ttf`, used for numbers. `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/setha-plan.md](docs/setha-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 

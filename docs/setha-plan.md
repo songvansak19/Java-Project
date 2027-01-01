@@ -15,7 +15,7 @@ Start here, because Sak and Lyfang need it.
 
 - Add the five classes to `Item`: **Common → Uncommon → Rare → Epic → Legendary**.
 - Choose the items, and the class, price and attack of each one. The items and prices in the PDF are only examples.
-- A new hero has 500 gold. After saving works, each kill gives gold (Skeleton 25, Orc 60, Vampire 150), so items can cost more than 500.
+- A new hero has 500 gold. After saving works, each kill gives gold (Skeleton 25, Orc 60, Vampire 150, Dragon 250), so items can cost more than 500.
 - Keep the item list in one place, for example a method `addDefaultItems()` in `ItemService`. `MainApp` and `ShopTest` both call it, and you can change prices without touching `MainApp`.
 - `MainApp` creates two items with `new Item(id, name, category, price, bonusAtk)` today. If adding the class changes this, **tell Sak**, so `MainApp` is updated at the same time and the project still compiles.
 

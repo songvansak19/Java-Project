@@ -32,9 +32,9 @@ The design is in [UI-Design.pdf](UI-Design.pdf), in the order of the game:
 Login → choose hero → **choose mode** → battle.
 
 ### Endless
-- Same spawning as today: a Skeleton every 5 s, an Orc every 8 s, and a Vampire after every 10 kills.
-- Each dead Vampire makes it harder:
-  - new monsters, including the next Vampire, get +15% of their normal health and attack
+- Same spawning as today: a Skeleton every 5 s, an Orc every 8 s, and a boss after every 10 kills: first the Vampire, then the Dragon, then the Vampire again.
+- Each dead boss makes it harder:
+  - new monsters, including the next boss, get +15% of their normal health and attack
   - spawn waits get 10% shorter, but never under half of today's (2.5 s and 4 s)
 - Game Over shows kills and time survived. The result is saved for the leaderboard (see [lyfang-plan.md](lyfang-plan.md)).
 - `I` opens the shop and bag, as today.
@@ -54,7 +54,7 @@ Login → choose hero → **choose mode** → battle.
 5. When everything in wave 3 is dead, the **Victory** screen opens after 1 second: "You beat the Vampire", kills, time, and the buttons below.
 6. If the hero dies, Game Over opens and Restart begins again at wave 1.
 
-While the Vampire is alive in wave 3, a wide purple health bar with its name shows at the top of the screen (Story only).
+While a boss is alive, a wide purple health bar with its name shows at the top of the screen (in both modes, already built).
 
 `I` opens only the bag in Story. Time doesn't count during pauses or breaks between waves.
 
@@ -69,7 +69,7 @@ Every item belongs to one of five classes, from weakest to strongest:
 **Common → Uncommon → Rare → Epic → Legendary**
 
 - **Setha decides the prices**, and which item goes in which class.
-- A new hero starts with 500 gold. After saving works, each kill gives gold: Skeleton 25, Orc 60, Vampire 150. So items can cost more than 500 gold.
+- A new hero starts with 500 gold. After saving works, each kill gives gold: Skeleton 25, Orc 60, Vampire 150, Dragon 250. So items can cost more than 500 gold.
 - The items and prices in `docs/UI-Design.pdf` are only examples. The PDF doesn't show the classes yet.
 
 ## How the parts connect
