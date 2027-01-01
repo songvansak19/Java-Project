@@ -300,6 +300,10 @@ public class BattleView extends Pane {
         return heroEntity.isDead();
     }
 
+    public MonsterSpawner getMonsterSpawner() {
+        return monsterSpawner;
+    }
+
     public ArrayList<MonsterEntity> getMonsters() {
         return monsters;
     }

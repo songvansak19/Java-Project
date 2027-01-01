@@ -4,7 +4,7 @@
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
-**Your files:** `MainApp.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and the hero (`HeroEntity.java`, `MageEntity.java`, `WarriorEntity.java`), monster, spawner and effect files in `ui/`
+**Your files:** `MainApp.java`, `DragonTest.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and the hero (`HeroEntity.java`, `MageEntity.java`, `WarriorEntity.java`), monster, spawner and effect files in `ui/`
 
 ## Order of work
 1. **Endless:** split the spawner, add the mode selection screen, and make monsters stronger and faster.
@@ -46,6 +46,15 @@ Needs Lyfang's task 1 ([lyfang-plan.md](lyfang-plan.md)) and Setha's task 2 ([se
 - `HeroSelectView.java`: Profile and Leaderboard buttons, and the saved gold on each card (page 3).
 - `BattleView.java`: report each battle once. Kills and time are already counted: `getKills()` and `getPlayTime()`. The mode is "Endless" until Story exists.
 - **Gold for each kill:** use the reward each monster already has (Skeleton 25, Orc 60, Vampire 150, Dragon 250). The hero keeps it after dying. Don't call `BattleService.victoryRewards()` for each kill, because it also heals and adds a win.
+
+## Testing the Dragon
+`DragonTest.java` opens a battle with only the Dragon, without login. Run it from `rpg-battle-arena/`:
+
+```
+mvn compile javafx:run -Dmain.class=com.arena.DragonTest
+```
+
+Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero.
 
 ## Checks
 1. `mvn -q compile` after each step.

@@ -32,6 +32,8 @@ public class MonsterSpawner {
     private MonsterEntity boss; // null when there is no boss
     private int nextBoss = VAMPIRE; // the Vampire and the Dragon take turns
 
+    private boolean isOnlyDragon = false; // used by DragonTest
+
     public MonsterSpawner(BattleView battleView, ArrayList<MonsterEntity> monsters) {
         this.battleView = battleView;
         this.monsters = monsters;
@@ -39,7 +41,18 @@ public class MonsterSpawner {
         new DragonEntity(battleService.createMonster(DRAGON), 0, 0);
     }
 
+    // For DragonTest: no other monsters, and a new Dragon comes when the last one dies
+    public void setOnlyDragon() {
+        isOnlyDragon = true;
+    }
+
     public void update(double dt) {
+        if (isOnlyDragon) {
+            if (boss == null)
+                boss = spawn(DRAGON);
+            return;
+        }
+
         skeletonTimer -= dt;
         if (skeletonTimer <= 0) {
             skeletonTimer = SKELETON_DELAY;
