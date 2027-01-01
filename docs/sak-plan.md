@@ -1,6 +1,6 @@
 # Sak's part: game modes, battle and connecting the screens
 
-**Status:** both heroes, four monsters (the newest is the Dragon, which gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. The modes aren't built yet.
+**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. The modes aren't built yet.
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 

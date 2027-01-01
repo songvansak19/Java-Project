@@ -119,9 +119,14 @@ rpg-battle-arena/
     │   │       ├── MonsterSpawner.java # When and where monsters appear
     │   │       ├── VampireDash.java # Vampire mini boss dash skill
     │   │       ├── DashWarning.java # Arrow that shows the dash
-    │   │       ├── DragonEntity.java # Dragon boss: 8 directions, landing, bite
+    │   │       ├── DragonEntity.java # Dragon boss: 8 directions, chooses its attacks
+    │   │       ├── DragonBite.java  # Dragon bite
     │   │       ├── DragonBreath.java # Dragon fire breath
     │   │       ├── DragonTail.java  # Dragon tail hit
+    │   │       ├── TailTrail.java   # Bright trail behind the tail
+    │   │       ├── DragonLeap.java  # Leaps away from a hero who stays near
+    │   │       ├── DragonEntrance.java # Flies in and lands
+    │   │       ├── DragonRoar.java  # Roar after the landing and in rage
     │   │       ├── CircleWarning.java # Circle that shows where the Dragon attacks
     │   │       ├── BossBar.java     # Boss name and health at the top of the screen
     │   │       ├── FireBallType.java # Normal, blue and big fireballs
@@ -186,9 +191,14 @@ rpg-battle-arena/
 - **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. `loadVampire()` sets up the mini boss. `loadDragon()` loads the Dragon's pictures; what the Dragon does is in `DragonEntity`.
 - **`MonsterSpawner.java`** — Decides when and where monsters appear: a Skeleton every 5 seconds, an Orc every 8 seconds, and a boss after every 10 kills (one at a time). The Vampire comes first, then the Dragon, and they keep taking turns. Beating a boss gives the hero back half of their full health. Monsters never appear in a wall, and normally not close to the player or each other.
 - **`VampireDash.java`** — The Vampire's special skill: it pauses for 1 second while a red arrow on the floor fills up, then dashes at the player. In the last 0.3 seconds the arrow gets a bright edge: the aim is locked, so the player can step aside. The dash itself deals no damage: a hit cancels the player's attack and stuns them for 1 second, then the Vampire bites right away for 2.5x damage. Hitting the Vampire does not stop its dash.
-- **`DragonEntity.java`** — The second boss (`extends MonsterEntity`): 900 HP, slow, and it looks in 8 directions (5 pictures, the left ones are mirrored). It flies in and lands with a shockwave that pushes a close hero away. It can't be hit in the air. After landing it roars. Up close it bites (15 damage). Hits turn it red for a moment but never stop it. At half health it gets angry: it roars and pushes a close hero away, its eyes glow, it walks faster and waits less between attacks. Its attacks, roars and fall shake the screen.
-- **`DragonBreath.java`** — The Dragon's fire: a circle 3 tiles wide follows the player for 0.4 seconds, then it locks, and 0.9 seconds later fire fills it for 1 second (15 damage every 0.25 seconds, up to 60). Only the circle hurts, and it never starts through a wall. Then it needs 0.4 seconds to close its mouth, a good moment to hit it. An angry Dragon makes two circles in a row, with 10 damage per hit.
-- **`DragonTail.java`** — When the player stands behind the Dragon, a circle blinks around it for 0.5 seconds, then it spins once: 10 damage, and the player is pushed 2 tiles away.
+- **`DragonEntity.java`** — The second boss (`extends MonsterEntity`): 900 HP, slow, and it looks in 8 directions (5 pictures, the left ones are mirrored). It decides what to do next: **near** the hero (2.5 tiles) it only bites or uses its tail, from **far** away it breathes fire. Hits turn it red for a moment but never stop it. At half health it gets angry: its eyes glow, it walks faster and waits less between attacks. What it can do is in the small classes below.
+- **`DragonEntrance.java`** — It flies in and lands with a shockwave that pushes a close hero away. It can't be hit in the air.
+- **`DragonRoar.java`** — The roar after the landing and when it gets angry. The angry roar pushes a close hero away.
+- **`DragonBite.java`** — A quick bite in front of it (15 damage). After two bites it uses its tail.
+- **`DragonBreath.java`** — The Dragon's fire: a circle 3 tiles wide follows the player for 0.4 seconds, then it locks, and 0.9 seconds later fire fills it for 1 second (15 damage every 0.25 seconds, up to 60). Only the circle hurts, and it never starts through a wall. Then it needs 0.4 seconds to close its mouth, a good moment to hit it. An angry Dragon reaches 7 tiles instead of 5 and makes two circles in a row, 4 tiles wide, with a longer warning (1.6 seconds) and 10 damage per hit.
+- **`DragonTail.java`** — The tail hit, when the player is beside or behind the Dragon or after two bites: a circle blinks for 0.5 seconds while it pulls its tail to one side, then it spins once. The tail hits at the moment it passes the player: 10 damage and a push of at least 2 tiles.
+- **`TailTrail.java`** — The bright pixel trail behind the tail. It is made of fire when the Dragon is angry.
+- **`DragonLeap.java`** — If the player stays near for 5 seconds (3.5 when angry) or hides behind a wall, it crouches, pushes the player 1 tile with its wings, flies about 4 tiles away and breathes fire at once. It can fly over walls, and can't be hit in the air.
 - **`CircleWarning.java`** — The pixel-style red circle on the floor for the fire and the tail hit.
 - **`BossBar.java`** — The name and the wide purple health bar of the Vampire or the Dragon at the top of the screen. It turns orange-red when the Dragon gets angry.
 - **`FireBallType.java`** — The three kinds of Mage fireballs (normal, blue, big) with their picture, size and flame colors.
