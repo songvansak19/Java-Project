@@ -11,7 +11,7 @@ import javafx.scene.paint.Color;
 public class TailTrail {
     private final double PIXEL = 4; // made of squares of this size
     private final double INNER_RADIUS = 50; // the trail starts here and ends at the red circle
-    private final double LENGTH = 190; // degrees, at full speed
+    private final double LENGTH = 280; // degrees, at full speed
     private final double POINT = 35; // degrees until it is wide
 
     private final double[] WIND_RADIUS = { 68, 88, 106 }; // one line for each

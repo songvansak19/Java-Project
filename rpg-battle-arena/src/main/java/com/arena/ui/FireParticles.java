@@ -7,7 +7,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 // Small squares of fire: trails behind fireballs, explosions, the Fire Ring blast,
-// the breath, embers and smoke of the Dragon, and the hit of its tail.
+// the breath, embers, fireball and smoke of the Dragon, and the hit of its tail.
 // They are all drawn on one canvas that covers the map.
 public class FireParticles {
     private final double PIXEL = 4; // all squares stay on a grid of this size
@@ -103,6 +103,23 @@ public class FireParticles {
                         random(0.2, 0.4), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS); // flames rise
             }
         }
+    }
+
+    // The Dragon's fireball explodes: a ring of fire that grows to the edge of the circle,
+    // and flames that burn inside it for a moment
+    public void addFireBlast(double x, double y, double radius) {
+        final int COUNT = 50;
+        final double GROW_TIME = 0.3; // seconds
+        for (int i = 0; i < COUNT; i++) {
+            add(x, y, 2 * Math.PI * i / COUNT, radius / GROW_TIME * random(0.8, 1), GROW_TIME, 3, STREAM_COLORS);
+            particles.getLast().isGrowing = true;
+
+            double angle = random(0, 2 * Math.PI);
+            double way = Math.sqrt(Math.random()) * 0.9; // the same number of flames everywhere
+            add(x + Math.cos(angle) * way * radius, y + Math.sin(angle) * way * radius, -Math.PI / 2, random(10, 50),
+                    random(0.35, 0.8), 4, way < 0.6 ? HOT_COLORS : COLD_COLORS);
+        }
+        addEmbers(x, y, radius * 2, radius, 24);
     }
 
     // Glowing sparks that rise from a place this wide and high

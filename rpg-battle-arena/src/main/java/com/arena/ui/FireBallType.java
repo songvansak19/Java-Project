@@ -3,11 +3,12 @@ package com.arena.ui;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 
-// The three kinds of fireballs the Mage can shoot
+// The three kinds of fireballs the Mage can shoot, and the big one of the Dragon
 public enum FireBallType {
     NORMAL("Fire_Spell.png", 48, "#ffffff", "#fee761", "#feae34", "#b5311c"), // left click
     BLUE("Fire_Spell_Blue.png", 72, "#ffffff", "#2ce8f5", "#0099db", "#124e89"), // left click during the blue fire
-    BIG("Fire_Spell.png", 80, "#ffffff", "#fee761", "#feae34", "#b5311c"); // Fire Ring
+    BIG("Fire_Spell.png", 80, "#ffffff", "#fee761", "#feae34", "#b5311c"), // Fire Ring
+    DRAGON("Fire_Spell.png", 136, "#ffffff", "#fee761", "#feae34", "#b5311c"); // from the Dragon, in the air
 
     // Loaded once and shared by every fireball of this kind
     private final Image image;

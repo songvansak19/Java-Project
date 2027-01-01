@@ -1,7 +1,8 @@
 package com.arena.ui;
 
 // The Dragon gets away from a hero who stays near for too long, or who hides behind a wall:
-// crouch -> take off, the wind pushes the hero -> fly -> land. Then it breathes fire (see DragonEntity).
+// crouch -> take off, the wind pushes the hero -> fly and shoot a fireball -> land.
+// Then it breathes fire (see DragonEntity).
 // It lands as far away as its fire can reach.
 public class DragonLeap {
     private final double NEAR_TIME = 5; // seconds
@@ -129,14 +130,19 @@ public class DragonLeap {
         return isActive && time >= CROUCH_TIME && time < CROUCH_TIME + FLY_TIME;
     }
 
-    // Which of the 6 "Leap" pictures to show
-    public int getPicture() {
+    // Which of the 8 "Leap" pictures to show
+    public int getPicture(DragonFireBall fireBall) {
         if (time < CROUCH_TIME)
             return time < CROUCH_TIME / 2 ? 0 : 1;
-        if (time >= CROUCH_TIME + FLY_TIME)
-            return 5; // landing
-        if (time < CROUCH_TIME + 0.12)
+        double airTime = time - CROUCH_TIME; // seconds since the take-off
+        if (airTime < 0.12)
             return 2; // the wings push down
-        return 3 + (int) (time / 0.12) % 2; // glide
+        if (airTime >= FLY_TIME)
+            return 7; // landing
+        if (fireBall.isMouthOpen())
+            return 4; // shoot
+        if (fireBall.isFlying())
+            return 5 + (int) (time / 0.12) % 2; // glide
+        return 3; // before the shot, the head goes back and the chest glows
     }
 }

@@ -3,7 +3,7 @@ package com.arena.ui;
 // The Dragon's tail hit, against a hero who is near:
 // wait -> wind-up -> it spins around once -> the heavy tail swings too far, comes back and rests.
 // Wind-up: a circle blinks, it lifts its tail, rattles with it, and pulls it back to one side.
-// The spin is slow at first, fast in the middle and slow again.
+// The spin is like a whip: slow at first, very fast in the middle and slow again.
 // The tail hits the hero at the moment when it passes, and pushes the hero away.
 public class DragonTail {
     public static final double RADIUS = 119.5; // a hero inside this circle is "near"
@@ -11,7 +11,7 @@ public class DragonTail {
     private final double WAIT = 3; // seconds
     private final double ANGRY_WAIT = 2;
     private double aimTime = 0.8; // the wind-up, shorter when it is angry
-    private final double SPIN_TIME = 0.7;
+    private final double SPIN_TIME = 0.8;
     private final double END_TIME = 0.4;
     private final double CROUCH = 0.7; // after this part of the wind-up it crouches and pulls its tail back
 
@@ -136,7 +136,7 @@ public class DragonTail {
 
     // Dust around the end of the tail, or embers if it's angry. The faster the tail, the more.
     private void addDust(double dt, double tailAngle, DragonEntity dragon, BattleView battleView) {
-        if (Math.random() > 90 * getSpinSpeed() * dt) // up to 90 per second
+        if (Math.random() > 130 * getSpinSpeed() * dt) // up to 130 per second
             return;
         double distance = RADIUS - 40 + Math.random() * 60;
         double x = dragon.getCenterX() + Math.cos(Math.toRadians(tailAngle)) * distance;
@@ -152,16 +152,19 @@ public class DragonTail {
         return Math.min((time - aimTime) / SPIN_TIME, 1);
     }
 
-    // How much of the turn is done, from 0 to 1. This formula makes it slow, fast and slow again.
+    // How much of the turn is done, from 0 to 1. Small numbers to the power of 3 get very small,
+    // so it starts slowly, is 3 times as fast in the middle, and ends slowly.
     private double getSpinProgress() {
         double part = getSpinPart();
-        return part * part * (3 - 2 * part);
+        if (part < 0.5)
+            return 4 * Math.pow(part, 3);
+        return 1 - 4 * Math.pow(1 - part, 3); // the second half is the first one backwards
     }
 
     // From 0 (slow) to 1 (the fastest moment, in the middle)
     private double getSpinSpeed() {
-        double part = getSpinPart();
-        return 4 * part * (1 - part);
+        double toEnd = Math.min(getSpinPart(), 1 - getSpinPart()); // from 0 to 0.5 and back to 0
+        return 4 * toEnd * toEnd;
     }
 
     // True from the first warning until the tail rests
