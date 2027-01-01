@@ -59,6 +59,7 @@ public class DragonTail {
         back = dragon.getDirection() * 45 + 180;
         way = dragon.isLookingLeft() ? -1 : 1; // its left pictures are mirrored, so it also spins mirrored
         tailTurn = PULLED;
+        trail.start(dragon.getCenterX(), dragon.getCenterY(), way, isAngry);
     }
 
     public void stop() {
@@ -76,18 +77,18 @@ public class DragonTail {
             warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, 0, true); // light, to see the trail
             spin(dt, dragon, battleView);
         } else {
-            warning.hide();
-            trail.hide();
+            warning.hide(); // the trail fades out
             if (time >= aimTime + SPIN_TIME + END_TIME)
                 stop();
         }
+        trail.update(dt);
     }
 
     private void windUp(double dt, DragonEntity dragon, BattleView battleView) {
         double progress = time / aimTime; // from 0 to 1
         boolean isBright = (int) (time / 0.1) % 2 == 1; // blink
         warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, progress, isBright);
-        trail.drawWind(dragon.getCenterX(), dragon.getCenterY(), back + way * PULLED, progress, way, isAngry);
+        trail.addWind(back + way * PULLED, progress);
 
         if (progress < CROUCH)
             return;
@@ -109,8 +110,8 @@ public class DragonTail {
         double lastTurn = tailTurn;
         tailTurn = 360 * getSpinProgress() + PULLED + SWING * getSpinPart() * getSpinPart();
         double tailAngle = back + way * tailTurn;
-        trail.draw(dragon.getCenterX(), dragon.getCenterY(), tailAngle, way, getSpinSpeed(), getSpinPart() < 0.5,
-                isAngry);
+        if (tailTurn > lastTurn) // the next picture
+            trail.addTail(tailAngle, tailTurn - lastTurn, getSpinSpeed());
         if (lastTurn < 180 && tailTurn >= 180) // about half a turn: here it is the fastest
             battleView.shakeScreen(6, 0.3);
         addDust(dt, tailAngle, dragon, battleView);
@@ -136,7 +137,7 @@ public class DragonTail {
         return (turn % 360 + 360) % 360 + first;
     }
 
-    // Dust around the end of the tail, or embers if it's angry. The faster the tail, the more.
+    // Dust around the end of the tail, or sparks that fly off if it's angry. The faster the tail, the more.
     private void addDust(double dt, double tailAngle, DragonEntity dragon, BattleView battleView) {
         if (Math.random() > 130 * getSpinSpeed() * dt) // up to 130 per second
             return;
@@ -144,7 +145,7 @@ public class DragonTail {
         double x = dragon.getCenterX() + Math.cos(Math.toRadians(tailAngle)) * distance;
         double y = dragon.getCenterY() + Math.sin(Math.toRadians(tailAngle)) * distance;
         if (isAngry)
-            battleView.getDragonFire().addEmbers(x, y, 30, 30, 2);
+            battleView.getDragonFire().addSparks(x, y, Math.toRadians(tailAngle + way * 90), 3);
         else
             battleView.getDragonFire().addSmoke(x, y);
     }

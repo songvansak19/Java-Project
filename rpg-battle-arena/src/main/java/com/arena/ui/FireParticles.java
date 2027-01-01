@@ -130,6 +130,14 @@ public class FireParticles {
         }
     }
 
+    // Sparks that fly off in this direction
+    public void addSparks(double x, double y, double angle, int count) {
+        for (int i = 0; i < count; i++) {
+            add(x + random(-16, 16), y + random(-16, 16), angle + random(-0.5, 0.5), random(80, 320), random(0.25, 0.6),
+                    1 + i % 2, EMBER_COLORS);
+        }
+    }
+
     // The Dragon's tail hits the hero: squares fly away in all directions
     public void addHit(double x, double y, boolean isFire) {
         final int COUNT = 24;

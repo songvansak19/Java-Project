@@ -5,105 +5,197 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 // What the Dragon's tail does to the air, drawn on the floor inside the red circle.
-// Before the spin: three thin lines of wind that turn faster and faster, and meet at the tail.
-// During the spin: a bright trail behind the tail, shaped like a moon. It is pointed at the tail,
-// then wide, then thinner and darker to its end. The faster the tail, the longer and wider it is.
+// Every square remembers how hot it is, from 0 to 1. The tail makes the squares hot that it passes,
+// and they all cool down by themselves. So a fast tail has a long trail, and the trail fades out.
+// Normal: sharp white streaks, one for each ring around the Dragon. Angry: flickering fire.
+// Before the spin, three thin lines of wind turn faster and faster, and meet at the tail.
 public class TailTrail {
     private final double PIXEL = 4; // made of squares of this size
     private final double INNER_RADIUS = 50; // the trail starts here and ends at the red circle
-    private final double LENGTH = 280; // degrees, at full speed
-    private final double POINT = 35; // degrees until it is wide
+    private final double COOL_TIME = 0.28; // seconds from hot to cold
+    private final double POINT = 40; // degrees: the inside follows this far behind, so the trail is pointed
+    private final double FLICKER_TIME = 0.06; // seconds
 
     private final double[] WIND_RADIUS = { 68, 88, 106 }; // one line for each
     private final double WIND_LENGTH = 75; // degrees
     private final double WIND_TURNS = 1.25;
 
-    private final Color[] COLORS = { Color.web("#fff8e0", 0.9), Color.web("#e0d0b0", 0.65),
-            Color.web("#a08c90", 0.4) };
-    private final Color[] FIRE_COLORS = { Color.web("#fee761", 0.95), Color.web("#feae34", 0.8),
-            Color.web("#b5311c", 0.55) };
+    // From hot to cold
+    private final Color[] COLORS = { Color.web("#ffffff", 0.95), Color.web("#fff6dc", 0.9), Color.web("#e6d6b8", 0.7),
+            Color.web("#a99a9e", 0.5), Color.web("#7a6a78", 0.35) };
+    private final Color[] FIRE_COLORS = { Color.web("#ffffff", 0.95), Color.web("#fee761", 0.95),
+            Color.web("#feae34", 0.9), Color.web("#f77622", 0.85), Color.web("#b5311c", 0.75),
+            Color.web("#5a1c24", 0.55) };
 
     private final double radius;
     private final double middle; // the middle of the circle on the canvas
     private final Canvas canvas;
+
+    private final int count; // squares in a row
+    private final double[][] heat;
+    private final double[][] coolTime; // seconds
+    private final double[][] noise; // from -1 to 1: makes the borders between the colors ragged
+    private final double[] streaks; // for each ring, how long its streak is: from 0 (a gap) to 1
+    private final double[] late; // for each ring, how far its streak starts behind the tail, in degrees
+    private boolean isFire = false;
+    private int way = 1; // 1 if the tail turns clockwise, -1 if not
+    private double flickerLeft = 0;
 
     public TailTrail(double radius) {
         this.radius = radius;
         middle = Math.round(radius / PIXEL) * PIXEL + 2 * PIXEL;
         canvas = new Canvas(middle * 2, middle * 2);
         canvas.setVisible(false);
+
+        count = (int) (middle * 2 / PIXEL);
+        heat = new double[count][count];
+        coolTime = new double[count][count];
+        noise = new double[count][count];
+        streaks = new double[(int) ((radius - INNER_RADIUS) / PIXEL) + 1];
+        late = new double[streaks.length];
+    }
+
+    // x, y: the middle of the Dragon. way: see above.
+    public void start(double x, double y, int way, boolean isFire) {
+        this.way = way;
+        this.isFire = isFire;
+        canvas.setLayoutX(Math.round(x - middle));
+        canvas.setLayoutY(Math.round(y - middle));
+        canvas.setVisible(true);
+        coolAll();
+        makeNoise();
+        makeStreaks();
+    }
+
+    // The two rings at the red circle are always strong and right at the tail.
+    // The others are random, and shorter to the inside. Most third rings are a gap.
+    private void makeStreaks() {
+        int last = streaks.length - 1;
+        for (int ring = 0; ring <= last; ring++) {
+            double part = (double) ring / last; // from 0 inside to 1 outside
+            boolean isGap = ring % 3 == 0 && Math.random() < 0.8;
+            streaks[ring] = isGap ? 0 : part * (0.4 + 0.6 * Math.random());
+            late[ring] = POINT * (1 - part) + 25 * Math.random();
+            if (ring >= last - 1) {
+                streaks[ring] = 1;
+                late[ring] = 0;
+            }
+        }
     }
 
     public void hide() {
         canvas.setVisible(false);
     }
 
-    // An empty canvas with its middle at x, y
-    private GraphicsContext startDrawing(double x, double y) {
-        canvas.setVisible(true);
-        canvas.setLayoutX(Math.round(x - middle));
-        canvas.setLayoutY(Math.round(y - middle));
-        GraphicsContext gc = canvas.getGraphicsContext2D();
-        gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
-        return gc;
+    private void coolAll() {
+        for (int i = 0; i < count; i++) {
+            for (int j = 0; j < count; j++) {
+                heat[i][j] = 0;
+            }
+        }
     }
 
-    // How many degrees something at this angle is already past a square. way: see draw().
-    private double getBehind(double angle, int way, double squareX, double squareY) {
-        double squareAngle = Math.toDegrees(Math.atan2(squareY, squareX));
+    private void makeNoise() {
+        for (int i = 0; i < count; i++) {
+            for (int j = 0; j < count; j++) {
+                noise[i][j] = Math.random() * 2 - 1;
+            }
+        }
+    }
+
+    // The distance from the middle of the circle to the square i, j
+    private double getDistance(int i, int j) {
+        return Math.hypot(getPlace(i), getPlace(j));
+    }
+
+    private double getPlace(int i) {
+        return i * PIXEL - middle;
+    }
+
+    // How many degrees something at this angle is already past the square i, j
+    private double getBehind(double angle, int i, int j) {
+        double squareAngle = Math.toDegrees(Math.atan2(getPlace(j), getPlace(i)));
         return (way * (angle - squareAngle) % 360 + 360) % 360;
     }
 
-    // The wind before the spin. It turns faster and faster, and the three lines meet at the tail.
-    // angle: where the tail is, in degrees. progress: from 0 to 1. way: see draw().
-    public void drawWind(double x, double y, double angle, double progress, int way, boolean isFire) {
-        GraphicsContext gc = startDrawing(x, y);
+    // The wind before the spin. angle: where the tail is, in degrees. progress: from 0 to 1.
+    public void addWind(double angle, double progress) {
+        coolAll(); // only the new lines
         double left = 1 - progress * progress; // from 1 to 0, slow at first
-        drawLines(gc, angle - way * 360 * WIND_TURNS * left, 120 * left, WIND_LENGTH * (0.3 + 0.7 * progress), way,
-                isFire ? FIRE_COLORS : COLORS);
-    }
-
-    // angle: where the first line starts. gap: degrees from one line to the next.
-    private void drawLines(GraphicsContext gc, double angle, double gap, double length, int way, Color[] colors) {
-        for (double squareX = -middle; squareX < middle; squareX += PIXEL) {
-            for (double squareY = -middle; squareY < middle; squareY += PIXEL) {
-                double distance = Math.hypot(squareX, squareY);
-                for (int i = 0; i < WIND_RADIUS.length; i++) {
-                    double behind = getBehind(angle - way * gap * i, way, squareX, squareY);
-                    if (Math.abs(distance - WIND_RADIUS[i]) > PIXEL * 0.6 || behind >= length)
-                        continue;
-                    gc.setFill(colors[(int) (behind / length * colors.length)]);
-                    gc.fillRect(middle + squareX, middle + squareY, PIXEL, PIXEL);
+        double length = WIND_LENGTH * (0.3 + 0.7 * progress);
+        for (int line = 0; line < WIND_RADIUS.length; line++) {
+            double lineAngle = angle - way * (360 * WIND_TURNS + 120 * line) * left;
+            for (int i = 0; i < count; i++) {
+                for (int j = 0; j < count; j++) {
+                    double behind = getBehind(lineAngle, i, j);
+                    if (Math.abs(getDistance(i, j) - WIND_RADIUS[line]) <= PIXEL * 0.6 && behind < length)
+                        makeHot(i, j, 1 - behind / length, COOL_TIME);
                 }
             }
         }
     }
 
-    // The trail of the spin. x, y: the middle. angle: where the tail is now, in degrees.
-    // way: 1 if the tail turns clockwise, -1 if not. speed: from 0 to 1.
-    // isStart: in the first half of the spin, the lines of wind get shorter while the trail grows.
-    public void draw(double x, double y, double angle, int way, double speed, boolean isStart, boolean isFire) {
-        GraphicsContext gc = startDrawing(x, y);
-        Color[] colors = isFire ? FIRE_COLORS : COLORS;
-        if (isStart && speed < 0.25)
-            drawLines(gc, angle, 0, WIND_LENGTH * (1 - 4 * speed), way, colors);
-
-        double length = LENGTH * speed;
-        double widest = (radius - INNER_RADIUS) * (0.35 + 0.65 * speed);
-        for (double squareX = -middle; squareX < middle; squareX += PIXEL) {
-            for (double squareY = -middle; squareY < middle; squareY += PIXEL) {
-                double distance = Math.hypot(squareX, squareY);
+    // The tail moved to this angle. turned: how many degrees since the last time. speed: from 0 to 1.
+    public void addTail(double angle, double turned, double speed) {
+        for (int i = 0; i < count; i++) {
+            for (int j = 0; j < count; j++) {
+                double distance = getDistance(i, j);
                 if (distance < INNER_RADIUS || distance > radius)
                     continue;
 
-                double behind = getBehind(angle, way, squareX, squareY);
-                double age = behind / length; // from 0 at the tail to 1 at the end of the trail
-                double width = widest * (1 - age) * Math.min(0.15 + behind / POINT, 1);
-                if (behind > length || distance < radius - width)
+                double part = (distance - INNER_RADIUS) / (radius - INNER_RADIUS); // from 0 inside to 1 outside
+                int ring = (int) (part * (streaks.length - 1));
+                double behind = getBehind(angle - way * (isFire ? POINT * (1 - part) : late[ring]), i, j);
+                // A slow tail has a thin trail
+                if (behind > turned || part + noise[i][j] * 0.1 < 0.65 * (1 - speed))
                     continue;
 
-                gc.setFill(colors[(int) (Math.min(age, 0.99) * colors.length)]);
-                gc.fillRect(middle + squareX, middle + squareY, PIXEL, PIXEL);
+                double hot = 1 - 0.3 * behind / turned; // the tail was here a moment ago
+                // The inside is never as hot
+                if (isFire)
+                    makeHot(i, j, hot * (0.55 + 0.45 * part), getFlameTime(part));
+                else
+                    makeHot(i, j, hot * (0.8 + 0.2 * part), COOL_TIME * streaks[ring]);
+            }
+        }
+    }
+
+    // Seconds. All flames are different, and a few of them stay on the floor for longer.
+    private double getFlameTime(double part) {
+        if (Math.random() < 0.06)
+            return 0.45;
+        return COOL_TIME * (0.3 + 0.7 * part) * (0.6 + 0.6 * Math.random());
+    }
+
+    private void makeHot(int i, int j, double newHeat, double seconds) {
+        if (seconds <= 0)
+            return; // a gap
+        heat[i][j] = newHeat;
+        coolTime[i][j] = seconds;
+    }
+
+    // Called every frame: cool down and draw
+    public void update(double dt) {
+        flickerLeft -= dt;
+        if (isFire && flickerLeft <= 0) {
+            flickerLeft = FLICKER_TIME;
+            makeNoise();
+        }
+
+        Color[] colors = isFire ? FIRE_COLORS : COLORS;
+        double ragged = isFire ? 0.18 : 0.08;
+        GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        for (int i = 0; i < count; i++) {
+            for (int j = 0; j < count; j++) {
+                if (heat[i][j] <= 0)
+                    continue;
+                double shown = Math.min(heat[i][j] + noise[i][j] * ragged, 1);
+                if (shown > 0) {
+                    gc.setFill(colors[(int) Math.min((1 - shown) * colors.length, colors.length - 1)]);
+                    gc.fillRect(i * PIXEL, j * PIXEL, PIXEL, PIXEL);
+                }
+                heat[i][j] -= dt / coolTime[i][j];
             }
         }
     }
