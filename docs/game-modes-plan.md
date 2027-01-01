@@ -53,7 +53,7 @@ Every item belongs to one of five classes, from weakest to strongest:
 - `Stall.png`: a short wooden stall with a striped roof. Swords and a shield hang on the back wall, and two potions stand on the counter.
 - There is no seller on the battlefield. Mira only appears in the shop screen.
 - It is 88x70 pixels, on open floor at around x 431, y 286. It isn't solid, so the hero can't get stuck in it.
-- Her license allows use in games but not sharing the pictures as an asset pack, so only the one picture we use is in the project. Credit isn't required, but I'll add it to the README.
+- Her license allows use in games but not sharing the pictures as an asset pack, so only the pictures we use are in the project. Credit isn't required, but I'll add it to the README.
 
 ## Shop redesign in `docs/UI-Design.pdf` (done, pages 4 to 7)
 Only the PDF changes. The shop in the game stays as Setha built it, and Setha can use the new pages as the guide for rebuilding it. Same size, colors and pixel fonts as the other pages. The PDF grew from 7 to 9 pages.
@@ -64,7 +64,7 @@ Only the PDF changes. The shop in the game stays as Setha built it, and Setha ca
 
 **Shop page (redrawn)**
 - **Top:** Shop and Bag tabs, gold, and Close with the `E` key.
-- **Left:** Mira's big portrait (`assets/shop/Mira_Big.png`) under the striped stall roof, with a speech bubble: "Need a better sword?"
+- **Left:** Mira (in the game: `MiraView`, which moves and talks) under the striped stall roof, with a speech bubble: "Need a better sword?"
 - **Middle:** search box and a **Filters** button, then 6 item cards in 2 columns with picture, name and price. Items the hero can't afford have a grey price, and owned ones say "Owned".
 - **Right:** the selected item with a big picture, attack before and after, and the Buy button.
 - The next page shows the open Filters box: category, min and max price, min attack.
@@ -92,7 +92,7 @@ The PDF is shared, so tell the team.
 - `MainApp.java`: adds the mode screen, keeps the mode on Restart, handles `E` and `I` for each mode, gets the shop items from Setha's code. In Story, `I` shows Setha's `InventoryView` directly.
 - `model/Character.java`: adds `heal(int amount)`. The current `heal()` stays.
 
-**Pictures in `resources/assets/shop/`**: `Mira_Big.png`, `Stall.png` and `Power_Ring.png` (all already added).
+**Pictures in `resources/assets/shop/`**: `Mira_Big.png` (used in the PDF), `Mira_Faces.png` (used in the game), `Stall.png` and `Power_Ring.png` (all already added).
 
 **`README.md`** (shared, so tell the team): replace "Game Modes (planned)" with the real rules, and add the new files, keys and Mira credit.
 
@@ -105,8 +105,14 @@ Setha's and Lyfang's Java files aren't changed.
 - **Item classes:** add Common, Uncommon, Rare, Epic and Legendary to `Item`, and show the class on the cards, in the details and in the bag.
 - **Items and prices:** choose the items, their class, price and attack.
 - Rebuild the screens to match pages 5 to 7 of `docs/UI-Design.pdf`: Mira, item cards, details, filters and bag.
-- Pictures are ready in `assets/shop/` (`Mira_Big.png`, `Power_Ring.png`) and `assets/items/swords/`.
-- Use `Mira_Big.png` from the project, not the original download: the white spots in the hair and on the forehead are fixed only in ours.
+- Pictures are ready in `assets/shop/` (`Power_Ring.png`) and `assets/items/swords/`.
+- **Mira is ready to use:** `MiraView.java` (made by Sak) has her picture and her speech bubble. She breathes, blinks and talks, and greets the player by herself when the shop opens.
+  - Put her on the left side of the shop screen, under the striped roof: `private final MiraView mira = new MiraView();`. She needs 232x326 pixels.
+  - In `buy()`, call `mira.thankYou()` after a successful buy, and `mira.notEnoughGold()` when the hero can't afford the item.
+  - When the player selects an Epic or Legendary item, call `mira.admire()`.
+  - Draw the counter right below her, or a little over her lower edge, as in the PDF.
+  - The bag page has no Mira.
+  - To see her alone, run `mvn compile javafx:run -Dmain.class=com.arena.MiraTest` from `rpg-battle-arena/`.
 - Draw the roof stripes as separate solid blocks, not as a color gradient, so they stay sharp.
 - Keep using `ShopTest.java` to run only the shop and bag, without login or a battle. Update it for the new design:
   - window size 800x600, the same as the game (it is 720x600 now)
@@ -115,6 +121,7 @@ Setha's and Lyfang's Java files aren't changed.
   - run it from `rpg-battle-arena/` with `mvn compile javafx:run -Dmain.class=com.arena.ShopTest`
 
 **Sak: the game modes and the battle**
+- **Mira (done):** `MiraView.java`, `MiraTest.java` and `Mira_Faces.png`, for Setha's shop screen.
 - **Mode selection screen:** `ModeSelectView.java`, two cards (Endless and Story) shown after hero selection, in the same style as the hero cards.
 - **Endless:** `EndlessSpawner.java`, monsters get faster and stronger.
 - **Story:** `StorySpawner.java`, 3 waves, breaks between waves, and the Vampire's health bar.

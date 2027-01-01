@@ -107,6 +107,7 @@ rpg-battle-arena/
     │   │       ├── FireBallType.java # Normal, blue and big fireballs
     │   │       ├── SlamEffect.java  # Ground slam reach, shockwave, cracks
     │   │       ├── BlueFireEffect.java # Blinking outline and sparks of the Mage
+    │   │       ├── MiraView.java    # Shop seller: breathes, blinks, talks
     │   │       ├── GameOverView.java # Restart, Change hero & Quit screen after the hero dies
     │   │       ├── HeroSelectView.java # Choose Mage or Warrior after login
     │   │       └── Stamina.java      # Stamina amount + its bar
@@ -163,13 +164,14 @@ rpg-battle-arena/
 - **`FireBallType.java`** — The three kinds of Mage fireballs (normal, blue, big) with their picture and size.
 - **`SlamEffect.java`** — The circle on the floor for the Warrior's ground slam: first the reach, then the shockwave, cracks and flying stones.
 - **`BlueFireEffect.java`** — The blinking outline and the sparks around the Mage during the blue fire.
+- **`MiraView.java`** — Mira, the shop seller, with her speech bubble. She breathes, blinks, talks and reacts to what the player buys. She will be part of the new shop screen. `MiraTest.java` shows her alone: `mvn compile javafx:run -Dmain.class=com.arena.MiraTest`.
 - **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero of the same type), **Change hero** (back to the hero selection screen) and **Quit** buttons.
 - **`HeroSelectView.java`** — "Choose your hero" screen shown after login: a card for the Mage and the Warrior with idle animation, stats, special attack and a Play button (design: page 1 of `docs/UI-Design.pdf`, styled by `hero-select.css`).
 - **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 60 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `Mira_Faces.png` was edited from her original portraits. `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 
