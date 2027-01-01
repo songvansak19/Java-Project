@@ -1,9 +1,5 @@
 package com.arena.ui;
 
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Line;
-import javafx.scene.shape.StrokeLineCap;
-
 // The Vampire's special skill: wait -> pause and aim -> dash
 public class VampireDash {
     private final double FIRST_WAIT = 3; // seconds
@@ -21,16 +17,8 @@ public class VampireDash {
     private boolean isPausing = false;
     private boolean isDashing = false;
 
-    // Red line on the floor that shows where the dash will go
-    private Line warningLine = new Line();
-
-    public VampireDash() {
-        warningLine.setStroke(Color.RED);
-        warningLine.setStrokeWidth(40); // as wide as the Vampire
-        warningLine.setStrokeLineCap(StrokeLineCap.ROUND);
-        warningLine.setOpacity(0.2);
-        warningLine.setVisible(false);
-    }
+    // Red arrow on the floor that shows where the dash will go
+    private DashWarning warning = new DashWarning(MAX_LENGTH);
 
     public void updateWait(double dt) {
         waitTime -= dt;
@@ -42,20 +30,20 @@ public class VampireDash {
         if (waitTime > 0 || distance > START_RANGE)
             return false;
         aim(vampire, battleView);
-        return distanceLeft >= distance;
+        return distanceLeft >= distance - 20; // close enough to touch a hero who stands at a wall
     }
 
     public void start() {
         isPausing = true;
         pauseTime = PAUSE;
-        warningLine.setVisible(true);
+        warning.show();
     }
 
     public void stop() {
         isPausing = false;
         isDashing = false;
         waitTime = WAIT;
-        warningLine.setVisible(false);
+        warning.hide();
     }
 
     public void update(double dt, MonsterEntity vampire, BattleView battleView) {
@@ -63,10 +51,11 @@ public class VampireDash {
             if (pauseTime > LOCK_TIME)
                 aim(vampire, battleView);
             pauseTime -= dt;
+            drawWarning(vampire);
             if (pauseTime <= 0) {
                 isPausing = false;
                 isDashing = true;
-                warningLine.setVisible(false);
+                warning.hide();
             }
         } else if (isDashing) {
             double step = Math.min(SPEED * dt, distanceLeft);
@@ -90,16 +79,17 @@ public class VampireDash {
 
         final double STEP = 5;
         distanceLeft = 0;
-        while (distanceLeft < MAX_LENGTH && !battleView.hitsWall(x + Math.cos(angle) * (distanceLeft + STEP),
+        while (distanceLeft < MAX_LENGTH && !vampire.hitsWall(battleView, x + Math.cos(angle) * (distanceLeft + STEP),
                 y + Math.sin(angle) * (distanceLeft + STEP))) {
             distanceLeft += STEP;
         }
+    }
 
+    private void drawWarning(MonsterEntity vampire) {
+        double time = PAUSE - pauseTime;
         // The middle of the Vampire is 100 pixels from its corner
-        warningLine.setStartX(x + 100);
-        warningLine.setStartY(y + 100);
-        warningLine.setEndX(x + 100 + Math.cos(angle) * distanceLeft);
-        warningLine.setEndY(y + 100 + Math.sin(angle) * distanceLeft);
+        warning.draw(vampire.getX() + 100, vampire.getY() + 100, angle, distanceLeft, time, time / PAUSE,
+                pauseTime <= LOCK_TIME);
     }
 
     private double getHeroDistance(MonsterEntity vampire, BattleView battleView) {
@@ -120,7 +110,7 @@ public class VampireDash {
         return Math.cos(angle) < 0;
     }
 
-    public Line getWarningLine() {
-        return warningLine;
+    public DashWarning getWarning() {
+        return warning;
     }
 }

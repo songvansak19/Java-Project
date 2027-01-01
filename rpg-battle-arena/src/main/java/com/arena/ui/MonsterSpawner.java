@@ -18,6 +18,8 @@ public class MonsterSpawner {
     private final int KILLS_FOR_VAMPIRE = 10;
 
     // Distance in pixels from a new monster to the others
+    private final double MAX_WIDTH = 40; // size of the biggest monster, the Vampire
+    private final double MAX_HEIGHT = 52;
     private final double HERO_DISTANCE = 250;
     private final double MONSTER_DISTANCE = 80;
 
@@ -70,7 +72,7 @@ public class MonsterSpawner {
             x = Math.random() * (battleView.getMapWidth() - 200);
             y = Math.random() * (battleView.getMapHeight() - 200);
             tries++;
-        } while (battleView.hitsWall(x, y) || (tries < 50 && isTooClose(x, y)));
+        } while (battleView.hitsWall(x, y, MAX_WIDTH, MAX_HEIGHT) || (tries < 50 && isTooClose(x, y)));
 
         Monster data = battleService.createMonster(type);
         MonsterEntity monster = new MonsterEntity(data, x, y, 1, 1);

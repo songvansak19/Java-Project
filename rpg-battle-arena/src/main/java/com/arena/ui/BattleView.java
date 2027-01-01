@@ -75,6 +75,10 @@ public class BattleView extends Pane {
     private double blueFireLeft = 0;
     private BlueFireEffect blueFireEffect;
     private FireBallType fireBallType = FireBallType.NORMAL;
+    private final int BLUE_LAST_FRAME = 6; // blue shots skip the end of the staff swing
+
+    private boolean isHoldingMouse = false; // the Mage keeps shooting while it is held
+    private boolean isSpecialWaiting = false; // Q was pressed during a shot
 
     // Aiming arc around the player
     private Arc aimArc;
@@ -93,6 +97,8 @@ public class BattleView extends Pane {
     private ArrayList<FireBall> fireballs = new ArrayList<>();
 
     private MapView mapView = new MapView();
+
+    private FireParticles fireParticles = new FireParticles(getMapWidth(), getMapHeight());
 
     private Movement movement;
 
@@ -170,6 +176,8 @@ public class BattleView extends Pane {
         stunLabel.setVisible(false);
         blueFireEffect = new BlueFireEffect(imageView);
         getChildren().addAll(heroHpBar, imageView, blueFireEffect.getSparks(), stunLabel); // the Warrior jumps in front of the HP bar
+        getChildren().add(1, blueFireEffect.getCircle()); // on the floor, under everyone
+        getChildren().add(fireParticles.getCanvas());
         getTransforms().add(shake);
     }
 
@@ -221,6 +229,22 @@ public class BattleView extends Pane {
         }
     }
 
+    // The Mage keeps shooting while the left mouse button is held
+    private void keepAttacking() {
+        if (!(hero instanceof Mage) || isAttack)
+            return;
+        if (isSpecialWaiting) {
+            isSpecialWaiting = false;
+            trySpecialAttack();
+        }
+        if (isHoldingMouse)
+            tryAttack(); // does nothing if the Fire Ring just started
+    }
+
+    private boolean isBlueShot() {
+        return isAttack && fireBallType == FireBallType.BLUE;
+    }
+
     // Play the animation and aim at the mouse
     private void startAttack(String animation) {
         isAttack = true;
@@ -243,16 +267,13 @@ public class BattleView extends Pane {
         hasShot = true;
         slamEffect.start();
         shakeLeft = SHAKE_TIME;
-        boolean hasHit = false;
         for (MonsterEntity monster : monsters) {
             if (monster.isAlive() && isInSlam(monster)) {
                 hero.specialAttack(monster.getData());
                 monster.showHit();
-                hasHit = true;
+                hero.heal(); // 10 HP for each monster, up to full health
             }
         }
-        if (hasHit)
-            hero.heal(); // once, no matter how many monsters were hit
     }
 
     // True if the closest point of the monster is inside the circle
@@ -289,6 +310,8 @@ public class BattleView extends Pane {
                 double angle = 2 * Math.PI * i / FIRE_RING_COUNT; // spread around the circle
                 addFireBall(angle, FIRE_RING_RADIUS);
             }
+            fireParticles.addBlast(imageView.getLayoutX() + 100, imageView.getLayoutY() + 100);
+            shakeLeft = SHAKE_TIME / 2; // half as strong as the slam
             startBlueFire();
         } else {
             addFireBall(movement.getAttackAngle(), 0);
@@ -337,7 +360,10 @@ public class BattleView extends Pane {
     private void updateFireBalls(long now, double dt) {
         for (FireBall fireBall : fireballs) {
             fireBall.update(now, dt, mapView.getWalls(), monsters, hero);
-            if (!fireBall.isAlive()) {
+            if (fireBall.isAlive()) {
+                fireParticles.addTrail(fireBall, dt);
+            } else {
+                fireParticles.addExplosion(fireBall);
                 fireBall.removeFromPane(this);
             }
         }
@@ -434,6 +460,8 @@ public class BattleView extends Pane {
     // Stop the whole battle (used by the menu)
     public void pause() {
         isPaused = true;
+        isHoldingMouse = false;
+        isSpecialWaiting = false;
         movement.getKeys().clear(); // forget held keys
         loop.stop();
     }
@@ -489,8 +517,12 @@ public class BattleView extends Pane {
                 boolean firstPress = movement.getKeys().add(e.getCode());
                 if (e.getCode() == KeyCode.SHIFT && firstPress)
                     tryDash();
-                if (e.getCode() == KeyCode.Q && firstPress)
-                    trySpecialAttack();
+                if (e.getCode() == KeyCode.Q && firstPress) {
+                    if (isAttack)
+                        isSpecialWaiting = true; // the Mage uses it after this shot
+                    else
+                        trySpecialAttack();
+                }
             });
             scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode())); // Remove key when keyboard release
             // get all keyborad input event
@@ -499,11 +531,17 @@ public class BattleView extends Pane {
                     return;
                 saveMousePosition(e);
                 // Attack on the left mouse click
-                if (e.getButton() == MouseButton.PRIMARY)
+                if (e.getButton() == MouseButton.PRIMARY) {
+                    isHoldingMouse = true;
                     tryAttack();
+                }
                 // Also dash on right mouse click
                 if (e.getButton() == MouseButton.SECONDARY)
                     tryDash();
+            });
+            scene.setOnMouseReleased(e -> {
+                if (e.getButton() == MouseButton.PRIMARY)
+                    isHoldingMouse = false;
             });
         }
         // Start the animation loop and timer from the below AnimationTimer class
@@ -541,6 +579,7 @@ public class BattleView extends Pane {
                 monsterEntity.update(gameTime, dt, hero, BattleView.this);
             }
             updateFireBalls(gameTime, dt);
+            fireParticles.update(dt);
             monsters.removeIf(monster -> monster.isRemoved());
 
             // Update player hp bar
@@ -556,12 +595,16 @@ public class BattleView extends Pane {
             } else if (isAttack) {
                 if (heroAnim.isFinished()) {
                     isAttack = false;
+                } else if (isBlueShot() && heroAnim.getFrameIndex() >= BLUE_LAST_FRAME) {
+                    isAttack = false;
+                    heroAnim.switchAnimation("idle", true); // so the next shot can start
                 }
             } else if (isWalking() && !isStunned()) {
                 heroAnim.switchAnimation("walk", true);
             } else {
                 heroAnim.switchAnimation("idle", true);
             }
+            keepAttacking();
             heroAnim.setFrameTime(getHeroFrameTime());
             heroAnim.update(gameTime);
             shootFireBalls();
@@ -582,17 +625,19 @@ public class BattleView extends Pane {
     private long getHeroFrameTime() {
         if (isSlamming())
             return 95; // the 10 pictures take about 1 second
+        if (isBlueShot())
+            return 30; // 2 times faster than a normal shot
         if (hero instanceof Mage && isAttack)
             return isSpecial ? 70 : 45;
         return 100;
     }
 
-    // True if a character standing at x, y would touch a wall
-    public boolean hitsWall(double x, double y) {
-        double left = x + (200 - HITBOX_W) / 2.0;
-        double top = y + (200 - HITBOX_H) / 2.0;
+    // True if a character of this size standing at x, y would touch a wall
+    public boolean hitsWall(double x, double y, double width, double height) {
+        double left = x + (200 - width) / 2.0;
+        double top = y + (200 - height) / 2.0;
         for (Rectangle wall : mapView.getWalls()) {
-            if (wall.intersects(left, top, HITBOX_W, HITBOX_H))
+            if (wall.intersects(left, top, width, height))
                 return true;
         }
         return false;

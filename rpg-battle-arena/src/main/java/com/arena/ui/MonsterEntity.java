@@ -103,6 +103,7 @@ public class MonsterEntity {
         speed = 200;
         hitFrame = 6;
         attackFrameTime = 60;
+        hitboxHeight = 32; // it is shorter than the others
 
         addAnimation("idle", "enemies-skeleton1_idle.png", SIZE);
         addAnimation("walk", "enemies-skeleton1_movement.png", SIZE);
@@ -111,9 +112,10 @@ public class MonsterEntity {
         addAnimation("hurt", "Skeleton_Hurt.png", SIZE);
         addAnimation("death", "enemies-skeleton1_death.png", SIZE);
 
-        // The Skeleton image is smaller than 200x200, so move it to the center
+        // The Skeleton image is smaller than 200x200, so move it to the center.
+        // Its body is drawn 10 pixels too low in the image, so move it up into the hitbox.
         imageView.setTranslateX((200 - SIZE) / 2);
-        imageView.setTranslateY((200 - SIZE) / 2);
+        imageView.setTranslateY((200 - SIZE) / 2 - 10);
     }
 
     // Mini boss: bigger than the hero, and it can dash
@@ -133,9 +135,9 @@ public class MonsterEntity {
         addAnimation("hurt", "Vampire_Hurt.png", SIZE);
         addAnimation("death", "enemies-vampire_death.png", SIZE);
 
-        // The Vampire image is smaller than 200x200, so move it to the center
+        // Same as the Skeleton, but its body is drawn 8 pixels too low
         imageView.setTranslateX((200 - SIZE) / 2);
-        imageView.setTranslateY((200 - SIZE) / 2);
+        imageView.setTranslateY((200 - SIZE) / 2 - 8);
     }
 
     private void addAnimation(String name, String fileName, double size) {
@@ -146,7 +148,7 @@ public class MonsterEntity {
         this.pane = pane;
         pane.getChildren().addAll(imageView, hitbox, attackHitbox, hpBar);
         if (dash != null)
-            pane.getChildren().add(1, dash.getWarningLine()); // on the floor, under everyone
+            pane.getChildren().add(1, dash.getWarning().getCanvas()); // on the floor, under everyone
     }
 
     public void removeFromPane(long now) {
@@ -154,7 +156,7 @@ public class MonsterEntity {
         if (isDead && animator.isFinished() && now - lastTime >= 3_000_000_000L) {
             pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
             if (dash != null)
-                pane.getChildren().remove(dash.getWarningLine());
+                pane.getChildren().remove(dash.getWarning().getCanvas());
             isRemoved = true;
         }
     }
@@ -337,6 +339,11 @@ public class MonsterEntity {
         return 100;
     }
 
+    // True if this monster would touch a wall at x, y. Uses its own hitbox size.
+    public boolean hitsWall(BattleView battleView, double x, double y) {
+        return battleView.hitsWall(x, y, hitboxWidth, hitboxHeight);
+    }
+
     // Walk straight to the hero. If a wall is in the way, walk along it and around its end.
     private void walkToHero(double dx, double dy, double dist, double step, BattleView battleView) {
         double x = imageView.getLayoutX();
@@ -351,17 +358,17 @@ public class MonsterEntity {
 
         double moveX = 0;
         double moveY = 0;
-        if (battleView.hitsWall(x, aheadY)) { // wall above or below: walk left or right
+        if (hitsWall(battleView, x, aheadY)) { // wall above or below: walk left or right
             if (sideX == 0)
                 sideX = dirX; // keep this side until the end of the wall
             sideY = 0;
             moveX = sideX * step;
-        } else if (battleView.hitsWall(aheadX, y)) { // wall on the left or right: walk up or down
+        } else if (hitsWall(battleView, aheadX, y)) { // wall on the left or right: walk up or down
             if (sideY == 0)
                 sideY = dirY;
             sideX = 0;
             moveY = sideY * step;
-        } else if (battleView.hitsWall(aheadX, aheadY)) { // at a corner: turn around it
+        } else if (hitsWall(battleView, aheadX, aheadY)) { // at a corner: turn around it
             if (sideY != 0)
                 moveX = dirX * step;
             else
@@ -373,7 +380,7 @@ public class MonsterEntity {
             moveY = (dy / dist) * step;
         }
 
-        if (!battleView.hitsWall(x + moveX, y + moveY)) {
+        if (!hitsWall(battleView, x + moveX, y + moveY)) {
             imageView.setLayoutX(x + moveX);
             imageView.setLayoutY(y + moveY);
         }

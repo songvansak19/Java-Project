@@ -99,6 +99,28 @@ public class FireBall {
         return hitbox.getBoundsInParent().intersects(other.getBoundsInParent());
     }
 
+    // The middle of the flame's head
+    public double getX() {
+        return hitbox.getLayoutX() + hitbox.getWidth() / 2;
+    }
+
+    public double getY() {
+        return hitbox.getLayoutY() + hitbox.getHeight() / 2;
+    }
+
+    // The end of the flame, behind the head
+    public double getTailX() {
+        return getX() - vx * 0.08;
+    }
+
+    public double getTailY() {
+        return getY() - vy * 0.08;
+    }
+
+    public FireBallType getType() {
+        return type;
+    }
+
     public boolean isAlive() {
         return alive;
     }
