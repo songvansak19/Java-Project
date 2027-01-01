@@ -38,7 +38,7 @@ public class MainApp extends Application {
     private final double SCALEY = 1;
 
     // Change to false to play as the Warrior
-    private final boolean PLAY_AS_MAGE = true;
+    private final boolean PLAY_AS_MAGE = false;
 
     private final int SCREEN_W = 800;
     private final int SCREEN_H = 600;

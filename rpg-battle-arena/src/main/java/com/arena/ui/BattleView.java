@@ -46,9 +46,16 @@ public class BattleView extends Pane {
 
     // Stamina
     private Stamina dashStamina = new Stamina("#3aa0ff");
-    private Stamina fireStamina = new Stamina("#ff9a2e"); // only used by the Mage
+    private Stamina attackStamina = new Stamina("#ff9a2e");
     private final double DASH_COST = 30;
     private final double FIREBALL_COST = 15;
+    private final double POWER_STRIKE_COST = 30;
+    private final double FIRE_RING_COST = 60;
+
+    // Special attacks (Q key)
+    private final double POWER_STRIKE_SIZE = 70; // width and height of the hit area
+    private final int FIRE_RING_COUNT = 8; // number of fireballs
+    private final double FIRE_RING_RADIUS = 20; // how far from the Mage they start
 
     // Aiming arc around the player
     private Arc aimArc;
@@ -66,8 +73,9 @@ public class BattleView extends Pane {
     private Movement movement;
 
     private boolean isAttack = false;
+    private boolean isSpecial = false; // true if the current attack is the special attack
     private boolean isDead = false;
-    private boolean hasShot = false; // one fireball per attack
+    private boolean hasShot = false; // shoot only once per attack
 
     private boolean isPaused = false; // true while the menu is open
 
@@ -136,6 +144,7 @@ public class BattleView extends Pane {
         heroAnim.addAnimation("idle", new Image("assets/heroes/Soldier_Idle.png", 0, 200, true, false));
         heroAnim.addAnimation("walk", new Image("assets/heroes/Soldier_Walk.png", 0, 200, true, false));
         heroAnim.addAnimation("attack", new Image("assets/heroes/Soldier_Attack01.png", 0, 200, true, false));
+        heroAnim.addAnimation("special", new Image("assets/heroes/Soldier_Attack02.png", 0, 200, true, false));
         heroAnim.addAnimation("death", new Image("assets/heroes/Soldier_Death.png", 0, 200, true, false));
     }
 
@@ -147,6 +156,7 @@ public class BattleView extends Pane {
         heroAnim.addAnimation("idle", standing);
         heroAnim.addAnimation("walk", walk);
         heroAnim.addAnimation("attack", new Image("assets/heroes/Mage_Attack.png", 0, MAGE_SIZE, true, false));
+        heroAnim.addAnimation("special", new Image("assets/heroes/Mage_Special.png", 0, MAGE_SIZE, true, false));
         heroAnim.addAnimation("death", new Image("assets/heroes/Mage_Death.png", 0, MAGE_SIZE, true, false));
 
         // The Mage image is smaller than 200x200, so move it to the center
@@ -154,16 +164,69 @@ public class BattleView extends Pane {
         imageView.setTranslateY((200 - MAGE_SIZE) / 2.0);
     }
 
-    // The Mage shoots one fireball when the staff glows (frame 4)
-    private void shootFireBall() {
-        if (hero instanceof Mage && isAttack && !hasShot && heroAnim.getFrameIndex() == 4) {
-            hasShot = true;
-            double centerX = imageView.getLayoutX() + 100;
-            double centerY = imageView.getLayoutY() + 100;
-            FireBall fireBall = new FireBall(centerX, centerY, movement.getAttackAngle());
-            fireballs.add(fireBall);
-            fireBall.addToPane(this);
+    // Left click: the normal attack
+    private void tryAttack() {
+        if (isAttack || isDead)
+            return;
+        // The Mage pays stamina for each fireball, the Warrior attacks for free
+        if (hero instanceof Mage && !attackStamina.use(FIREBALL_COST))
+            return;
+        startAttack("attack");
+        isSpecial = false;
+        setAttackSize(HITBOX_W, HITBOX_H);
+    }
+
+    // Q key: Fire Ring for the Mage, Power Strike for the Warrior
+    private void trySpecialAttack() {
+        if (isAttack || isDead)
+            return;
+        double cost = hero instanceof Mage ? FIRE_RING_COST : POWER_STRIKE_COST;
+        if (!attackStamina.use(cost))
+            return;
+        startAttack("special");
+        isSpecial = true;
+        setAttackSize(POWER_STRIKE_SIZE, POWER_STRIKE_SIZE);
+    }
+
+    // Play the animation and aim at the mouse
+    private void startAttack(String animation) {
+        isAttack = true;
+        hasShot = false;
+        heroAnim.switchAnimation(animation, false);
+        Point2D mouse = sceneToLocal(mouseX, mouseY);
+        movement.setMousePos(mouse.getX(), mouse.getY());
+    }
+
+    // The area where the Warrior's sword hits
+    private void setAttackSize(double width, double height) {
+        attackHitbox.setWidth(width);
+        attackHitbox.setHeight(height);
+    }
+
+    // The Mage shoots when the staff glows (frame 4), or hits the floor (frame 5)
+    private void shootFireBalls() {
+        int shootFrame = isSpecial ? 5 : 4;
+        if (!(hero instanceof Mage) || !isAttack || hasShot || heroAnim.getFrameIndex() != shootFrame)
+            return;
+
+        hasShot = true;
+        if (isSpecial) {
+            for (int i = 0; i < FIRE_RING_COUNT; i++) {
+                double angle = 2 * Math.PI * i / FIRE_RING_COUNT; // spread around the circle
+                addFireBall(angle, FIRE_RING_RADIUS);
+            }
+        } else {
+            addFireBall(movement.getAttackAngle(), 0);
         }
+    }
+
+    // distance: how far from the Mage the fireball starts
+    private void addFireBall(double angle, double distance) {
+        double x = imageView.getLayoutX() + 100 + Math.cos(angle) * distance;
+        double y = imageView.getLayoutY() + 100 + Math.sin(angle) * distance;
+        FireBall fireBall = new FireBall(x, y, angle);
+        fireballs.add(fireBall);
+        fireBall.addToPane(this);
     }
 
     private void updateFireBalls(long now, double dt) {
@@ -188,20 +251,11 @@ public class BattleView extends Pane {
         }
     }
 
-    // The Mage pays stamina for each attack, the Warrior attacks for free
-    private boolean hasAttackStamina() {
-        if (hero instanceof Mage) {
-            return fireStamina.use(FIREBALL_COST);
-        }
-        return true;
-    }
-
     // Labels and bars for the corner of the screen (added in MainApp)
     public VBox getStaminaBox() {
-        VBox box = new VBox(4, whiteLabel("Dash"), dashStamina.getBar());
-        if (hero instanceof Mage) {
-            box.getChildren().addAll(whiteLabel("Fireball"), fireStamina.getBar());
-        }
+        String attackName = hero instanceof Mage ? "Fireball / Fire Ring (Q)" : "Power Strike (Q)";
+        VBox box = new VBox(4, whiteLabel("Dash (Shift)"), dashStamina.getBar(),
+                whiteLabel(attackName), attackStamina.getBar());
         box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         box.setMouseTransparent(true); // clicks go through to the game
         return box;
@@ -216,7 +270,7 @@ public class BattleView extends Pane {
     // Refill both bars
     private void updateStamina(double dt) {
         dashStamina.update(dt);
-        fireStamina.update(dt);
+        attackStamina.update(dt);
     }
 
     // The arc points at the mouse, or at the clicked direction while attacking
@@ -295,20 +349,18 @@ public class BattleView extends Pane {
                 boolean firstPress = movement.getKeys().add(e.getCode());
                 if (e.getCode() == KeyCode.SHIFT && firstPress)
                     tryDash();
+                if (e.getCode() == KeyCode.Q && firstPress)
+                    trySpecialAttack();
             });
             scene.setOnKeyReleased(e -> movement.getKeys().remove(e.getCode())); // Remove key when keyboard release
             // get all keyborad input event
             scene.setOnMousePressed(e -> {
                 if (isPaused)
                     return;
+                saveMousePosition(e);
                 // Attack on the left mouse click
-                if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDead && hasAttackStamina()) {
-                    isAttack = true;
-                    hasShot = false;
-                    heroAnim.switchAnimation("attack", false);
-                    Point2D pos = sceneToLocal(e.getSceneX(), e.getSceneY());
-                    movement.setMousePos(pos.getX(), pos.getY());
-                }
+                if (e.getButton() == MouseButton.PRIMARY)
+                    tryAttack();
                 // Also dash on right mouse click
                 if (e.getButton() == MouseButton.SECONDARY)
                     tryDash();
@@ -384,10 +436,9 @@ public class BattleView extends Pane {
             } else {
                 heroAnim.switchAnimation("idle", true);
             }
-            // The Mage attacks about 2x faster than the normal animation speed
-            heroAnim.setFrameTime(hero instanceof Mage && isAttack ? 45 : 100);
+            heroAnim.setFrameTime(getHeroFrameTime());
             heroAnim.update(gameTime);
-            shootFireBall();
+            shootFireBalls();
 
             if (!isDead && hero.getAttack() > 0)
                 movement.update(dt, isAttack);
@@ -396,6 +447,13 @@ public class BattleView extends Pane {
             updateGameOver(dt);
         }
     };
+
+    // Milliseconds per picture: the Mage attacks faster than the normal animation speed
+    private long getHeroFrameTime() {
+        if (hero instanceof Mage && isAttack)
+            return isSpecial ? 70 : 45;
+        return 100;
+    }
 
     // True if a character standing at x, y would touch a wall
     public boolean hitsWall(double x, double y) {
@@ -439,6 +497,10 @@ public class BattleView extends Pane {
 
     public boolean isAttack() {
         return isAttack;
+    }
+
+    public boolean isSpecial() {
+        return isSpecial;
     }
 
     public boolean isDead() {

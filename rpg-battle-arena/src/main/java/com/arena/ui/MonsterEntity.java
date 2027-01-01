@@ -91,10 +91,10 @@ public class MonsterEntity {
         addAnimation("death", "Orc_Death.png", 200);
     }
 
-    // Weak but a bit faster than the player
+    // Weak but faster than the player
     private void loadSkeleton() {
         final double SIZE = 64;
-        speed = 110;
+        speed = 200;
         hitFrame = 6;
         attackFrameTime = 60;
 
@@ -102,7 +102,7 @@ public class MonsterEntity {
         addAnimation("walk", "enemies-skeleton1_movement.png", SIZE);
         addAnimation("attack", "enemies-skeleton1_attack.png", SIZE);
         addAnimation("spec_attack", "enemies-skeleton1_attack.png", SIZE); // it has only one attack image
-        addAnimation("hurt", "enemies-skeleton1_take_damage.png", SIZE);
+        addAnimation("hurt", "Skeleton_Hurt.png", SIZE);
         addAnimation("death", "enemies-skeleton1_death.png", SIZE);
 
         // The Skeleton image is smaller than 200x200, so move it to the center
@@ -128,7 +128,7 @@ public class MonsterEntity {
     }
 
     public void update(long now, double dt, Character hero, BattleView battleView) {
-        animator.setFrameTime(isAttack ? attackFrameTime : 100);
+        animator.setFrameTime(getFrameTime());
         animator.update(now);
 
         double dx = battleView.getImageView().getLayoutX() - imageView.getLayoutX();
@@ -181,11 +181,17 @@ public class MonsterEntity {
             isAttack = false;
             if (!wasHit) {
                 wasHit = true;
-                hero.attack(data);
+                if (battleView.isSpecial()) {
+                    hero.specialAttack(data);
+                } else {
+                    hero.attack(data);
+                }
                 hpBar.setProgress((double) data.getHp() / data.getMaxHp());
             }
         } else if ("idle".equals(animator.getCurrentName()) && !animator.isFinished()) {
             // Just spawned: wait for the idle animation to finish
+        } else if ("hurt".equals(animator.getCurrentName()) && !animator.isFinished()) {
+            // Just got hit: wait for the hurt animation to finish
         } else if (isAttack) {
             if (animator.isFinished()) {
                 isAttack = false;
@@ -223,6 +229,15 @@ public class MonsterEntity {
             wasHit = false;
     }
 
+    // Milliseconds per picture
+    private long getFrameTime() {
+        if (isAttack)
+            return attackFrameTime;
+        if ("hurt".equals(animator.getCurrentName()))
+            return 60;
+        return 100;
+    }
+
     // Walk straight to the hero. If a wall is in the way, walk along it and around its end.
     private void walkToHero(double dx, double dy, double dist, double step, BattleView battleView) {
         double x = imageView.getLayoutX();
@@ -231,7 +246,7 @@ public class MonsterEntity {
         int dirY = dy < 0 ? -1 : 1;
 
         // Look a few pixels ahead (always more than one step)
-        final double LOOK_AHEAD = 6;
+        final double LOOK_AHEAD = 12;
         double aheadX = x + dirX * LOOK_AHEAD;
         double aheadY = y + dirY * LOOK_AHEAD;
 

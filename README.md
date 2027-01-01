@@ -53,9 +53,9 @@ A Java + JavaFX real-time RPG Battle Arena team project built for **PDI2026 (AIE
 ## OOP & Data Structures Used
 
 - **Encapsulation:** Private fields with getters/setters and validation across all model classes.
-- **Abstraction:** Abstract `Character` base class with abstract `useSpecialSkill()` method.
+- **Abstraction:** Abstract `Character` base class with abstract `specialAttack()` method.
 - **Inheritance:** `Warrior`, `Mage`, and `Monster` extend `Character`.
-- **Polymorphism:** `attack()` and `useSpecialSkill()` behave differently for each subclass during combat.
+- **Polymorphism:** `attack()` and `specialAttack()` behave differently for each subclass during combat.
 - **Design Pattern:** Factory method in `BattleService` to spawn preset monsters by difficulty.
 - **Data Structures:** `ArrayList` (storing heroes/items), `HashMap` (fast lookup by username/item ID & duplicate checks), and sorting/`PriorityQueue` (leaderboard ranking).
 
@@ -119,10 +119,10 @@ rpg-battle-arena/
 
 ### 2. `src/main/java/com/arena/model/` — OOP Data Classes
 - **`User.java`** *(Encapsulation)* — Fields: `username`, `passwordHash`. Methods: constructor, getters, `toCsvLine()`, `fromCsvLine()`.
-- **`Character.java`** *(Abstract Base Class — Abstraction & Encapsulation)* — Fields: `name`, `hp`, `maxHp`, `attack`. Methods: `attack(target)`, `takeDamage(amount)`, `isAlive()`, and `abstract int useSpecialSkill(target)`.
-- **`Warrior.java`** *(extends `Character` — Inheritance & Polymorphism)* — High HP (`150`), balanced Attack (`20`). Overrides `useSpecialSkill()` (*Power Strike*: `1.5x` damage + heal `10` HP). Also tracks `ownerUsername`, `gold`, `wins`, and `equippedItemName`.
-- **`Mage.java`** *(extends `Character` — Inheritance & Polymorphism)* — Lower HP (`100`), high Attack (`30`). Overrides `useSpecialSkill()` (*Fireball*: `2x` damage).
-- **`Monster.java`** *(extends `Character` — Inheritance & Polymorphism)* — Field: `rewardGold`. Overrides `useSpecialSkill()` (*Savage Bite*: `1.3x` damage).
+- **`Character.java`** *(Abstract Base Class — Abstraction & Encapsulation)* — Fields: `name`, `hp`, `maxHp`, `attack`. Methods: `attack(target)`, `takeDamage(amount)`, `isAlive()`, and `abstract int specialAttack(target)`.
+- **`Warrior.java`** *(extends `Character` — Inheritance & Polymorphism)* — High HP (`150`), balanced Attack (`20`). Overrides `specialAttack()` (*Power Strike*: `1.5x` damage + heal `10` HP for each monster hit). Also tracks `ownerUsername`, `gold`, `wins`, and `equippedItemName`.
+- **`Mage.java`** *(extends `Character` — Inheritance & Polymorphism)* — Lower HP (`100`), high Attack (`30`). Overrides `specialAttack()` (*Fireball* and *Fire Ring*: `2x` damage).
+- **`Monster.java`** *(extends `Character` — Inheritance & Polymorphism)* — Field: `rewardGold`. Overrides `specialAttack()` (*Savage Bite*: `1.3x` damage).
 - **`Item.java`** *(Encapsulation)* — Fields: `id`, `name`, `category`, `price`, `bonusAtk`. Methods: getters/setters, `toCsvLine()`, `fromCsvLine()`, `toString()`.
 
 ### 3. `src/main/java/com/arena/storage/` — File I/O
@@ -141,15 +141,15 @@ rpg-battle-arena/
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
 - **`BattleView.java`** — Arena background + Hero/Monster `ImageView` sprites, `ProgressBar` HP bars, keyboard & mouse controls, and an `AnimationTimer` game loop that updates movement, attacks, monsters and sprite animations every frame.
 - **`FireBall.java`** — Animated projectile for the hero's special attack: flies toward an angle, damages the first living monster it touches, and disappears on hitting a monster or wall.
-- **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle.
+- **Hero choice & controls** — For now the hero is set in code with `PLAY_AS_MAGE` in `MainApp` (`true` = Mage, `false` = Warrior) until `DashboardView` is ready. Left click attacks toward the mouse: Warrior swings a sword, Mage shoots a fireball. `Q` uses the special attack: the Warrior's **Power Strike** hits every monster in a wide area, and the Mage's **Fire Ring** shoots 8 fireballs in all directions. A white arc around the hero shows the aiming direction. Shift or right click dashes while moving. `I` opens the Shop/Bag menu and pauses the battle.
 - **`MapView.java`** — Draws the arena from a number grid. It has two inner walls (numbers 7, 8, 9), a closed block (7, 8, 9 above 10, 11, 12) and a column that block heroes, monsters and fireballs. Monsters walk around them and never spawn inside a wall.
-- **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but a bit faster than the player. About 60% of spawns are Skeletons.
+- **`MonsterEntity.java`** — A monster in the arena: picture, movement, attacks and HP bar. `loadOrc()` and `loadSkeleton()` set what is different for each one. The Orc is slow but strong; the Skeleton is weak but faster than the player. About 60% of spawns are Skeletons.
 - **`GameOverView.java`** — Screen shown 1 second after the hero dies, with **Restart** (new battle with a new hero) and **Quit** buttons.
-- **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and fireballs (Mage, 15 each). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
+- **`Stamina.java`** — Stamina bar, shown in the bottom left corner, used for dashing (both heroes, 30 per dash) and attacks (Mage: 15 per fireball, 60 per Fire Ring; Warrior: 30 per Power Strike). Each bar holds 100 and regrows 25 per second after a 0.5 second pause.
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png` was made for this project from the Mage sprite.
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png`, `Mage_Special.png` and `Skeleton_Hurt.png` were made for this project from the original sprites.
 
 ---
 

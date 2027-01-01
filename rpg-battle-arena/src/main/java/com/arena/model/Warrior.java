@@ -31,8 +31,10 @@ public class Warrior extends Character {
         this.equippedItemName = equippedItemName;
     }
 
+    // Power Strike: 1.5x damage, and heals the Warrior a little
     @Override
     public int specialAttack(Character target) {
+        heal();
         target.takeDamage((int) (attack * 1.5));
         return (int) (attack * 1.5);
     }
