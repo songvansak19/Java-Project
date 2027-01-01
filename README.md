@@ -23,6 +23,13 @@ A Java + JavaFX real-time RPG Battle Arena team project built for **PDI2026 (AIE
 4. **Earn Gold & Upgrade:** Winning awards **Gold** and **+1 Win**. Search and filter the **Item Shop** to buy gear that boosts Attack, and climb the **Leaderboard**.
 5. **Auto-Save:** Accounts, heroes, and shop items persist automatically via File I/O (CSV).
 
+### Game Modes (planned)
+
+- **Endless:** Monsters keep coming until the hero dies. The current battle already works this way.
+- **Story:** Win by clearing 3 waves, with the Vampire as the boss in the last one. A shop appears on the battlefield between waves. Not built yet.
+
+Full plan: [docs/game-modes-plan.md](docs/game-modes-plan.md)
+
 ---
 
 ## Project Features
@@ -156,7 +163,7 @@ rpg-battle-arena/
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 
