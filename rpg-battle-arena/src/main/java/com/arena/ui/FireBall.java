@@ -23,18 +23,13 @@ public class FireBall {
 
     // x, y is the center of the flame's head, angle is in radians (from Math.atan2)
     public FireBall(double x, double y, double angle, FireBallType type) {
-        this(x, y, angle, type, SPEED);
-    }
-
-    // The Dragon's fireball has its own speed
-    public FireBall(double x, double y, double angle, FireBallType type, double speed) {
         this.type = type;
         double size = type.getSize();
         double hitboxSize = size / 3;
         double headOffset = size / 4; // distance from sprite center to the flame's head
 
-        vx = Math.cos(angle) * speed;
-        vy = Math.sin(angle) * speed;
+        vx = Math.cos(angle) * SPEED;
+        vy = Math.sin(angle) * SPEED;
 
         imageView = new ImageView(type.getImage());
         imageView.setSmooth(false);

@@ -1,8 +1,8 @@
 package com.arena.ui;
 
 // The Dragon gets away from a hero who stays near for too long, or who hides behind a wall:
-// crouch -> take off, the wind pushes the hero -> fly and shoot a fireball -> land.
-// Then it breathes fire (see DragonEntity).
+// crouch -> take off, the wind pushes the hero -> hover and breathe fire for a moment -> land.
+// Then it breathes fire again, this time longer (see DragonEntity).
 // It lands as far away as its fire can reach.
 public class DragonLeap {
     private final double NEAR_TIME = 5; // seconds
@@ -10,7 +10,7 @@ public class DragonLeap {
     private final double HIDE_RANGE = 300; // a hero who hides behind a wall this close counts as near
 
     private final double CROUCH_TIME = 0.35;
-    private final double FLY_TIME = 0.8;
+    private final double FLY_TIME = 1.2;
     private final double LAND_TIME = 0.15;
     private final double HEIGHT = 110; // pixels
     private final double WIND = 50; // pushes the hero 1 tile
@@ -18,13 +18,17 @@ public class DragonLeap {
     // How far from the hero it lands, in pixels
     private double farthest = DragonBreath.RANGE;
     private final double NEAREST = 170;
-    private final double MAX_UP_DOWN = 255; // so the player can always see the Dragon
+    // So the player can always see the Dragon. Above the hero it is less, because it also hovers higher.
+    private final double MAX_UP = 140;
+    private final double MAX_DOWN = 255;
 
     private double nearTime = 0;
     private double time = 0; // seconds since the crouch started
     private double startX, startY, endX, endY; // where it takes off and lands
     private boolean isActive = false;
     private boolean isAngry = false;
+
+    private DragonBurst burst = new DragonBurst();
 
     // From now on, get away sooner and farther
     public void becomeAngry() {
@@ -59,6 +63,7 @@ public class DragonLeap {
     public void stop() {
         isActive = false;
         nearTime = 0;
+        burst.stop();
     }
 
     public void update(double dt, DragonEntity dragon, BattleView battleView) {
@@ -68,11 +73,18 @@ public class DragonLeap {
             if (!wasInAir) {
                 chooseSpot(dragon, battleView);
                 dragon.takeOff(battleView, WIND);
+                burst.start();
             }
-            double way = (time - CROUCH_TIME) / FLY_TIME; // from 0 to 1
+            double part = (time - CROUCH_TIME) / FLY_TIME; // from 0 to 1
+            double way = 1 - (1 - part) * (1 - part); // fast at first, so it is almost there before the fire
             dragon.moveTo(startX + (endX - startX) * way, startY + (endY - startY) * way);
-            double height = 4 * way * (1 - way); // from 0 to 1 and back to 0
+            // From 0 to 1 and back to 0. The power of 4 makes it stay up longer: fast up, hover, fast down.
+            double height = 1 - Math.pow(2 * part - 1, 4);
             dragon.setHeight(HEIGHT * height, 0.8 - 0.3 * height);
+            if (battleView.isDead())
+                burst.stop();
+            else if (burst.isActive())
+                burst.update(dt, dragon, battleView);
         } else if (wasInAir) {
             dragon.moveTo(endX, endY);
             dragon.touchDown(battleView);
@@ -111,7 +123,8 @@ public class DragonLeap {
                     double x = heroX + Math.cos(angle) * distance;
                     double y = heroY + Math.sin(angle) * distance;
                     boolean isFree = !dragon.hitsWall(battleView, x - 100, y - 100);
-                    if (isFree && Math.abs(y - heroY) <= MAX_UP_DOWN && battleView.canSee(x, y, heroX, heroY)) {
+                    boolean isOnScreen = y >= heroY - MAX_UP && y <= heroY + MAX_DOWN;
+                    if (isFree && isOnScreen && battleView.canSee(x, y, heroX, heroY)) {
                         endX = x - 100;
                         endY = y - 100;
                         return;
@@ -130,19 +143,30 @@ public class DragonLeap {
         return isActive && time >= CROUCH_TIME && time < CROUCH_TIME + FLY_TIME;
     }
 
-    // Which of the 8 "Leap" pictures to show
-    public int getPicture(DragonFireBall fireBall) {
+    // Which of the 12 "Leap" pictures to show
+    public int getPicture() {
         if (time < CROUCH_TIME)
             return time < CROUCH_TIME / 2 ? 0 : 1;
         double airTime = time - CROUCH_TIME; // seconds since the take-off
         if (airTime < 0.12)
             return 2; // the wings push down
         if (airTime >= FLY_TIME)
-            return 7; // landing
-        if (fireBall.isMouthOpen())
-            return 4; // shoot
-        if (fireBall.isFlying())
-            return 5 + (int) (time / 0.12) % 2; // glide
-        return 3; // before the shot, the head goes back and the chest glows
+            return 11; // landing
+        if (burst.isFiring())
+            return 8 + (int) (airTime / 0.09) % 2; // the wings beat while it breathes
+        if (!burst.isActive())
+            return 10; // the fire is over
+        if (airTime < 0.64)
+            return 3 + (int) ((airTime - 0.12) / 0.13); // 3 to 6: the head goes back and the chest glows
+        return 7; // the head comes forward
+    }
+
+    // Degrees from its landing place to the circle of the burst
+    public double getBurstAngle() {
+        return Math.toDegrees(Math.atan2(burst.getTargetY() - (endY + 100), burst.getTargetX() - (endX + 100)));
+    }
+
+    public DragonBurst getBurst() {
+        return burst;
     }
 }

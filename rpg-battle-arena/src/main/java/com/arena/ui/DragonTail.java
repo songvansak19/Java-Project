@@ -5,6 +5,7 @@ package com.arena.ui;
 // Wind-up: a circle blinks, it lifts its tail, rattles with it, and pulls it back to one side.
 // The spin is like a whip: slow at first, very fast in the middle and slow again.
 // The tail hits the hero at the moment when it passes, and pushes the hero away.
+// Every picture stays for 0.08 seconds, so the three parts look like one movement.
 public class DragonTail {
     public static final double RADIUS = 119.5; // a hero inside this circle is "near"
 
@@ -12,6 +13,7 @@ public class DragonTail {
     private final double ANGRY_WAIT = 2;
     private double aimTime = 0.8; // the wind-up, shorter when it is angry
     private final double SPIN_TIME = 0.8;
+    private final int SPIN_PICTURES = 10;
     private final double END_TIME = 0.4;
     private final double CROUCH = 0.7; // after this part of the wind-up it crouches and pulls its tail back
 
@@ -20,8 +22,8 @@ public class DragonTail {
     private final double SAFE_DISTANCE = 160; // the push ends at least this far from the Dragon
 
     // Degrees, measured from straight behind the Dragon in the direction of the spin
-    private final double PULLED = -45; // the tail starts here, because it was pulled to one side
-    private final double LATE = 18; // the tail is this far behind the body
+    private final double PULLED = -37; // the tail starts here, because it was pulled to one side
+    private final double SWING = 56; // during the spin it catches up with the body, and runs past it
     private final double TAIL_WIDTH = 20;
 
     private double waitTime = 0;
@@ -85,7 +87,7 @@ public class DragonTail {
         double progress = time / aimTime; // from 0 to 1
         boolean isBright = (int) (time / 0.1) % 2 == 1; // blink
         warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, progress, isBright);
-        trail.drawWind(dragon.getCenterX(), dragon.getCenterY(), progress, way, isAngry);
+        trail.drawWind(dragon.getCenterX(), dragon.getCenterY(), back + way * PULLED, progress, way, isAngry);
 
         if (progress < CROUCH)
             return;
@@ -105,9 +107,9 @@ public class DragonTail {
 
     private void spin(double dt, DragonEntity dragon, BattleView battleView) {
         double lastTurn = tailTurn;
-        tailTurn = 360 * getSpinProgress() - LATE;
+        tailTurn = 360 * getSpinProgress() + PULLED + SWING * getSpinPart() * getSpinPart();
         double tailAngle = back + way * tailTurn;
-        trail.draw(dragon.getCenterX(), dragon.getCenterY(), tailAngle, way, tailTurn - PULLED, getSpinSpeed(),
+        trail.draw(dragon.getCenterX(), dragon.getCenterY(), tailAngle, way, getSpinSpeed(), getSpinPart() < 0.5,
                 isAngry);
         if (lastTurn < 180 && tailTurn >= 180) // about half a turn: here it is the fastest
             battleView.shakeScreen(6, 0.3);
@@ -147,9 +149,14 @@ public class DragonTail {
             battleView.getDragonFire().addSmoke(x, y);
     }
 
-    // How much time of the spin is over, from 0 to 1
+    private int getSpinPicture() {
+        return Math.min((int) ((time - aimTime) / SPIN_TIME * SPIN_PICTURES), SPIN_PICTURES - 1);
+    }
+
+    // How much time of the spin is over, from 0 to 1. It jumps from picture to picture, and the trail
+    // and the hit use it too. So the tail hits exactly where we see it.
     private double getSpinPart() {
-        return Math.min((time - aimTime) / SPIN_TIME, 1);
+        return (getSpinPicture() + 0.5) / SPIN_PICTURES;
     }
 
     // How much of the turn is done, from 0 to 1. Small numbers to the power of 3 get very small,
@@ -180,13 +187,13 @@ public class DragonTail {
         return isActive && time >= aimTime && time < aimTime + SPIN_TIME;
     }
 
-    // Which of the 10 "TailAim", 24 "TailSpin" or 6 "TailEnd" pictures to show
+    // Which of the 10 "TailAim", 10 "TailSpin" or 5 "TailEnd" pictures to show
     public int getPicture() {
         if (isAiming())
             return (int) (time / aimTime * 10);
         if (isSpinning())
-            return Math.min((int) (getSpinProgress() * 24), 23);
-        return Math.min((int) ((time - aimTime - SPIN_TIME) / END_TIME * 6), 5);
+            return getSpinPicture();
+        return Math.min((int) ((time - aimTime - SPIN_TIME) / END_TIME * 5), 4);
     }
 
     public CircleWarning getWarning() {

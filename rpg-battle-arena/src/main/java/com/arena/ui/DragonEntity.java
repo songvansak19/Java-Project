@@ -40,7 +40,6 @@ public class DragonEntity extends MonsterEntity {
     private DragonTail tail = new DragonTail();
     private DragonBreath breath = new DragonBreath();
     private DragonLeap leap = new DragonLeap();
-    private DragonFireBall fireBall = new DragonFireBall(); // part of the leap
     private final double BITE_RANGE = 90;
     private final int BITES_BEFORE_TAIL = 2;
 
@@ -68,7 +67,7 @@ public class DragonEntity extends MonsterEntity {
         // On the floor, under everyone
         battleView.getChildren().addAll(1, List.of(entrance.getLandingEffect().getGroup(), shadow,
                 breath.getWarning().getCanvas(), tail.getWarning().getCanvas(), tail.getTrail().getCanvas(),
-                fireBall.getWarning().getCanvas()));
+                leap.getBurst().getWarning().getCanvas()));
         // The Dragon is big, so draw it behind the hero. Then the player can always see the hero.
         battleView.getChildren().remove(imageView);
         int place = battleView.getChildren().indexOf(battleView.getDragonFire().getCanvas());
@@ -81,7 +80,7 @@ public class DragonEntity extends MonsterEntity {
         if (isRemoved())
             pane.getChildren().removeAll(entrance.getLandingEffect().getGroup(), shadow,
                     breath.getWarning().getCanvas(), tail.getWarning().getCanvas(), tail.getTrail().getCanvas(),
-                    fireBall.getWarning().getCanvas());
+                    leap.getBurst().getWarning().getCanvas());
     }
 
     @Override
@@ -102,7 +101,6 @@ public class DragonEntity extends MonsterEntity {
             updateEntrance(dt, battleView);
             return;
         }
-        fireBall.update(now, dt, this, battleView);
         if (leap.isInAir()) { // it always finishes the flight, also when the hero dies
             updateLeap(dt, battleView);
             return;
@@ -226,19 +224,26 @@ public class DragonEntity extends MonsterEntity {
 
     private void updateTail(double dt, BattleView battleView) {
         tail.update(dt, this, battleView);
-        if (tail.isSpinning())
-            showSpin(tail.getPicture());
+        if (tail.isAiming())
+            showPicture("TailAim", tail.getPicture());
+        else if (tail.isSpinning())
+            showPicture("TailSpin", tail.getPicture());
         else
-            showPicture(tail.isAiming() ? "TailAim" : "TailEnd", tail.getPicture());
+            showPicture("TailEnd", tail.getPicture());
     }
 
     // After the landing, the fire always comes, also if the hero is near again
     private void updateLeap(double dt, BattleView battleView) {
-        if (leap.isInAir())
-            turnTimer -= dt;
         leap.update(dt, this, battleView);
-        turnTo(getHeroAngle(battleView));
-        showPicture("Leap", leap.getPicture(fireBall));
+        if (leap.isInAir()) {
+            turnTimer -= 3 * dt; // it turns 3 times as fast in the air
+            turnTo(leap.getBurstAngle());
+        } else {
+            turnTo(getHeroAngle(battleView));
+        }
+        if (leap.getBurst().isFiring())
+            imageView.setViewOrder(0); // behind its fire
+        showPicture("Leap", leap.getPicture());
         if (!leap.isActive() && canSeeHero(battleView))
             breath.start(battleView);
     }
@@ -246,7 +251,6 @@ public class DragonEntity extends MonsterEntity {
     // Called by DragonLeap. wind: how far it pushes a near hero.
     public void takeOff(BattleView battleView, double wind) {
         pushCloseHero(battleView, DragonTail.RADIUS, wind);
-        fireBall.start();
         addDust(battleView);
         imageView.setViewOrder(-2); // in front of everyone
         shadow.setVisible(true);
@@ -313,7 +317,6 @@ public class DragonEntity extends MonsterEntity {
         tail.stop();
         breath.stop();
         leap.stop();
-        fireBall.stop(pane);
         shadow.setVisible(false);
     }
 
@@ -331,14 +334,6 @@ public class DragonEntity extends MonsterEntity {
 
     private String getAnimationName(String name) {
         return (isAngry ? "Rage_" : "") + name + "_" + VIEWS[direction];
-    }
-
-    // The "TailSpin" pictures show the whole turn in 24 steps, starting from the right.
-    // step: how many of them it has turned.
-    private void showSpin(int step) {
-        int view = isLookingLeft() ? (12 - direction) % 8 : direction; // left is right, mirrored
-        animator.showFrame(isAngry ? "Rage_TailSpin" : "TailSpin", (view * 3 + step) % 24);
-        mirror();
     }
 
     private void mirror() {

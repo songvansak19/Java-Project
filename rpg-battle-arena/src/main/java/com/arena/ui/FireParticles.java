@@ -7,7 +7,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 // Small squares of fire: trails behind fireballs, explosions, the Fire Ring blast,
-// the breath, embers, fireball and smoke of the Dragon, and the hit of its tail.
+// the breath, burst, embers and smoke of the Dragon, and the hit of its tail.
 // They are all drawn on one canvas that covers the map.
 public class FireParticles {
     private final double PIXEL = 4; // all squares stay on a grid of this size
@@ -105,7 +105,7 @@ public class FireParticles {
         }
     }
 
-    // The Dragon's fireball explodes: a ring of fire that grows to the edge of the circle,
+    // The Dragon's burst hits the floor: a ring of fire that grows to the edge of the circle,
     // and flames that burn inside it for a moment
     public void addFireBlast(double x, double y, double radius) {
         final int COUNT = 50;
