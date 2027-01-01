@@ -152,7 +152,7 @@ public class DragonEntity extends MonsterEntity {
         if (!breath.isActive())
             breath.updateWait(dt);
         if (!roar.isActive() && !breath.isActive() && !leap.isActive())
-            leap.updateNearTime(dt, this, battleView);
+            leap.updateTimes(dt, this, battleView);
     }
 
     // The first rule that fits wins
@@ -238,7 +238,7 @@ public class DragonEntity extends MonsterEntity {
     private void updateBreath(double dt, BattleView battleView) {
         breath.update(dt, this, battleView);
         if (!breath.isActive()) {
-            leap.resetNearTime();
+            leap.resetTimes();
             show("Idle", true);
             return;
         }

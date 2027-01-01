@@ -56,6 +56,20 @@ mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 
 Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero, `I` makes the hero immortal (on or off).
 
+## Later: a bigger map or bigger inner walls
+Not started. The Dragon's logic already works on other maps: simulated fights on 11 maps, up to 40x30 tiles and with walls up to 30 tiles wide, had no Dragon stuck or inside a wall. Before the map changes:
+
+- [ ] `BattleView.java`: `getDepth()` is made for a map 750 pixels high. On a map taller than about 18 tiles, characters near the bottom would be drawn in front of the fireballs and flames. Use the height of the map instead.
+- [ ] `MapView.java`: add a tile number for the solid middle of an inner wall that is 3 or more tiles wide and tall. With `1` (floor) in the middle, monsters can appear inside and are trapped.
+- [ ] `DragonLeap.java`: on very big maps, give long jumps more time. Every jump takes 1.2 seconds now, also across 35 tiles.
+- [ ] Play against the Dragon on the new map. Walking around a bigger wall may be too safe, because the Dragon doesn't stun there.
+
+Rules for drawing a map:
+- Keep paths at least 2 tiles wide, better 3, because the Dragon is almost 2 tiles wide.
+- Keep the top left corner free, because the hero starts there.
+- Keep the place of the stall free, or move the stall.
+- Change the number of tiles, not `TILE_SIZE`: speeds and attack ranges are in pixels and don't grow with it.
+
 ## Checks
 1. `mvn -q compile` after each step.
 2. Temporary test programs outside the project, without a game window, check for both heroes that:

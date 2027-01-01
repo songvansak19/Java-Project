@@ -1,6 +1,7 @@
 package com.arena.ui;
 
 // The Dragon's fire: wait -> a circle follows the hero -> the circle locks -> fire -> close the mouth.
+// The burning circle moves after the hero, but slower than the hero walks.
 // An angry Dragon reaches farther, and makes two bigger circles in a row.
 // Only the circle hurts, not the stream of fire between the mouth and the circle.
 public class DragonBreath {
@@ -11,7 +12,7 @@ public class DragonBreath {
     private final double FIRST_WAIT = 1.5; // seconds
     private final double WAIT = 4;
     private final double ANGRY_WAIT = 2.8;
-    private final double FOLLOW_TIME = 0.4; // the circle follows the hero
+    private final double CHASE_SPEED = 80; // pixels per second, while it burns. The hero walks 100.
     private final double HEAD_TIME = 0.2; // before the fire, the head comes forward
     private final double FIRE_TIME = 1;
     private final double CLOSE_TIME = 0.4; // no damage anymore
@@ -21,6 +22,7 @@ public class DragonBreath {
 
     // These get bigger when it is angry
     private double warningTime = 1.3; // from the start until the fire
+    private double lockTime = 0.8; // the circle stops this long before the fire
     private double range = RANGE;
     private double radius = 74.5;
 
@@ -41,6 +43,7 @@ public class DragonBreath {
         range = ANGRY_RANGE;
         radius = 99.5;
         warningTime = 1.6; // more time, because the way out is longer
+        lockTime = 1.05;
         warning.setRadius(radius);
         waitTime = Math.min(waitTime, ANGRY_WAIT);
     }
@@ -86,15 +89,17 @@ public class DragonBreath {
         }
 
         // A hero behind a wall can't be followed
-        if (time < FOLLOW_TIME && dragon.canSeeHero(battleView)) {
+        if (time < warningTime - lockTime && dragon.canSeeHero(battleView)) {
             targetX = battleView.getHeroEntity().getCenterX();
             targetY = battleView.getHeroEntity().getCenterY();
+        } else if (isFiring() && dragon.canSeeHero(battleView)) {
+            chaseHero(dt, battleView);
         }
         time += dt;
         if (isFiring())
             warning.hide(); // now the flames show the circle
         else
-            warning.draw(targetX, targetY, time, time / warningTime, time >= FOLLOW_TIME);
+            warning.draw(targetX, targetY, time, time / warningTime, time >= warningTime - lockTime);
 
         if (isFiring()) {
             battleView.getDragonFire().addStream(dragon.getMouthX(), dragon.getMouthY(), targetX, targetY, 1, dt);
@@ -109,6 +114,18 @@ public class DragonBreath {
         }
         if (time >= warningTime + FIRE_TIME + 0.05) // a bit longer, so the 4th hit always counts
             finishCircle(dragon, battleView);
+    }
+
+    // Move the burning circle to the hero
+    private void chaseHero(double dt, BattleView battleView) {
+        double wayX = battleView.getHeroEntity().getCenterX() - targetX;
+        double wayY = battleView.getHeroEntity().getCenterY() - targetY;
+        double distance = Math.hypot(wayX, wayY);
+        double step = Math.min(CHASE_SPEED * dt, distance);
+        if (distance > 0) {
+            targetX += wayX / distance * step;
+            targetY += wayY / distance * step;
+        }
     }
 
     // Make the second circle, or close the mouth. Running far away doesn't stop the second circle.

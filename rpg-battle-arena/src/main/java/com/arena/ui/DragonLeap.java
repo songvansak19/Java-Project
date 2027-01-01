@@ -1,12 +1,15 @@
 package com.arena.ui;
 
-// The Dragon gets away from a hero who stays near for too long, or who hides behind a wall:
-// crouch -> take off, the wind pushes and stuns the hero -> hover and breathe fire for a moment -> land.
+// The Dragon gets away from a hero who stays near for too long or hides behind a wall,
+// and it jumps closer to a hero who is too far away for its fire:
+// crouch -> take off, the wind pushes and stuns a near hero -> hover and breathe fire for a moment -> land.
 // Then it breathes fire again, this time longer (see DragonEntity).
 // It lands as far away as its fire can reach.
 public class DragonLeap {
     private final double NEAR_TIME = 5; // seconds
     private final double ANGRY_NEAR_TIME = 3.5;
+    private final double FAR_TIME = 2;
+    private final double ANGRY_FAR_TIME = 1.2;
     private final double HIDE_RANGE = 300; // a hero who hides behind a wall this close counts as near
 
     private final double CROUCH_TIME = 0.35;
@@ -23,6 +26,7 @@ public class DragonLeap {
     private final double MAX_DOWN = 255;
 
     private double nearTime = 0;
+    private double farTime = 0; // how long its fire can't reach the hero
     private double time = 0; // seconds since the crouch started
     private double startX, startY, endX, endY; // where it takes off and lands
     private boolean isActive = false;
@@ -36,18 +40,28 @@ public class DragonLeap {
         farthest = DragonBreath.ANGRY_RANGE;
     }
 
-    // The time adds up, also if the hero goes away for a moment
-    public void updateNearTime(double dt, DragonEntity dragon, BattleView battleView) {
+    // The near time adds up, also if the hero goes away for a moment
+    public void updateTimes(double dt, DragonEntity dragon, BattleView battleView) {
         if (isNearOrHidden(dragon, battleView))
             nearTime += dt;
+        farTime = isOutOfReach(dragon, battleView) ? farTime + dt : 0;
     }
 
-    public void resetNearTime() {
+    public void resetTimes() {
         nearTime = 0;
+        farTime = 0;
     }
 
     public boolean canStart(DragonEntity dragon, BattleView battleView) {
-        return nearTime >= (isAngry ? ANGRY_NEAR_TIME : NEAR_TIME) && isNearOrHidden(dragon, battleView);
+        boolean isTooLongNear = nearTime >= (isAngry ? ANGRY_NEAR_TIME : NEAR_TIME)
+                && isNearOrHidden(dragon, battleView);
+        return isTooLongNear || farTime >= (isAngry ? ANGRY_FAR_TIME : FAR_TIME);
+    }
+
+    // Too far for its fire, or behind a wall and not close to it
+    private boolean isOutOfReach(DragonEntity dragon, BattleView battleView) {
+        double distance = dragon.getHeroDistance(battleView);
+        return distance > farthest || distance > HIDE_RANGE && !dragon.canSeeHero(battleView);
     }
 
     private boolean isNearOrHidden(DragonEntity dragon, BattleView battleView) {
@@ -62,7 +76,7 @@ public class DragonLeap {
 
     public void stop() {
         isActive = false;
-        nearTime = 0;
+        resetTimes();
         burst.stop();
     }
 
@@ -72,7 +86,8 @@ public class DragonLeap {
         if (isInAir()) {
             if (!wasInAir) {
                 chooseSpot(dragon, battleView);
-                burst.start(battleView); // stuns the hero, also in the middle of a slam
+                // Stuns a near hero, also in the middle of a slam
+                burst.start(dragon.isNear(battleView) && dragon.canSeeHero(battleView), battleView);
                 dragon.takeOff(battleView, WIND);
             }
             double part = (time - CROUCH_TIME) / FLY_TIME; // from 0 to 1
