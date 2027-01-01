@@ -55,8 +55,8 @@ Every item belongs to one of five classes, from weakest to strongest:
 - It is 88x70 pixels, on open floor at around x 431, y 286. It isn't solid, so the hero can't get stuck in it.
 - Her license allows use in games but not sharing the pictures as an asset pack, so only the pictures we use are in the project. Credit isn't required, but I'll add it to the README.
 
-## Shop redesign in `docs/UI-Design.pdf` (done, pages 4 to 7)
-Only the PDF changes. The shop in the game stays as Setha built it, and Setha can use the new pages as the guide for rebuilding it. Same size, colors and pixel fonts as the other pages. The PDF grew from 7 to 9 pages.
+## Shop redesign in `docs/UI-Design.pdf` (done, pages 4 to 8)
+Only the PDF changes. The shop in the game stays as Setha built it, and Setha can use the new pages as the guide for rebuilding it. Same size, colors and pixel fonts as the other pages. The PDF grew from 7 to 10 pages.
 
 **New page: Shop on the battlefield** (before the Shop page)
 - The small stall on the dungeon floor, the hero next to it, and the "E Open shop" message.
@@ -64,10 +64,13 @@ Only the PDF changes. The shop in the game stays as Setha built it, and Setha ca
 
 **Shop page (redrawn)**
 - **Top:** Shop and Bag tabs, gold, and Close with the `E` key.
-- **Left:** Mira (in the game: `MiraView`, which moves and talks) under the striped stall roof, with a speech bubble: "Need a better sword?"
+- **Left:** Mira, who breathes, blinks and talks (see "Mira's animations" below), under the striped stall roof, with a speech bubble: "Need a better sword?"
 - **Middle:** search box and a **Filters** button, then 6 item cards in 2 columns with picture, name and price. Items the hero can't afford have a grey price, and owned ones say "Owned".
 - **Right:** the selected item with a big picture, attack before and after, and the Buy button.
 - The next page shows the open Filters box: category, min and max price, min attack.
+
+**Mira's animations (new page 7)**
+- Her 6 states with the text and the picture numbers, and her speeds.
 
 **Bag page (redrawn)**
 - The same frame, without Mira, since in Story the bag also opens away from the stall. Shows the cards, what is equipped, and Equip and Discard. For the equipped item, the Equip button says Unequip.
@@ -104,15 +107,9 @@ Setha's and Lyfang's Java files aren't changed.
 - Files: `Item.java`, `MenuView.java`, `ShopView.java`, `InventoryView.java`, `ItemService.java`, `style.css`.
 - **Item classes:** add Common, Uncommon, Rare, Epic and Legendary to `Item`, and show the class on the cards, in the details and in the bag.
 - **Items and prices:** choose the items, their class, price and attack.
-- Rebuild the screens to match pages 5 to 7 of `docs/UI-Design.pdf`: Mira, item cards, details, filters and bag.
+- Rebuild the screens to match pages 5 to 8 of `docs/UI-Design.pdf`: Mira, item cards, details, filters and bag.
 - Pictures are ready in `assets/shop/` (`Power_Ring.png`) and `assets/items/swords/`.
-- **Mira is ready to use:** `MiraView.java` (made by Sak) has her picture and her speech bubble. She breathes, blinks and talks, and greets the player by herself when the shop opens.
-  - Put her on the left side of the shop screen, under the striped roof: `private final MiraView mira = new MiraView();`. She needs 232x326 pixels.
-  - In `buy()`, call `mira.thankYou()` after a successful buy, and `mira.notEnoughGold()` when the hero can't afford the item.
-  - When the player selects an Epic or Legendary item, call `mira.admire()`.
-  - Draw the counter right below her, or a little over her lower edge, as in the PDF.
-  - The bag page has no Mira.
-  - To see her alone, run `mvn compile javafx:run -Dmain.class=com.arena.MiraTest` from `rpg-battle-arena/`.
+- **Mira:** make her breathe, blink, talk and react. Everything needed is in "Mira's animations" below.
 - Draw the roof stripes as separate solid blocks, not as a color gradient, so they stay sharp.
 - Keep using `ShopTest.java` to run only the shop and bag, without login or a battle. Update it for the new design:
   - window size 800x600, the same as the game (it is 720x600 now)
@@ -121,7 +118,7 @@ Setha's and Lyfang's Java files aren't changed.
   - run it from `rpg-battle-arena/` with `mvn compile javafx:run -Dmain.class=com.arena.ShopTest`
 
 **Sak: the game modes and the battle**
-- **Mira (done):** `MiraView.java`, `MiraTest.java` and `Mira_Faces.png`, for Setha's shop screen.
+- **Mira's pictures and design (done):** `Mira_Faces.png`, the video, and page 7 of the PDF. Setha writes her code.
 - **Mode selection screen:** `ModeSelectView.java`, two cards (Endless and Story) shown after hero selection, in the same style as the hero cards.
 - **Endless:** `EndlessSpawner.java`, monsters get faster and stronger.
 - **Story:** `StorySpawner.java`, 3 waves, breaks between waves, and the Vampire's health bar.
@@ -129,6 +126,43 @@ Setha's and Lyfang's Java files aren't changed.
 - **Stall on the battlefield:** `ShopStall.java`, and the `E` and `I` keys in `MainApp.java`, which only open and close Setha's screens.
 
 **Lyfang:** nothing to do for this plan. Saving results is not included yet.
+
+### Mira's animations (Setha)
+
+![Mira in the shop](mira-animations.gif)
+
+Full video with every state and a slow blink: [mira-animations.mp4](mira-animations.mp4). The same states are on page 7 of `docs/UI-Design.pdf`.
+
+**Pictures:** `assets/shop/Mira_Faces.png` is one row of 8 pictures, each 256x256. Picture `n` starts at x = `n * 256`. Show one at a time with `imageView.setViewport(new Rectangle2D(n * 256, 0, 256, 256))`.
+
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| smile | eyes half closed | eyes closed | round mouth | open mouth | laugh | sad | sad, talking |
+
+**States:** while she talks, repeat the talking pictures. When the text is finished, show the resting picture.
+
+| When | Talking | Resting | Lines (pick one at random) |
+|---|---|---|---|
+| The shop opens | 0, 3, 4, 3 | 0 | "Welcome back! Still in one piece?" / "Need a better sword?" / "Fresh blades, warm scarves!" |
+| Click on an Epic or Legendary item | 3, 4 | 3 | "Ooh, good eye! That one is special." / "Careful, that one is powerful!" |
+| Item bought | 5, 3 | 5 | "Great choice! Go get them!" / "That one suits you!" |
+| Not enough gold | 6, 7 | 6 | "Oh, you need more gold for that one." / "Come back when you have more gold!" |
+| 10 s without a click or key | 0, 3, 4, 3 | 0 | "Take your time, the monsters can wait." / "Just looking? That's fine!" / "The Vampire asked for garlic bread. Strange." / "No refunds if you get eaten!" / "Browsing is free. Swords are not." |
+
+**Movement**
+- **Talking:** show 30 letters per second in the speech bubble, and change the mouth picture every 0.1 s.
+- **Back to the smile:** 2 s after she stops talking, show picture 0 again.
+- **Blinking:** pictures 1, 2, 1 for 0.07 s each, then 0. Every 2 to 5 s (random), only while she smiles and is quiet.
+- **Breathing:** move her down by 4 px and up again in 3 s, all the time. Never move her above her normal place, or a gap shows at the bottom.
+- **New line:** it replaces the old one right away. Don't use the same line twice in a row.
+- **Waiting line:** say it once, then only again after the player has clicked or pressed a key.
+
+**Tips**
+- One `AnimationTimer` is enough for everything. `SlamEffect.java` and `BlueFireEffect.java` are examples of moving things over time with `dt`.
+- Stop the timer when the shop closes, so it doesn't keep running during the battle.
+- Keep the speech bubble the same size for every line (about 200x62 px, font size 16), so nothing jumps while she talks.
+- Draw the counter over her lower edge, as in the PDF. The bag page has no Mira.
+- If you get stuck, a working version is in the Git history: `git show 60411ae:rpg-battle-arena/src/main/java/com/arena/ui/MiraView.java`
 
 **How the two parts connect**
 - `MainApp` opens the screens with `new MenuView(shop, hero)` and `new InventoryView(shop, hero)`. If these stay the same, both parts can be built separately, in any order.
