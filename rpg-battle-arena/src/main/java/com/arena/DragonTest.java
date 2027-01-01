@@ -7,6 +7,7 @@ import com.arena.model.Warrior;
 import com.arena.ui.BattleView;
 import com.arena.ui.MonsterEntity;
 
+import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -24,6 +25,8 @@ import javafx.stage.Stage;
 public class DragonTest extends Application {
     private Stage stage;
     private BattleView battleView;
+    private Label help = BattleView.whiteLabel("");
+    private boolean isImmortal = false; // stays on for the next battle
 
     @Override
     public void start(Stage stage) {
@@ -32,6 +35,28 @@ public class DragonTest extends Application {
         stage.setResizable(false);
         showBattle(new Mage("Mage", "test"));
         stage.show();
+
+        help.setMouseTransparent(true); // clicks go through to the game
+        showHelp();
+        AnimationTimer timer = new AnimationTimer() { // runs handle() for every frame
+            @Override
+            public void handle(long now) {
+                keepAlive();
+            }
+        };
+        timer.start();
+    }
+
+    private void showHelp() {
+        help.setText("1: Mage\n2: Warrior\nR: Dragon to half health\nH: heal the hero\nI: immortal "
+                + (isImmortal ? "(on)" : "(off)"));
+    }
+
+    // An immortal hero still loses health, so we can see every hit. At half health it is filled up again.
+    private void keepAlive() {
+        Character hero = battleView.getHero();
+        if (isImmortal && !battleView.isDead() && hero.getHp() <= hero.getMaxHp() / 2)
+            hero.restoreHp();
     }
 
     private void showBattle(Character hero) {
@@ -43,8 +68,6 @@ public class DragonTest extends Application {
         battleView.setMinSize(battleView.getMapWidth(), battleView.getMapHeight());
         battleView.setMaxSize(battleView.getMapWidth(), battleView.getMapHeight());
 
-        Label help = BattleView.whiteLabel("1: Mage\n2: Warrior\nR: Dragon to half health\nH: heal the hero");
-        help.setMouseTransparent(true); // clicks go through to the game
         VBox staminaBox = battleView.getStaminaBox();
 
         StackPane root = new StackPane(battleView, staminaBox, battleView.getBossBar(), help);
@@ -73,6 +96,10 @@ public class DragonTest extends Application {
             weakenDragon();
         if (key == KeyCode.H && !battleView.isDead())
             battleView.getHero().restoreHp();
+        if (key == KeyCode.I) {
+            isImmortal = !isImmortal;
+            showHelp();
+        }
     }
 
     private Character createSameHero(Character hero) {

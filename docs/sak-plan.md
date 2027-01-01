@@ -54,7 +54,7 @@ Needs Lyfang's task 1 ([lyfang-plan.md](lyfang-plan.md)) and Setha's task 2 ([se
 mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 ```
 
-Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero.
+Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero, `I` makes the hero immortal (on or off).
 
 ## Checks
 1. `mvn -q compile` after each step.
