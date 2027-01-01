@@ -24,7 +24,7 @@ public class Movement {
 
     private final double SCALEX;
 
-    private boolean isShift = false;
+    private boolean isDashing = false;
     private double attackAngle = 0;
     private final double ATTACK_RADIUS = 35;
 
@@ -49,18 +49,18 @@ public class Movement {
     }
 
     public void setMousePos(double X, double Y) {
-        double px = imageView.getLayoutX() + 100;
-        imageView.setScaleX(X < px ? -SCALEX : SCALEX);
-        double py = imageView.getLayoutY() + 100;
-        attackAngle = Math.atan2(Y - py, X - px);
+        double centerX = imageView.getLayoutX() + 100;
+        imageView.setScaleX(X < centerX ? -SCALEX : SCALEX);
+        double centerY = imageView.getLayoutY() + 100;
+        attackAngle = Math.atan2(Y - centerY, X - centerX);
         updateAttackHitboxPosition();
     }
 
     private void updateAttackHitboxPosition() {
-        double px = imageView.getLayoutX() + 100;
-        double py = imageView.getLayoutY() + 100;
-        double hitX = px + Math.cos(attackAngle) * ATTACK_RADIUS - (attackHitbox.getWidth() / 2.0);
-        double hitY = py + Math.sin(attackAngle) * ATTACK_RADIUS - (attackHitbox.getHeight() / 2.0);
+        double centerX = imageView.getLayoutX() + 100;
+        double centerY = imageView.getLayoutY() + 100;
+        double hitX = centerX + Math.cos(attackAngle) * ATTACK_RADIUS - (attackHitbox.getWidth() / 2.0);
+        double hitY = centerY + Math.sin(attackAngle) * ATTACK_RADIUS - (attackHitbox.getHeight() / 2.0);
         attackHitbox.setLayoutX(hitX);
         attackHitbox.setLayoutY(hitY);
         attackHitbox.setRotate(Math.toDegrees(attackAngle));
@@ -102,12 +102,12 @@ public class Movement {
             heroHpBar.setLayoutX(oldX + 60);
         }
 
-        if (isShift) {
+        if (isDashing) {
             speed = Math.max(sprint -= 10000 * dt, BASE_SPEED);
             if (sprint <= 0) {
                 sprint = BASE_SPRINT;
                 speed = BASE_SPEED;
-                isShift = false;
+                isDashing = false;
             }
         }
 
@@ -122,11 +122,11 @@ public class Movement {
         return keys;
     }
 
-    public void isShift() {
-        isShift = true;
+    public void startDash() {
+        isDashing = true;
     }
 
-    public boolean getShift() {
-        return isShift;
+    public boolean isDashing() {
+        return isDashing;
     }
 }

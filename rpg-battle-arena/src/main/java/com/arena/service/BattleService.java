@@ -9,7 +9,7 @@ public class BattleService {
     public Monster createMonster(int difficulty) {
         switch (difficulty) {
             case 1 -> {
-                return new Monster("Goblin", 50, 5, 25);
+                return new Monster("Skeleton", 50, 5, 25);
             }
             case 2 -> {
                 return new Monster("Orc", 120, 10, 60);
@@ -18,7 +18,7 @@ public class BattleService {
                 return new Monster("Dragon", 250, 50, 150);
             }
             default -> {
-                return new Monster("Goblin", 50, 5, 25);
+                return new Monster("Skeleton", 50, 5, 25);
             }
         }
     }

@@ -101,7 +101,7 @@ public class MainApp extends Application {
         menu.setOnMousePressed(e -> e.consume()); // clicks don't reach the game
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             boolean isTyping = scene.getFocusOwner() instanceof TextInputControl;
-            if (e.getCode() != KeyCode.I || isTyping || battleView.isDeath())
+            if (e.getCode() != KeyCode.I || isTyping || battleView.isDead())
                 return;
             if (root.getChildren().remove(menu)) {
                 battleView.resume();

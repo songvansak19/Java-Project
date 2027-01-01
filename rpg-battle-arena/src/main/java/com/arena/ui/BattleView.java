@@ -66,7 +66,7 @@ public class BattleView extends Pane {
     private Movement movement;
 
     private boolean isAttack = false;
-    private boolean isDeath = false;
+    private boolean isDead = false;
     private boolean hasShot = false; // one fireball per attack
 
     private boolean isPaused = false; // true while the menu is open
@@ -141,13 +141,13 @@ public class BattleView extends Pane {
 
     private void loadMageAnimations() {
         Image walk = new Image("assets/heroes/Mage_Walk.png", 0, MAGE_SIZE, true, false);
-        // The Mage has no idle or death image, so use the first walk frame
+        // The Mage has no idle image, so use the first walk frame
         Image standing = new WritableImage(walk.getPixelReader(), MAGE_SIZE, MAGE_SIZE);
 
         heroAnim.addAnimation("idle", standing);
         heroAnim.addAnimation("walk", walk);
         heroAnim.addAnimation("attack", new Image("assets/heroes/Mage_Attack.png", 0, MAGE_SIZE, true, false));
-        heroAnim.addAnimation("death", standing);
+        heroAnim.addAnimation("death", new Image("assets/heroes/Mage_Death.png", 0, MAGE_SIZE, true, false));
 
         // The Mage image is smaller than 200x200, so move it to the center
         imageView.setTranslateX((200 - MAGE_SIZE) / 2.0);
@@ -183,8 +183,8 @@ public class BattleView extends Pane {
 
     // Player dash while moving
     private void tryDash() {
-        if (!isDeath && !movement.getShift() && isWalking() && dashStamina.use(DASH_COST)) {
-            movement.isShift();
+        if (!isDead && !movement.isDashing() && isWalking() && dashStamina.use(DASH_COST)) {
+            movement.startDash();
         }
     }
 
@@ -234,7 +234,7 @@ public class BattleView extends Pane {
         aimArc.setCenterY(centerY);
         // JavaFX arcs turn the opposite way, so the angle is negative
         aimArc.setStartAngle(-Math.toDegrees(angle) - ARC_LENGTH / 2);
-        aimArc.setVisible(!isDeath);
+        aimArc.setVisible(!isDead);
     }
 
     // Stop the whole battle (used by the menu)
@@ -256,7 +256,7 @@ public class BattleView extends Pane {
 
     // Count down after the hero dies, then show the Game Over screen
     private void updateGameOver(double dt) {
-        if (!isDeath || onGameOver == null)
+        if (!isDead || onGameOver == null)
             return;
 
         gameOverDelay -= dt;
@@ -287,7 +287,7 @@ public class BattleView extends Pane {
         scene.setOnMouseMoved(e -> saveMousePosition(e));
         scene.setOnMouseDragged(e -> saveMousePosition(e)); // moving while holding a button
 
-        if (hero.getHp() > 0 && !isDeath) {
+        if (hero.getHp() > 0 && !isDead) {
             scene.setOnKeyPressed(e -> {
                 if (isPaused)
                     return;
@@ -302,7 +302,7 @@ public class BattleView extends Pane {
                 if (isPaused)
                     return;
                 // Attack on the left mouse click
-                if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDeath && hasAttackStamina()) {
+                if (e.getButton() == MouseButton.PRIMARY && !isAttack && !isDead && hasAttackStamina()) {
                     isAttack = true;
                     hasShot = false;
                     heroAnim.switchAnimation("attack", false);
@@ -334,14 +334,15 @@ public class BattleView extends Pane {
             gameTime += (long) (dt * 1_000_000_000L);
 
             // Monster spawn timer
-            if (gameTime - spawnTime >= SPAWN_DELAY && !isDeath) {
+            if (gameTime - spawnTime >= SPAWN_DELAY && !isDead) {
                 spawnTime = gameTime;
                 double spawnX, spawnY;
                 do { // pick again if the monster would be inside a wall
                     spawnX = Math.random() * (getMapWidth() - 200);
                     spawnY = Math.random() * (getMapHeight() - 200);
                 } while (hitsWall(spawnX, spawnY));
-                MonsterEntity newMonsterEntity = new MonsterEntity(new BattleService().createMonster(2), spawnX, spawnY,
+                int type = Math.random() < 0.6 ? 1 : 2; // 60% Skeleton, 40% Orc
+                MonsterEntity newMonsterEntity = new MonsterEntity(new BattleService().createMonster(type), spawnX, spawnY,
                         SCALEX, SCALEY);
                 monsters.add(newMonsterEntity);
                 newMonsterEntity.addToPane(BattleView.this);
@@ -362,18 +363,17 @@ public class BattleView extends Pane {
                 monsterEntity.update(gameTime, dt, hero, BattleView.this);
             }
             updateFireBalls(gameTime, dt);
-            monsters.removeIf(monster -> monster.isDead());
+            monsters.removeIf(monster -> monster.isRemoved());
 
             // Update player hp bar
             heroHpBar.setProgress((double) hero.getHp() / hero.getMaxHp());
 
             // Update character state (animations, death, states)
             if (hero.getHp() <= 0) {
-                if (!isDeath) {
-                    isDeath = true;
+                if (!isDead) {
+                    isDead = true;
+                    isAttack = false; // stop an attack that was not finished
                     heroAnim.switchAnimation("death", false);
-                    if (hero instanceof Mage)
-                        imageView.setRotate(90); // lie down
                 }
             } else if (isAttack) {
                 if (heroAnim.isFinished()) {
@@ -389,7 +389,7 @@ public class BattleView extends Pane {
             heroAnim.update(gameTime);
             shootFireBall();
 
-            if (!isDeath && hero.getAttack() > 0)
+            if (!isDead && hero.getAttack() > 0)
                 movement.update(dt, isAttack);
             updateStamina(dt);
             updateAimArc();
@@ -441,8 +441,8 @@ public class BattleView extends Pane {
         return isAttack;
     }
 
-    public boolean isDeath() {
-        return isDeath;
+    public boolean isDead() {
+        return isDead;
     }
 
 }

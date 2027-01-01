@@ -19,14 +19,12 @@ public class MonsterEntity {
     private Animator animator;
     private Rectangle hitbox, attackHitbox;
     private ProgressBar hpBar = new ProgressBar(1.0);
-    private boolean isAttack, isSpecAttack, isDeath, takeDamge, isHeroTakeDamage;
+    private boolean isAttack, isSpecAttack, isDead, wasHit, hasHitHero;
 
-    private final Image IDLE_IMG = new Image("assets/monsters/Orc_Idle.png", 0, 200, true, false);
-    private final Image WALK_IMG = new Image("assets/monsters/Orc_Walk.png", 0, 200, true, false);
-    private final Image ATTACK_IMG = new Image("assets/monsters/Orc_Attack01.png", 0, 200, true, false);
-    private final Image SPEC_ATTACK_IMG = new Image("assets/monsters/Orc_Attack02.png", 0, 200, true, false);
-    private final Image HURT_IMG = new Image("assets/monsters/Orc_Hurt.png", 0, 200, true, false);
-    private final Image DEATH_IMG = new Image("assets/monsters/Orc_Death.png", 0, 200, true, false);
+    // These are different for each monster (see loadOrc and loadSkeleton)
+    private double speed; // pixels per second, the player walks at 100
+    private int hitFrame; // the attack frame where the weapon hits
+    private long attackFrameTime; // milliseconds per attack frame
 
     private final double HITBOX_W = 30;
     private final double HITBOX_H = 40;
@@ -44,8 +42,13 @@ public class MonsterEntity {
         this.data = data;
         this.SCALEX = SCALEX;
 
-        imageView = new ImageView(IDLE_IMG);
+        imageView = new ImageView();
         animator = new Animator(imageView);
+        if (data.getName().equals("Skeleton")) {
+            loadSkeleton();
+        } else {
+            loadOrc();
+        }
 
         imageView.setScaleX(SCALEX);
         imageView.setScaleY(SCALEY);
@@ -71,13 +74,44 @@ public class MonsterEntity {
 
         hpBar.setProgress((double) data.getHp() / data.getMaxHp());
 
-        animator.addAnimation("idle", IDLE_IMG);
-        animator.addAnimation("walk", WALK_IMG);
-        animator.addAnimation("attack", ATTACK_IMG);
-        animator.addAnimation("spec_attack", SPEC_ATTACK_IMG);
-        animator.addAnimation("hurt", HURT_IMG);
-        animator.addAnimation("death", DEATH_IMG);
         animator.switchAnimation("idle", false);
+    }
+
+    // Slow but strong
+    private void loadOrc() {
+        speed = 75;
+        hitFrame = 3;
+        attackFrameTime = 100;
+
+        addAnimation("idle", "Orc_Idle.png", 200);
+        addAnimation("walk", "Orc_Walk.png", 200);
+        addAnimation("attack", "Orc_Attack01.png", 200);
+        addAnimation("spec_attack", "Orc_Attack02.png", 200);
+        addAnimation("hurt", "Orc_Hurt.png", 200);
+        addAnimation("death", "Orc_Death.png", 200);
+    }
+
+    // Weak but a bit faster than the player
+    private void loadSkeleton() {
+        final double SIZE = 64;
+        speed = 110;
+        hitFrame = 6;
+        attackFrameTime = 60;
+
+        addAnimation("idle", "enemies-skeleton1_idle.png", SIZE);
+        addAnimation("walk", "enemies-skeleton1_movement.png", SIZE);
+        addAnimation("attack", "enemies-skeleton1_attack.png", SIZE);
+        addAnimation("spec_attack", "enemies-skeleton1_attack.png", SIZE); // it has only one attack image
+        addAnimation("hurt", "enemies-skeleton1_take_damage.png", SIZE);
+        addAnimation("death", "enemies-skeleton1_death.png", SIZE);
+
+        // The Skeleton image is smaller than 200x200, so move it to the center
+        imageView.setTranslateX((200 - SIZE) / 2);
+        imageView.setTranslateY((200 - SIZE) / 2);
+    }
+
+    private void addAnimation(String name, String fileName, double size) {
+        animator.addAnimation(name, new Image("assets/monsters/" + fileName, 0, size, true, false));
     }
 
     public void addToPane(Pane pane) {
@@ -85,15 +119,16 @@ public class MonsterEntity {
         pane.getChildren().addAll(imageView, hitbox, attackHitbox, hpBar);
     }
 
-    public void removeFromePane(long now) {
+    public void removeFromPane(long now) {
         // Keep the body on the floor for 3 seconds, then remove it
-        if (isDeath && animator.isFinished() && now - lastTime >= 3_000_000_000L) {
+        if (isDead && animator.isFinished() && now - lastTime >= 3_000_000_000L) {
             pane.getChildren().removeAll(imageView, hitbox, attackHitbox, hpBar);
             isRemoved = true;
         }
     }
 
     public void update(long now, double dt, Character hero, BattleView battleView) {
+        animator.setFrameTime(isAttack ? attackFrameTime : 100);
         animator.update(now);
 
         double dx = battleView.getImageView().getLayoutX() - imageView.getLayoutX();
@@ -101,40 +136,41 @@ public class MonsterEntity {
         double dist = Math.hypot(dx, dy);
 
         final double ATTACK_RADIUS = 30;
-        double px = imageView.getLayoutX() + 100;
-        double py = imageView.getLayoutY() + 100;
+        double centerX = imageView.getLayoutX() + 100;
+        double centerY = imageView.getLayoutY() + 100;
         double attackAngle = Math.atan2(dy, dx);
-        double hitX = px + Math.cos(attackAngle) * ATTACK_RADIUS - (attackHitbox.getWidth() / 2.0);
-        double hitY = py + Math.sin(attackAngle) * ATTACK_RADIUS - (attackHitbox.getHeight() / 2.0);
+        double hitX = centerX + Math.cos(attackAngle) * ATTACK_RADIUS - (attackHitbox.getWidth() / 2.0);
+        double hitY = centerY + Math.sin(attackAngle) * ATTACK_RADIUS - (attackHitbox.getHeight() / 2.0);
 
         attackHitbox.setRotate(Math.toDegrees(attackAngle));
 
         // Monster attacking hero
-        boolean activeHitFrame = (animator.getFrameIndex() == 3 || animator.getFrameIndex() == 4) && isAttack ? true
-                : false;
-        if (activeHitFrame && isAttack && !isHeroTakeDamage
+        int frame = animator.getFrameIndex();
+        boolean activeHitFrame = isAttack && (frame == hitFrame || frame == hitFrame + 1);
+        if (activeHitFrame && isAttack && !hasHitHero
                 && attackHitbox.getBoundsInParent().intersects(battleView.getHitbox().getBoundsInParent())) {
-            isSpecAttack = Math.random() < 0.3;
             if (isSpecAttack) {
                 data.specialAttack(hero);
-            } else data.attack(hero);
-            isHeroTakeDamage = true;
+            } else {
+                data.attack(hero);
+            }
+            hasHitHero = true;
         }
         if (!activeHitFrame)
-            isHeroTakeDamage = false;
+            hasHitHero = false;
 
         // Mosnter taking damage & other states 
         boolean activeHeroHitFrame = (battleView.getHeroAnim().getFrameIndex() == 3 || battleView.getHeroAnim().getFrameIndex() == 4) && battleView.isAttack() ? true
                 : false;
         if (data.getHp() <= 0) {
-            removeFromePane(now);
-            if (!isDeath) {
+            removeFromPane(now);
+            if (!isDead) {
                 lastTime = now;
-                isDeath = true;
+                isDead = true;
                 isAttack = false;
                 animator.switchAnimation("death", false);
             }
-        } else if (battleView.isDeath()) {
+        } else if (battleView.isDead()) {
             isAttack = false;
             // Walk loops forever, so stop it now. Other animations finish first.
             if ("walk".equals(animator.getCurrentName()) || animator.isFinished())
@@ -143,8 +179,8 @@ public class MonsterEntity {
                 && battleView.getAttackHitbox().getBoundsInParent().intersects(hitbox.getBoundsInParent())) {
             animator.switchAnimation("hurt", false);
             isAttack = false;
-            if (!takeDamge) {
-                takeDamge = true;
+            if (!wasHit) {
+                wasHit = true;
                 hero.attack(data);
                 hpBar.setProgress((double) data.getHp() / data.getMaxHp());
             }
@@ -156,6 +192,7 @@ public class MonsterEntity {
             }
         } else if (dist <= 50) {
             isAttack = true;
+            isSpecAttack = Math.random() < 0.3; // 30% chance of a special attack
             imageView.setScaleX(dx < 0 ? -SCALEX : SCALEX);
             attackHitbox.setLayoutX(hitX);
             attackHitbox.setLayoutY(hitY);
@@ -169,8 +206,8 @@ public class MonsterEntity {
             if (animator.isFinished()) {
                 animator.switchAnimation("walk", true);
             }
-            if ("walk".equals(animator.getCurrentName()) || !isDeath) {
-                walkToHero(dx, dy, dist, 75 * dt, battleView);
+            if ("walk".equals(animator.getCurrentName()) || !isDead) {
+                walkToHero(dx, dy, dist, speed * dt, battleView);
                 hitbox.setLayoutX(imageView.getLayoutX());
                 hitbox.setLayoutY(imageView.getLayoutY());
                 hpBar.setLayoutX(imageView.getLayoutX() + 60);
@@ -183,7 +220,7 @@ public class MonsterEntity {
             } else animator.switchAnimation("idle", true);
         }
         if (!activeHeroHitFrame)
-            takeDamge = false;
+            wasHit = false;
     }
 
     // Walk straight to the hero. If a wall is in the way, walk along it and around its end.
@@ -194,7 +231,7 @@ public class MonsterEntity {
         int dirY = dy < 0 ? -1 : 1;
 
         // Look a few pixels ahead (always more than one step)
-        final double LOOK_AHEAD = 4;
+        final double LOOK_AHEAD = 6;
         double aheadX = x + dirX * LOOK_AHEAD;
         double aheadY = y + dirY * LOOK_AHEAD;
 
@@ -245,11 +282,11 @@ public class MonsterEntity {
         return data.isAlive();
     }
 
-    public boolean isDead() {
+    public boolean isRemoved() {
         return isRemoved;
     }
 
-    public boolean getHeroTakeDamage() {
-        return isHeroTakeDamage;
+    public boolean hasHitHero() {
+        return hasHitHero;
     }
 }
