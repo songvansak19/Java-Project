@@ -1,23 +1,37 @@
 package com.arena.ui;
 
-// The Dragon's tail hit, against a hero who stands behind it:
-// wait -> a circle blinks around the Dragon -> it spins around once and pushes the hero away
+// The Dragon's tail hit, against a hero who is near:
+// wait -> a circle blinks and it pulls its tail to one side -> it spins around once -> the tail comes to rest.
+// The tail hits the hero at the moment when it passes, and pushes the hero away.
 public class DragonTail {
+    public static final double RADIUS = 119.5; // a hero inside this circle is "near"
+
     private final double WAIT = 3; // seconds
     private final double ANGRY_WAIT = 2;
-    private final double WARNING_TIME = 0.5;
-    private final double SPIN_TIME = 0.48; // 0.06 for each of the 8 directions
-    private final double RADIUS = 110;
+    private final double AIM_TIME = 0.5;
+    private final double SPIN_TIME = 0.55;
+    private final double END_TIME = 0.25;
+
     private final int DAMAGE = 10;
-    private final double PUSH = 100; // 2 tiles
+    private final double PUSH = 100; // at least 2 tiles
+    private final double SAFE_DISTANCE = 160; // the push ends at least this far from the Dragon
+
+    // Degrees, measured from straight behind the Dragon in the direction of the spin
+    private final double PULLED = -45; // the tail starts here, because it was pulled to one side
+    private final double LATE = 18; // the tail is this far behind the body
+    private final double TAIL_WIDTH = 20;
 
     private double waitTime = 0;
     private double time = 0; // seconds since the circle appeared
+    private double back; // the angle straight behind the Dragon
+    private int way; // 1: it spins clockwise, -1: the other way
+    private double tailTurn; // where the tail is
     private boolean isActive = false;
     private boolean isAngry = false;
     private boolean hasHitHero = false;
 
     private CircleWarning warning = new CircleWarning(RADIUS);
+    private TailTrail trail = new TailTrail(RADIUS);
 
     // From now on, wait less
     public void becomeAngry() {
@@ -32,56 +46,106 @@ public class DragonTail {
         return waitTime <= 0;
     }
 
-    public void start() {
+    public void start(DragonEntity dragon) {
         isActive = true;
         time = 0;
         hasHitHero = false;
+        back = dragon.getDirection() * 45 + 180;
+        way = dragon.isLookingLeft() ? -1 : 1; // its left pictures are mirrored, so it also spins mirrored
+        tailTurn = PULLED;
     }
 
     public void stop() {
         isActive = false;
         waitTime = isAngry ? ANGRY_WAIT : WAIT;
         warning.hide();
+        trail.hide();
     }
 
     public void update(double dt, DragonEntity dragon, BattleView battleView) {
-        boolean wasSpinning = isSpinning();
+        boolean wasAiming = isAiming();
         time += dt;
-        if (!isSpinning()) {
+        if (isAiming()) {
             boolean isBright = (int) (time / 0.1) % 2 == 1; // blink
-            warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, time / WARNING_TIME, isBright);
-            return;
+            warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, time / AIM_TIME, isBright);
+        } else if (isSpinning()) {
+            if (wasAiming) // the spin starts
+                battleView.shakeScreen(6, 0.3);
+            warning.draw(dragon.getCenterX(), dragon.getCenterY(), time, 0, true); // light, to see the trail
+            spin(dt, dragon, battleView);
+        } else {
+            warning.hide();
+            trail.hide();
+            if (time >= AIM_TIME + SPIN_TIME + END_TIME)
+                stop();
         }
-
-        if (!wasSpinning) // the spin starts
-            battleView.shakeScreen(6, 0.3);
-        warning.hide();
-        double dx = battleView.getHeroEntity().getCenterX() - dragon.getCenterX();
-        double dy = battleView.getHeroEntity().getCenterY() - dragon.getCenterY();
-        if (!hasHitHero && Math.hypot(dx, dy) <= RADIUS) {
-            hasHitHero = true;
-            battleView.getHero().takeDamage(DAMAGE);
-            battleView.getHeroEntity().push(Math.atan2(dy, dx), PUSH);
-        }
-        if (time >= WARNING_TIME + SPIN_TIME)
-            stop();
     }
 
-    // True from the first warning until the spin is over
+    private void spin(double dt, DragonEntity dragon, BattleView battleView) {
+        double lastTurn = tailTurn;
+        tailTurn = 360 * (time - AIM_TIME) / SPIN_TIME - LATE;
+        double tailAngle = back + way * tailTurn;
+        trail.draw(dragon.getCenterX(), dragon.getCenterY(), tailAngle, way, tailTurn - PULLED, isAngry);
+        addDust(dt, tailAngle, dragon, battleView);
+
+        // Did the tail pass the hero since the last frame?
+        double heroTurn = getHeroTurn(dragon, battleView);
+        boolean isPassing = heroTurn >= lastTurn - TAIL_WIDTH && heroTurn <= tailTurn + TAIL_WIDTH;
+        if (isPassing && !hasHitHero && dragon.isNear(battleView)) {
+            hasHitHero = true;
+            battleView.getHero().takeDamage(DAMAGE);
+            double push = Math.max(PUSH, SAFE_DISTANCE - dragon.getHeroDistance(battleView));
+            battleView.getHeroEntity().push(Math.toRadians(dragon.getHeroAngle(battleView)), push);
+        }
+    }
+
+    // Where the hero is, in the same degrees as tailTurn
+    private double getHeroTurn(DragonEntity dragon, BattleView battleView) {
+        double first = PULLED - TAIL_WIDTH; // the first place that the tail can hit
+        double turn = way * (dragon.getHeroAngle(battleView) - back) - first;
+        return (turn % 360 + 360) % 360 + first;
+    }
+
+    // Dust around the end of the tail, or embers if it's angry
+    private void addDust(double dt, double tailAngle, DragonEntity dragon, BattleView battleView) {
+        if (Math.random() > 50 * dt) // about 50 per second
+            return;
+        double distance = RADIUS - 40 + Math.random() * 60;
+        double x = dragon.getCenterX() + Math.cos(Math.toRadians(tailAngle)) * distance;
+        double y = dragon.getCenterY() + Math.sin(Math.toRadians(tailAngle)) * distance;
+        if (isAngry)
+            battleView.getDragonFire().addEmbers(x, y, 30, 30, 2);
+        else
+            battleView.getDragonFire().addSmoke(x, y);
+    }
+
+    // True from the first warning until the tail rests
     public boolean isActive() {
         return isActive;
     }
 
-    public boolean isSpinning() {
-        return isActive && time >= WARNING_TIME;
+    public boolean isAiming() {
+        return isActive && time < AIM_TIME;
     }
 
-    // How many of the 8 directions it has turned
-    public int getSpinSteps() {
-        return (int) ((time - WARNING_TIME) / SPIN_TIME * 8);
+    public boolean isSpinning() {
+        return isActive && time >= AIM_TIME && time < AIM_TIME + SPIN_TIME;
+    }
+
+    // Which of the 4 "TailAim", 16 "TailSpin" or 3 "TailEnd" pictures to show
+    public int getPicture() {
+        if (isAiming())
+            return (int) (time / AIM_TIME * 4);
+        if (isSpinning())
+            return (int) ((time - AIM_TIME) / SPIN_TIME * 16);
+        return Math.min((int) ((time - AIM_TIME - SPIN_TIME) / END_TIME * 3), 2);
     }
 
     public CircleWarning getWarning() {
         return warning;
+    }
+
+    public TailTrail getTrail() {
+        return trail;
     }
 }

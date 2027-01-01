@@ -236,6 +236,19 @@ public class BattleView extends Pane {
         return false;
     }
 
+    // True if there is no wall between these two points
+    public boolean canSee(double x1, double y1, double x2, double y2) {
+        final int STEPS = 40;
+        final double SIZE = 10;
+        for (int i = 0; i <= STEPS; i++) {
+            double x = x1 + (x2 - x1) * i / STEPS;
+            double y = y1 + (y2 - y1) * i / STEPS;
+            if (hitsWall(x - 100, y - 100, SIZE, SIZE)) // hitsWall() needs the corner, not the middle
+                return false;
+        }
+        return true;
+    }
+
     // ---- Used by MainApp ----
 
     // Stop the whole battle (used by the menu)

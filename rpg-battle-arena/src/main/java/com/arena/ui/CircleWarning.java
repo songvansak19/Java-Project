@@ -18,15 +18,21 @@ public class CircleWarning {
     private final Color EDGE = Color.web("#ff3c32", 0.86);
     private final Color LOCKED_EDGE = Color.web("#ffd9a0", 0.94);
 
-    private final double radius;
-    private final double middle; // the middle of the circle on the canvas
-    private final Canvas canvas;
+    private double radius;
+    private double middle; // the middle of the circle on the canvas
+    private final Canvas canvas = new Canvas();
 
     public CircleWarning(double radius) {
+        setRadius(radius);
+        canvas.setVisible(false);
+    }
+
+    // The canvas gets bigger too, so the circle is never cut off
+    public void setRadius(double radius) {
         this.radius = radius;
         middle = snap(radius) + 2 * PIXEL;
-        canvas = new Canvas(middle * 2, middle * 2);
-        canvas.setVisible(false);
+        canvas.setWidth(middle * 2);
+        canvas.setHeight(middle * 2);
     }
 
     public void hide() {

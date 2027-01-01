@@ -12,8 +12,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Ellipse;
 
 // The second boss: big and slow, and it can look in 8 directions.
-// It flies in and lands, then walks to the hero, bites, hits with its tail and breathes fire.
-// At half health it gets angry: faster, and with two fire circles in a row.
+// It flies in and lands, then walks to the hero. Near the hero it bites or uses its tail, from far away
+// it breathes fire, and it leaps away from a hero who stays near for too long.
+// At half health it gets angry: faster, and with two bigger fire circles in a row.
 public class DragonEntity extends MonsterEntity {
     // Directions: 0 is right, then clockwise in steps of 45 degrees.
     // There are only 5 different pictures. The left ones are the right ones, mirrored.
@@ -26,32 +27,20 @@ public class DragonEntity extends MonsterEntity {
     private int direction = 2; // it lands looking down
     private double turnTimer = 0;
 
-    // Landing
-    private final double FLY_TIME = 2; // seconds
-    private final double FLY_HEIGHT = 420; // pixels
-    private final double LANDING_RADIUS = 110;
-    private double flyTimeLeft = FLY_TIME;
-    private Ellipse shadow = new Ellipse(90, 32);
-    private SlamEffect landingEffect = new SlamEffect(LANDING_RADIUS);
+    private Ellipse shadow = new Ellipse(90, 32); // only while it is in the air
 
-    // Bite
-    private final double BITE_RANGE = 90;
-    private final double BITE_WAIT = 0.8; // seconds between two bites
-    private final double ANGRY_BITE_WAIT = 0.5;
-    private final int BITE_FRAME = 3; // the picture where the mouth closes
-    private double biteTimer = 0;
-    private boolean isBiting = false;
-    private boolean hasBitten = false;
-
-    private DragonBreath breath = new DragonBreath();
-    private DragonTail tail = new DragonTail();
-
-    // It roars after the landing, and when it gets angry
-    private final double ROAR_TIME = 1; // seconds
-    private final double ROAR_START = 0.2; // before this it only lowers its head
-    private double roarTime = ROAR_TIME; // seconds since the roar started
     private boolean isAngry = false;
     private final double ANGRY_SPEED = 65;
+
+    // What it can do
+    private DragonEntrance entrance = new DragonEntrance();
+    private DragonRoar roar = new DragonRoar();
+    private DragonBite bite = new DragonBite();
+    private DragonTail tail = new DragonTail();
+    private DragonBreath breath = new DragonBreath();
+    private DragonLeap leap = new DragonLeap();
+    private final double BITE_RANGE = 90;
+    private final int BITES_BEFORE_TAIL = 2;
 
     // Death
     private final int FLOOR_FRAME = 7; // the picture where the body hits the floor
@@ -68,15 +57,15 @@ public class DragonEntity extends MonsterEntity {
         super(data, spawnX, spawnY, 1, 1);
         shadow.setFill(Color.web("#100a14", 0.5));
         animator.switchAnimation("Fly_Down", true);
-        updateFlying(0);
+        imageView.setViewOrder(-2); // it flies in, in front of everyone
     }
 
     @Override
     public void addToPane(BattleView battleView) {
         super.addToPane(battleView);
         // On the floor, under everyone
-        battleView.getChildren().addAll(1, List.of(landingEffect.getGroup(), shadow,
-                breath.getWarning().getCanvas(), tail.getWarning().getCanvas()));
+        battleView.getChildren().addAll(1, List.of(entrance.getLandingEffect().getGroup(), shadow,
+                breath.getWarning().getCanvas(), tail.getWarning().getCanvas(), tail.getTrail().getCanvas()));
         // The Dragon is big, so draw it behind the hero. Then the player can always see the hero.
         battleView.getChildren().remove(imageView);
         int place = battleView.getChildren().indexOf(battleView.getDragonFire().getCanvas());
@@ -87,15 +76,15 @@ public class DragonEntity extends MonsterEntity {
     public void removeFromPane(long now) {
         super.removeFromPane(now);
         if (isRemoved())
-            pane.getChildren().removeAll(landingEffect.getGroup(), shadow, breath.getWarning().getCanvas(),
-                    tail.getWarning().getCanvas());
+            pane.getChildren().removeAll(entrance.getLandingEffect().getGroup(), shadow, breath.getWarning().getCanvas(),
+                    tail.getWarning().getCanvas(), tail.getTrail().getCanvas());
     }
 
     @Override
     public void update(long now, double dt, Character hero, BattleView battleView) {
         animator.setFrameTime(getFrameTime());
         animator.update(now);
-        landingEffect.update(dt);
+        entrance.getLandingEffect().update(dt);
         flashLeft -= dt;
         imageView.setEffect(flashLeft > 0 ? RED : null);
 
@@ -105,10 +94,12 @@ public class DragonEntity extends MonsterEntity {
             updateDeathEffects(dt, battleView);
             return;
         }
-        if (flyTimeLeft > 0) {
-            updateFlying(dt);
-            if (flyTimeLeft <= 0)
-                land(battleView);
+        if (entrance.isActive()) {
+            updateEntrance(dt, battleView);
+            return;
+        }
+        if (leap.isInAir()) { // it always finishes the flight, also when the hero dies
+            updateLeap(dt, battleView);
             return;
         }
         if (battleView.isDead()) {
@@ -118,49 +109,65 @@ public class DragonEntity extends MonsterEntity {
         }
 
         checkSword(hero, battleView);
-        turnTimer -= dt;
-        biteTimer -= dt;
-        if (!breath.isActive())
-            breath.updateWait(dt);
-        if (!tail.isActive())
-            tail.updateWait(dt);
+        if (!isAlive())
+            return; // it falls down in the next frame
+        updateWaiting(dt, battleView);
 
         if (isAngry && Math.random() < 14 * dt) // about 14 embers per second
             battleView.getDragonFire().addEmbers(getCenterX(), getCenterY(), 90, 40, 1);
 
-        if (isRoaring()) {
-            updateRoar(dt, battleView);
+        if (roar.isActive()) {
+            roar.update(dt, this, battleView);
+            showPicture("Roar", roar.getPicture());
+        } else if (leap.isActive()) {
+            updateLeap(dt, battleView);
         } else if (breath.isActive()) {
             updateBreath(dt, battleView);
         } else if (tail.isActive()) {
             updateTail(dt, battleView);
-        } else if (isBiting) {
-            updateBite(hero, battleView);
+        } else if (bite.isActive()) {
+            bite.update(dt, this, battleView);
+            showPicture("Bite", bite.getPicture());
         } else {
             chooseAction(dt, battleView);
         }
     }
 
+    private void updateWaiting(double dt, BattleView battleView) {
+        turnTimer -= dt;
+        if (!bite.isActive())
+            bite.updateWait(dt);
+        if (!tail.isActive())
+            tail.updateWait(dt);
+        if (!breath.isActive())
+            breath.updateWait(dt);
+        if (!roar.isActive() && !breath.isActive() && !leap.isActive())
+            leap.updateNearTime(dt, this, battleView);
+    }
+
+    // The first rule that fits wins
     private void chooseAction(double dt, BattleView battleView) {
         double heroAngle = getHeroAngle(battleView);
-        boolean isClose = isClose(battleView);
+        boolean isBeside = Math.abs(getTurn(heroAngle)) > 70; // beside or behind the Dragon
+        boolean wantsTail = isBeside || bite.getCount() >= BITES_BEFORE_TAIL;
 
         if (!isAngry && data.getHp() <= data.getMaxHp() / 2) {
             becomeAngry();
-        } else if (isClose && tail.isReady() && Math.abs(getTurn(heroAngle)) > 110) { // the hero is behind it
-            tail.start();
-            show("Idle", true);
+        } else if (leap.canStart(this, battleView)) {
+            leap.start();
+            bite.resetCount();
+        } else if (isNear(battleView) && wantsTail && tail.isReady()) {
+            tail.start(this);
+            bite.resetCount();
         } else if (breath.canStart(this, battleView)) {
-            breath.start();
-        } else if (!isClose) {
+            breath.start(battleView);
+        } else if (!isClose(battleView)) {
             walk(dt, battleView);
         } else if (!isInFront(heroAngle)) {
             show("Walk", true);
             turnTo(heroAngle);
-        } else if (biteTimer <= 0) {
-            isBiting = true;
-            hasBitten = false;
-            show("Bite", false);
+        } else if (bite.isReady()) {
+            bite.start();
         } else {
             turnTo(heroAngle);
             show("Idle", true);
@@ -170,29 +177,11 @@ public class DragonEntity extends MonsterEntity {
     private void becomeAngry() {
         isAngry = true;
         speed = ANGRY_SPEED;
-        breath.becomeAngry();
+        bite.becomeAngry();
         tail.becomeAngry();
-        roarTime = 0;
-    }
-
-    private boolean isRoaring() {
-        return roarTime < ROAR_TIME;
-    }
-
-    private void updateRoar(double dt, BattleView battleView) {
-        boolean isLoud = roarTime >= ROAR_START;
-        roarTime += dt;
-        if (roarTime < ROAR_START) {
-            showFrame("Roar", 0);
-            return;
-        }
-
-        showFrame("Roar", 1 + (int) (roarTime / 0.08) % 3);
-        battleView.shakeScreen(3, 0.1);
-        if (isAngry && !isLoud) { // the angry roar just got loud
-            battleView.getDragonFire().addEmbers(getCenterX(), getCenterY() - 10, 130, 70, 50);
-            pushCloseHero(battleView);
-        }
+        breath.becomeAngry();
+        leap.becomeAngry();
+        roar.start();
     }
 
     // Walk to the hero, but only in the direction it is looking
@@ -212,25 +201,13 @@ public class DragonEntity extends MonsterEntity {
         show("Walk", true);
     }
 
-    private void updateBite(Character hero, BattleView battleView) {
-        if (animator.getFrameIndex() >= BITE_FRAME && !hasBitten) {
-            hasBitten = true;
-            if (isClose(battleView) && isInFront(getHeroAngle(battleView)))
-                biteHero(hero, battleView);
-        }
-        if (animator.isFinished()) {
-            isBiting = false;
-            biteTimer = isAngry ? ANGRY_BITE_WAIT : BITE_WAIT;
-        }
-    }
-
-    private void biteHero(Character hero, BattleView battleView) {
-        data.attack(hero);
-        battleView.shakeScreen(2, 0.12);
-    }
-
     private void updateBreath(double dt, BattleView battleView) {
         breath.update(dt, this, battleView);
+        if (!breath.isActive()) {
+            leap.resetNearTime();
+            show("Idle", true);
+            return;
+        }
         if (breath.isClosing()) {
             show("BreatheEnd", false);
             return;
@@ -239,47 +216,74 @@ public class DragonEntity extends MonsterEntity {
         if (breath.isFiring())
             show("Fire", true);
         else
-            showFrame("Aim", breath.getAimFrame());
+            showPicture("Aim", breath.getAimFrame());
     }
 
     private void updateTail(double dt, BattleView battleView) {
         tail.update(dt, this, battleView);
-        if (tail.isSpinning()) {
-            int start = direction;
-            direction = (direction + tail.getSpinSteps()) % 8;
-            show("Idle", true);
-            direction = start; // after the full turn it looks the same way again
+        if (tail.isSpinning())
+            showSpin(tail.getPicture());
+        else
+            showPicture(tail.isAiming() ? "TailAim" : "TailEnd", tail.getPicture());
+    }
+
+    // After the landing, the fire always comes, also if the hero is near again
+    private void updateLeap(double dt, BattleView battleView) {
+        if (leap.isInAir())
+            turnTimer -= dt;
+        leap.update(dt, this, battleView);
+        turnTo(getHeroAngle(battleView));
+        showPicture("Leap", leap.getPicture());
+        if (!leap.isActive() && canSeeHero(battleView))
+            breath.start(battleView);
+    }
+
+    // Called by DragonLeap. wind: how far it pushes a near hero.
+    public void takeOff(BattleView battleView, double wind) {
+        pushCloseHero(battleView, DragonTail.RADIUS, wind);
+        addDust(battleView);
+        imageView.setViewOrder(-2); // in front of everyone
+        shadow.setVisible(true);
+    }
+
+    // Called by DragonLeap
+    public void touchDown(BattleView battleView) {
+        setHeight(0, 1);
+        imageView.setViewOrder(0);
+        shadow.setVisible(false); // the landing picture has its own shadow
+        addDust(battleView);
+        battleView.shakeScreen(3, 0.2);
+    }
+
+    private void addDust(BattleView battleView) {
+        for (int i = 0; i < 16; i++) {
+            battleView.getDragonFire().addSmoke(getCenterX() + Math.random() * 180 - 90,
+                    getCenterY() + 25 + Math.random() * 30);
         }
     }
 
-    // The shadow grows while the Dragon comes down
-    private void updateFlying(double dt) {
-        flyTimeLeft = Math.max(flyTimeLeft - dt, 0);
-        double height = flyTimeLeft / FLY_TIME; // from 1 to 0
-        imageView.setViewOrder(-2); // in front of everyone
-        imageView.setTranslateY(DRAGON_Y - FLY_HEIGHT * Math.pow(height, 1.5));
+    // height: pixels above the floor. shadowSize: 1 is the full size.
+    public void setHeight(double height, double shadowSize) {
+        imageView.setTranslateY(DRAGON_Y - height);
         shadow.setCenterX(getCenterX());
         shadow.setCenterY(getCenterY() + 34); // at its feet
-        shadow.setScaleX(1 - 0.65 * height);
-        shadow.setScaleY(1 - 0.65 * height);
+        shadow.setScaleX(shadowSize);
+        shadow.setScaleY(shadowSize);
     }
 
-    private void land(BattleView battleView) {
-        imageView.setViewOrder(0);
-        shadow.setVisible(false); // the other pictures have their own shadow
-        landingEffect.showReach(getCenterX(), getCenterY() + 20);
-        landingEffect.start();
-        battleView.shakeScreen(7, 0.3);
-        pushCloseHero(battleView);
-        roarTime = 0;
+    private void updateEntrance(double dt, BattleView battleView) {
+        entrance.update(dt, this, battleView);
+        if (!entrance.isActive()) { // it just landed
+            imageView.setViewOrder(0);
+            shadow.setVisible(false); // the other pictures have their own shadow
+            roar.start();
+        }
     }
 
-    // Push a hero who stands too close 2 tiles away, without damage
-    private void pushCloseHero(BattleView battleView) {
-        double distance = Math.hypot(battleView.getHeroEntity().getCenterX() - getCenterX(),
-                battleView.getHeroEntity().getCenterY() - getCenterY());
-        if (distance < LANDING_RADIUS)
-            battleView.getHeroEntity().push(Math.toRadians(getHeroAngle(battleView)), 100);
+    // Push a hero who is closer than reach away, without damage
+    public void pushCloseHero(BattleView battleView, double reach, double push) {
+        if (getHeroDistance(battleView) < reach)
+            battleView.getHeroEntity().push(Math.toRadians(getHeroAngle(battleView)), push);
     }
 
     // The screen shakes when the body hits the floor. Embers and smoke rise for 2 seconds.
@@ -297,12 +301,11 @@ public class DragonEntity extends MonsterEntity {
     }
 
     private void stopAttacks() {
-        isBiting = false;
-        roarTime = ROAR_TIME;
-        if (breath.isActive())
-            breath.stop();
-        if (tail.isActive())
-            tail.stop();
+        roar.stop();
+        bite.stop();
+        tail.stop();
+        breath.stop();
+        leap.stop();
         shadow.setVisible(false);
     }
 
@@ -313,7 +316,7 @@ public class DragonEntity extends MonsterEntity {
     }
 
     // Show one picture of an animation in the direction it is looking
-    private void showFrame(String name, int index) {
+    private void showPicture(String name, int index) {
         animator.showFrame(getAnimationName(name), index);
         mirror();
     }
@@ -322,9 +325,24 @@ public class DragonEntity extends MonsterEntity {
         return (isAngry ? "Rage_" : "") + name + "_" + VIEWS[direction];
     }
 
+    // The "TailSpin" pictures show the whole turn in 16 steps, starting from the right.
+    // step: how many of them it has turned.
+    private void showSpin(int step) {
+        int view = isLookingLeft() ? (12 - direction) % 8 : direction; // left is right, mirrored
+        animator.showFrame(isAngry ? "Rage_TailSpin" : "TailSpin", (view * 2 + step) % 16);
+        mirror();
+    }
+
     private void mirror() {
-        boolean isLeft = direction >= 3 && direction <= 5;
-        imageView.setScaleX(isLeft ? -1 : 1);
+        imageView.setScaleX(isLookingLeft() ? -1 : 1);
+    }
+
+    public boolean isLookingLeft() {
+        return direction >= 3 && direction <= 5;
+    }
+
+    public int getDirection() {
+        return direction;
     }
 
     // Turn one step (45 degrees) to this angle, if it is time for it
@@ -350,12 +368,32 @@ public class DragonEntity extends MonsterEntity {
         return Math.abs(getTurn(angle)) <= 50;
     }
 
-    private double getHeroAngle(BattleView battleView) {
+    // Degrees from the Dragon to the hero, and how far away the hero is
+    public double getHeroAngle(BattleView battleView) {
         return Math.toDegrees(Math.atan2(battleView.getHeroEntity().getCenterY() - getCenterY(),
                 battleView.getHeroEntity().getCenterX() - getCenterX()));
     }
 
-    // We look from above, so up and down distances look shorter. Count them more.
+    public double getHeroDistance(BattleView battleView) {
+        return Math.hypot(battleView.getHeroEntity().getCenterX() - getCenterX(),
+                battleView.getHeroEntity().getCenterY() - getCenterY());
+    }
+
+    public boolean canSeeHero(BattleView battleView) {
+        return battleView.canSee(getCenterX(), getCenterY(), battleView.getHeroEntity().getCenterX(),
+                battleView.getHeroEntity().getCenterY());
+    }
+
+    // Inside the reach of its tail: here it never starts a fire
+    public boolean isNear(BattleView battleView) {
+        return getHeroDistance(battleView) <= DragonTail.RADIUS;
+    }
+
+    public boolean canBite(BattleView battleView) {
+        return isClose(battleView) && isInFront(getHeroAngle(battleView));
+    }
+
+    // Close enough for a bite. We look from above, so up and down distances look shorter. Count them more.
     private boolean isClose(BattleView battleView) {
         double dx = battleView.getHeroEntity().getCenterX() - getCenterX();
         double dy = battleView.getHeroEntity().getCenterY() - getCenterY();
@@ -371,7 +409,7 @@ public class DragonEntity extends MonsterEntity {
     // Nothing can hit it in the air
     @Override
     public boolean canBeHit() {
-        return isAlive() && flyTimeLeft <= 0;
+        return isAlive() && !entrance.isActive() && !leap.isInAir();
     }
 
     @Override
@@ -387,7 +425,7 @@ public class DragonEntity extends MonsterEntity {
             return 80;
         if (breath.isClosing())
             return 150;
-        return isBiting ? 90 : 130;
+        return 130;
     }
 
     public double getMouthX() {

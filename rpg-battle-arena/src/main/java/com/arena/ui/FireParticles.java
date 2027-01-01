@@ -82,7 +82,8 @@ public class FireParticles {
     // The Dragon's fire: a stream from its mouth to the circle, and flames that fill the circle
     public void addBreath(double mouthX, double mouthY, double targetX, double targetY, double radius, double dt) {
         final double PER_SECOND = 200; // for the stream
-        final int FLAMES = 4; // flames in the circle for each one in the stream
+        // Flames in the circle for each one in the stream: 4 in the normal circle, 7 in the big one
+        final long FLAMES = Math.round(radius * radius / 1400);
         final double FLY_TIME = 0.25; // seconds from the mouth to the circle
         double angle = Math.atan2(targetY - mouthY, targetX - mouthX);
         double speed = Math.hypot(targetX - mouthX, targetY - mouthY) / FLY_TIME;

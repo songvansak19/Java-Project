@@ -158,12 +158,15 @@ public class MonsterEntity {
         hpBar.setVisible(false);
 
         for (String view : new String[] { "Right", "DownRight", "Down", "UpRight", "Up" }) {
-            for (String name : new String[] { "Idle", "Walk", "Bite", "Aim", "Fire", "BreatheEnd", "Roar" }) {
+            for (String name : new String[] { "Idle", "Walk", "Bite", "Aim", "Fire", "BreatheEnd", "Roar",
+                    "TailAim", "TailEnd", "Leap" }) {
                 String fileName = "Dragon_" + name + "_" + view + ".png";
                 addAnimation(name + "_" + view, "dragon/" + fileName, FILE_SIZE);
                 addAnimation("Rage_" + name + "_" + view, "dragon/rage/" + fileName, FILE_SIZE); // glowing eyes
             }
         }
+        addAnimation("TailSpin", "dragon/Dragon_TailSpin.png", FILE_SIZE); // one picture for each angle
+        addAnimation("Rage_TailSpin", "dragon/rage/Dragon_TailSpin.png", FILE_SIZE);
         addAnimation("Fly_Down", "dragon/Dragon_Fly_Down.png", FILE_SIZE);
         addAnimation("death", "dragon/Dragon_Death.png", FILE_SIZE);
 
