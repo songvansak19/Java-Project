@@ -47,6 +47,7 @@ public class MainApp extends Application {
             showHeroSelect(stage, user.getUsername());
         });
         window = new GameWindow(stage, "Dungeon Arena");
+        stage.setFullScreen(true); // F11 or Esc: back to the small window
         window.show(window.createScene(login));
         stage.show();
     }

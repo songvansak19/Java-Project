@@ -92,7 +92,7 @@ rpg-battle-arena/
     │   ├── java/com/arena/
     │   │   ├── Launcher.java         # 1-click VS Code Run/Debug entry point (launches MainApp)
     │   │   ├── MainApp.java          # JavaFX Application entry point & scene switching
-    │   │   ├── GameWindow.java      # The window: F11 for full screen
+    │   │   ├── GameWindow.java      # The window: the game starts in full screen, F11 or Esc leaves it
     │   │   ├── DragonTest.java      # Only for testing: a battle with only the Dragon
     │   │   ├── DragonLauncher.java  # 1-click VS Code Run/Debug entry point for DragonTest
     │   │   ├── KnightTest.java      # Only for testing: a battle with only the Frostfire Knight
@@ -215,7 +215,7 @@ The screens are directly in `ui/`. Everything else of the battle is in 5 folders
 
 **Windows and screens** (`com/arena/` and `ui/`)
 - **`MainApp.java`** — Extends JavaFX `Application`, initializes `FileManager` and services, loads `style.css`, and switches scenes between views.
-- **`GameWindow.java`** — The window of the game. `F11` switches to full screen and back, `Esc` leaves it. All screens are made for 800 x 600, and in full screen everything gets bigger until it fits the height of the monitor. New screens need nothing special: use `window.createScene(screen)` and `window.show(scene)`.
+- **`GameWindow.java`** — The window of the game. The game starts in full screen (the two test windows start small). `F11` switches to the small window and back, `Esc` leaves the full screen. All screens are made for 800 x 600, and in full screen everything gets bigger until it fits the height of the monitor. New screens need nothing special: use `window.createScene(screen)` and `window.show(scene)`.
 - **`DragonTest.java`** — Only for testing: opens a battle against the Dragon, without login and without other monsters. Keys: `1` Mage, `2` Warrior, `R` Dragon to half health (starts the movie scene), `H` heal, `I` immortal on or off (the health bar still goes down, but fills up again at half health). Open `DragonLauncher.java` and click **Run**, or use `mvn compile javafx:run -Dmain.class=com.arena.DragonTest`.
 - **`KnightTest.java`** — The same test for the Frostfire Knight, with the same keys and two more: `N` starts his special attack as soon as he stands still, and `B` starts his dodging. It begins with his movie scene (`Space` skips it). Open `KnightLauncher.java` and click **Run**, or use `mvn compile javafx:run -Dmain.class=com.arena.KnightTest`.
 - **`LoginView.java`** — Login & Register form using `PasswordField` (hidden password typing), friendly error/success labels, and 3-attempt lockout feedback.

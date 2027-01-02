@@ -15,13 +15,13 @@ public class BattleService {
                 return new Monster("Orc", 120, 10, 60);
             }
             case 3 -> {
-                return new Monster("Dragon", 900, 15, 250);
+                return new Monster("Dragon", 2500, 15, 250);
             }
             case 4 -> {
                 return new Monster("Vampire", 400, 15, 150);
             }
             case 5 -> {
-                return new Monster("Frostfire Knight", 700, 20, 200);
+                return new Monster("Frostfire Knight", 5000, 20, 200);
             }
             default -> {
                 return new Monster("Skeleton", 50, 5, 25);
