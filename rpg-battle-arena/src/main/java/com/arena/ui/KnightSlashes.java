@@ -5,14 +5,20 @@ import java.util.List;
 
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.image.Image;
 
 // The Frostfire Knight's special attack, against a hero who stays close to him for too long:
 // he lifts his leg -> he slams his foot down, and a close hero is pushed away and stunned
-// -> he charges his sword above his head -> he stands completely still -> he leans forward, as if he will dash
-// -> but he stays there, and cuts three times in this low pose: left, right, left. Each cut sends a slash through
-// the air to the hero -> he slowly stands up and rests.
-// The stun ends when the first cut starts, just before its slash arrives. Then only a dash helps.
+// -> he dashes backward and lands low, with his sword behind him
+// -> he stays low and charges: light, ice and fire fill the sword, stones lift off, and the screen trembles
+// -> when the sword is full, the floor breaks, and he cuts three times: left, right, left. Each cut sends a slash
+// through the air to the hero -> he slowly stands up and rests.
+// The stun ends just before the first slash arrives. Then only a dash helps.
 public class KnightSlashes {
+    // Loaded together with the knight, so the game doesn't stop for a moment in the fight
+    private static final Image SLASH_IMAGE = new Image("assets/monsters/knight/Knight_Slash.png");
+    private static final Image BIG_SLASH_IMAGE = new Image("assets/monsters/knight/Knight_SlashBig.png");
+
     private final double NEAR_TIME = 6; // seconds close to him, they add up
     private final double NEAR_DISTANCE = 120; // pixels, also the size of the slam
 
@@ -21,32 +27,36 @@ public class KnightSlashes {
 
     // Seconds since the start
     private final double SLAM_TIME = 0.5;
-    private final double SLIDE_START = 0.75; // the hero's push is over
-    private final double SLIDE_END = 0.98; // now we know how far away the hero is, so we know the end of the stun
-    private final double CHARGE_TIME = 0.7;
-    private final double FULL_TIME = 1.5; // the sword is full, and he stands still
-    private final double LEAN_TIME = 2.5; // he drops into the dash pose
-    private final double BACK_FOOT_TIME = 2.65; // his back foot hits the floor
-    private final double[] CUT_TIMES = { 3, 3.4, 3.86 };
+    private final double JUMP_TIME = 0.69; // his feet leave the floor: the dash backward starts
+    private final double LAND_TIME = 0.88; // his feet are on the floor again, and he brakes
+    private final double CHARGE_TIME = 1; // light starts to fill the sword
+    private final double STAND_TIME = 1.1; // the dash is over, so we know how far away the hero is
+    private final double[] CUT_TIMES = { 1.9, 2.3, 2.76 }; // at the first one the sword is full, and the floor breaks
     private final double FLY_START = 0.06; // after the start of each cut, the slash leaves the sword
     private final double CUT_LENGTH = 0.2; // he can't turn while he cuts
-    private final double REST_TIME = 4; // the cuts are over
+    private final double REST_TIME = 2.9; // the cuts are over
 
-    // The six rows of pictures: when each one ends, and how many pictures it has
-    private final String[] ROWS = { "Slam", "Charge", "Full", "Lean", "Slashes", "Rest" };
-    private final double[] ROW_ENDS = { 0.7, 1.5, 2.5, 3, 4, 5.2 };
-    private final int[] PICTURES = { 14, 10, 8, 10, 25, 12 };
+    // The five rows of pictures: when each one ends, and how many pictures it has
+    private final String[] ROWS = { "Slam", "Back", "Charge", "Slashes", "Rest" };
+    private final double[] ROW_ENDS = { 0.6, 1.1, 1.9, 2.9, 4.1 };
+    private final int[] PICTURES = { 12, 12, 14, 25, 12 };
 
-    private final double PUSH = 140;
-    // If a wall stopped the hero's push, the knight slides back until they are this far apart
-    private final double SAFE_DISTANCE = 195;
-    private final double SLIDE_SPEED = 700; // pixels per second
+    private final double PUSH = 110;
+    // He dashes backward until they are this far apart, so there is always enough space for the slashes.
+    // Near a wall he dashes further, because the wall stopped the hero's push.
+    private final double SAFE_DISTANCE = 230;
+    private final double SHORTEST_DASH = 100; // pixels
+    private final double LONGEST_DASH = 180;
     // The stun ends and his aim is locked this long before the first slash arrives
     private final double DODGE_TIME = 0.3;
     private final double SLOW_TIME = 0.7; // the flames still hold the hero this long after the last cut
     private final double STAMP_LENGTH = 14;
+    private final double FLOOR_HEIGHT = 12; // the middle of the spikes is a bit further up than his foot
     private final double BACK_FOOT = 45; // pixels behind him, when he leans forward
-    private final double TILT = 12; // degrees: the first two slashes lean to different sides
+    private final double FRONT_FOOT = 26; // pixels in front of him, when he leans forward
+    private final double CRACK_LENGTH = 130; // pixels
+    private final double CRACK_STRETCH = 0.6; // the cracks that run to the hero are longer
+    private final double LIFT_TIME = 0.1; // seconds. So often the stones get a push up, while he charges.
 
     private final double LINE_LENGTH = 420; // pixels, at most
     private final double LINE_BEHIND_HERO = 60;
@@ -59,10 +69,16 @@ public class KnightSlashes {
     private double lineAngle, lineLength, arriveTime; // for the first slash
     private boolean isLocked = false; // he doesn't follow the hero with his aim any more
     private double aimAngle; // for the other two
+    private double dashAngle, dashDistance; // for the dash backward
+    private double dashed = 0; // pixels, up to now
+    private double liftTime = 0; // since the last push for the stones
 
     private CircleWarning circle = new CircleWarning(NEAR_DISTANCE);
     private DashWarning line = new DashWarning(LINE_LENGTH, LINE_HALF_WIDTH);
     private ArrayList<FlyingSlash> flying = new ArrayList<>();
+    private IceSpikes spikes = new IceSpikes();
+    private FloatingStones stones = new FloatingStones();
+    private double stoneLight = 0; // how well we can see the stones, from 0 to 1
 
     // ---- When does he use it? ----
 
@@ -85,12 +101,15 @@ public class KnightSlashes {
         nearTime = 0;
         hasCaughtHero = false;
         isLocked = false;
+        dashed = 0;
+        dashDistance = 0;
     }
 
     public void stop() {
         isActive = false;
         circle.hide();
         line.hide();
+        stones.fall();
     }
 
     // ---- The attack ----
@@ -101,19 +120,24 @@ public class KnightSlashes {
 
         if (isNow(SLAM_TIME, lastTime))
             slam(knight, battleView);
-        if (hasCaughtHero && time >= SLIDE_START && time < SLIDE_END)
-            knight.slideBack(SLIDE_SPEED * dt, SAFE_DISTANCE, battleView);
-        if (hasCaughtHero && isNow(SLIDE_END, lastTime))
-            setStunEnd(knight, battleView);
-        if (time >= CHARGE_TIME && time < FULL_TIME && Math.random() < 50 * dt) // about 50 times per second
-            battleView.getFireParticles().addIceInto(knight.getCenterX(), knight.getSwordTopY(), 2);
-        if (isNow(FULL_TIME, lastTime))
-            battleView.getFireParticles().addIceHit(knight.getCenterX(), knight.getSwordTopY());
-        if (isNow(BACK_FOOT_TIME, lastTime))
-            knight.stamp(-BACK_FOOT, 4, battleView);
-        if (time >= BACK_FOOT_TIME && time < REST_TIME)
+        if (isNow(JUMP_TIME, lastTime))
+            startDash(knight, battleView);
+        if (time >= JUMP_TIME && dashed < dashDistance)
+            dashBackward(knight, battleView);
+        if (isNow(LAND_TIME, lastTime))
+            knight.stamp(-BACK_FOOT, 5, battleView);
+        if (time >= LAND_TIME && time < REST_TIME)
             knight.blowFlames(BACK_FOOT, dt, battleView);
-        if (time >= LEAN_TIME && !isLocked)
+        if (isNow(STAND_TIME, lastTime)) {
+            stones.start(knight.getCenterX(), knight.getCenterY());
+            if (hasCaughtHero)
+                setStunEnd(knight, battleView);
+        }
+        if (time >= CHARGE_TIME && time < CUT_TIMES[0])
+            charge(dt, knight, battleView);
+        if (isNow(CUT_TIMES[0], lastTime))
+            breakFloor(knight, battleView);
+        if (time >= CHARGE_TIME && !isLocked)
             aim(knight, battleView);
         if (SHOW_WARNINGS)
             drawWarnings(knight);
@@ -135,11 +159,13 @@ public class KnightSlashes {
 
     // First stun, then push: so it also works on a Warrior who is in the middle of a jump
     private void slam(KnightEntity knight, BattleView battleView) {
-        knight.stamp(STAMP_LENGTH, 9, battleView);
-        battleView.getFloorFire().addIceRing(knight.getCenterX(), knight.getCenterY(), NEAR_DISTANCE);
         Point2D foot = knight.getFloorPlace(0, STAMP_LENGTH);
-        battleView.getFloorFire().addCracks(foot.getX(), foot.getY(), NEAR_DISTANCE);
-        if (!isNear(knight, battleView))
+        double angle = Math.toRadians(knight.getHeroAngle(battleView));
+        battleView.shakeScreen(15, 0.35);
+        battleView.getFloorFire().addShockWave(knight.getCenterX(), knight.getCenterY(), NEAR_DISTANCE);
+        battleView.getFloorFire().addCracks(foot.getX(), foot.getY(), NEAR_DISTANCE, angle, 0, true);
+        spikes.start(knight.getCenterX(), foot.getY() - FLOOR_HEIGHT, angle, battleView);
+        if (!isNear(knight, battleView) || battleView.isDead())
             return; // the hero got away in time
 
         hasCaughtHero = true;
@@ -148,7 +174,53 @@ public class KnightSlashes {
         hero.stun(CUT_TIMES[0] - time); // setStunEnd() sets the exact time later
         hero.slow(lastCut + SLOW_TIME - time);
         hero.fillDash(); // so there is enough energy for three dashes
-        hero.push(Math.toRadians(knight.getHeroAngle(battleView)), PUSH);
+        hero.push(angle, PUSH);
+    }
+
+    // How far does he have to dash, and in which direction? Away from the hero.
+    private void startDash(KnightEntity knight, BattleView battleView) {
+        double space = SAFE_DISTANCE - knight.getHeroDistance(battleView);
+        dashDistance = Math.max(SHORTEST_DASH, Math.min(LONGEST_DASH, space));
+        dashAngle = Math.toRadians(knight.getHeroAngle(battleView) + 180);
+        dashed = 0;
+    }
+
+    // Very fast when he jumps off, then slower and slower until he stands
+    private void dashBackward(KnightEntity knight, BattleView battleView) {
+        double part = Math.min((time - JUMP_TIME) / (STAND_TIME - JUMP_TIME), 1); // from 0 to 1
+        double way = dashDistance * (1 - (1 - part) * (1 - part));
+        double step = way - dashed;
+        dashed = way;
+        knight.move(dashAngle, step, battleView);
+        if (time >= LAND_TIME)
+            knight.burnUnderBoots(FRONT_FOOT, BACK_FOOT, step, battleView);
+    }
+
+    // The power builds up: more and more ice and fire fly into his sword, the stones rise higher and higher,
+    // and the screen trembles more and more
+    private void charge(double dt, KnightEntity knight, BattleView battleView) {
+        double power = (time - CHARGE_TIME) / (CUT_TIMES[0] - CHARGE_TIME); // from 0 to 1
+        Point2D sword = knight.getChargePlace();
+        if (Math.random() < 50 * dt) // about 50 times per second
+            battleView.getFireParticles().addIceInto(sword.getX(), sword.getY(), 2 + (int) (4 * power));
+        battleView.shakeScreen(1 + 4 * power, 0.1);
+
+        liftTime += dt;
+        if (liftTime >= LIFT_TIME) {
+            liftTime = 0;
+            stones.lift((int) (7 * power));
+        }
+    }
+
+    // The sword is full, and all its power comes out at once: the stones fly away, and the floor breaks.
+    // The longest cracks run to the hero.
+    private void breakFloor(KnightEntity knight, BattleView battleView) {
+        stones.flyAway();
+        Point2D foot = knight.getFloorPlace(0, FRONT_FOOT);
+        double angle = Math.toRadians(knight.getHeroAngle(battleView));
+        battleView.getFloorFire().addCracks(foot.getX(), foot.getY(), CRACK_LENGTH, angle, CRACK_STRETCH, false);
+        battleView.getFireParticles().addStones(foot.getX(), foot.getY(), 18);
+        knight.stamp(-BACK_FOOT, 10, battleView);
     }
 
     // A hero who is closer gets the same time to dash, so the stun ends earlier
@@ -173,8 +245,8 @@ public class KnightSlashes {
         else
             circle.hide();
 
-        if (time >= LEAN_TIME && time < arriveTime) {
-            double progress = (time - LEAN_TIME) / (CUT_TIMES[0] + FLY_START - LEAN_TIME); // from 0 to 1
+        if (time >= CHARGE_TIME && time < arriveTime) {
+            double progress = (time - CHARGE_TIME) / (CUT_TIMES[0] + FLY_START - CHARGE_TIME); // from 0 to 1
             line.setWhite(isLocked);
             line.show();
             line.draw(knight.getCenterX(), knight.getCenterY(), lineAngle, lineLength, time, progress, false);
@@ -197,24 +269,36 @@ public class KnightSlashes {
 
     private void sendSlash(int number, KnightEntity knight, BattleView battleView) {
         boolean isBig = number == CUT_TIMES.length - 1;
-        double tilt = isBig ? 0 : number == 0 ? TILT : -TILT;
         // The first one follows the line, the others fly to where the hero was when the cut started
         double angle = number == 0 ? lineAngle : aimAngle;
-        FlyingSlash slash = new FlyingSlash(knight.getCenterX(), knight.getCenterY(), angle, tilt, isBig);
+        Image image = isBig ? BIG_SLASH_IMAGE : SLASH_IMAGE;
+        FlyingSlash slash = new FlyingSlash(image, knight.getCenterX(), knight.getCenterY(), angle, number);
         flying.add(slash);
         battleView.getChildren().add(slash.getImageView());
         battleView.shakeScreen(isBig ? 7 : 4, 0.2);
     }
 
-    // ---- The slashes in the air. They also fly on when he rests. ----
+    // ---- The slashes in the air, the spikes and the stones. They go on by themselves, also when he rests or dies ----
 
-    public void updateFlying(long now, double dt, BattleView battleView) {
+    public void updateFlying(double dt, BattleView battleView) {
+        spikes.update(dt, battleView);
+        updateStones(dt);
         for (FlyingSlash slash : flying) {
-            slash.update(now, dt, battleView);
+            slash.update(dt, battleView);
             if (slash.isGone())
                 battleView.getChildren().remove(slash.getImageView());
         }
         flying.removeIf(slash -> slash.isGone());
+    }
+
+    // The stones appear when he charges. After that they fly away or fall down, and disappear.
+    private void updateStones(double dt) {
+        boolean isCharging = isActive && time >= STAND_TIME && time < CUT_TIMES[0];
+        stoneLight += isCharging ? 5 * dt : -1.5 * dt;
+        stoneLight = Math.max(0, Math.min(stoneLight, 1));
+        stones.update(dt, stoneLight);
+        if (stoneLight == 0)
+            stones.hide();
     }
 
     // When he or the hero dies
@@ -260,7 +344,7 @@ public class KnightSlashes {
     }
 
     // What lies on the floor
-    public List<Node> getWarnings() {
-        return List.of(circle.getCanvas(), line.getCanvas());
+    public List<Node> getFloorNodes() {
+        return List.of(circle.getCanvas(), line.getCanvas(), stones.getCanvas());
     }
 }

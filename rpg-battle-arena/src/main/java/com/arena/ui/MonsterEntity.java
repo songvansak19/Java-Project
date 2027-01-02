@@ -191,7 +191,12 @@ public class MonsterEntity {
 
         for (String view : new String[] { "Right", "DownRight", "Down", "UpRight", "Up" }) {
             for (String name : new String[] { "Idle", "Walk", "SwingAim", "SwingCut", "SwingEnd",
-                    "Slam", "Charge", "Full", "Lean", "Slashes", "Rest" })
+                    "Slam", "Back", "Charge", "Slashes", "Rest", "Start", "Stop" })
+                addAnimation(name + "_" + view, "knight/Knight_" + name + "_" + view + ".png", FILE_SIZE);
+        }
+        // Halfway between two sides, in degrees: for a short moment while he turns
+        for (String view : new String[] { "22", "67", "292", "337" }) {
+            for (String name : new String[] { "Idle", "Walk" })
                 addAnimation(name + "_" + view, "knight/Knight_" + name + "_" + view + ".png", FILE_SIZE);
         }
         addAnimation("death", "knight/Knight_Death.png", FILE_SIZE);

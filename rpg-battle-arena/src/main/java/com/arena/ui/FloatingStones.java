@@ -7,7 +7,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 // Small stones around the Dragon while it gets angry: they shake and lift off with every heartbeat,
-// fall down when it gets still, and fly away when it roars.
+// fall down when it gets still, and fly away when it roars. The Frostfire Knight uses them when he charges his sword.
 public class FloatingStones {
     private final double PIXEL = 4;
     private final int COUNT = 18;
@@ -40,6 +40,8 @@ public class FloatingStones {
         canvas.setLayoutX(x - WIDTH / 2);
         canvas.setLayoutY(y - HEIGHT / 2);
         canvas.setVisible(true);
+        stones.clear(); // from the last time
+        isFloating = true;
         for (int i = 0; i < COUNT; i++) {
             double angle = 2 * Math.PI * (i + Math.random() * 0.7) / COUNT;
             double distance = 75 + Math.random() * 75;

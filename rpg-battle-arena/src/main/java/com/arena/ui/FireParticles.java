@@ -33,6 +33,11 @@ public class FireParticles {
             Color.web("#2468cc"), Color.web("#163c8c") };
     private final Color[] RING_COLORS = { Color.WHITE, Color.web("#e6fbff"), Color.web("#86dcfc"),
             Color.web("#3fa0f0") };
+    private final Color[] FLASH_ICE_COLORS = { Color.WHITE, Color.web("#e6fbff"), Color.web("#86dcfc") };
+    private final Color[] WAVE_COLORS = { Color.web("#86dcfc"), Color.web("#3fa0f0"), Color.web("#2468cc") };
+    private final Color[] DUST_COLORS = { Color.web("#7d8aa0"), Color.web("#5a6178"), Color.web("#463f58") };
+    private final Color[] HOLE_COLORS = { Color.web("#170d1c") };
+    private final Color[] STONE_COLORS = { Color.web("#a9b7c9"), Color.web("#7d8aa0"), Color.web("#5a6178") };
     private final Color[] FOOTPRINT_COLORS = { Color.web("#3fa0f0"), Color.web("#3fa0f0"), Color.web("#2468cc"),
             Color.web("#2468cc"), Color.web("#163c8c") };
     private final Color[] SMOKE_COLORS = { Color.web("#8b7b88"), Color.web("#6b5a6b"), Color.web("#4a3d4d") };
@@ -53,6 +58,7 @@ public class FireParticles {
         Color[] colors; // from hot to cold
         boolean isGrowing = false; // the others get smaller
         boolean isOnTop = false; // hot ones are drawn over the others
+        double gravity = 0; // pulls it down, in pixels per second per second
     }
 
     public FireParticles(double width, double height) {
@@ -198,36 +204,97 @@ public class FireParticles {
         }
     }
 
-    // The Frostfire Knight slams the floor: a ring of ice grows up to this size, and sparks fly out of it
-    public void addIceRing(double x, double y, double radius) {
-        final int COUNT = 110;
-        final double GROW_TIME = 0.26; // seconds
+    // The Frostfire Knight slams the floor: a bright flash, a wave that runs out to this size, and dust behind it
+    public void addShockWave(double x, double y, double radius) {
+        final double TIME = 0.24; // seconds
+        for (int i = 0; i < 50; i++) { // the flash: a round one
+            double angle = random(0, 2 * Math.PI);
+            double distance = Math.sqrt(Math.random()) * 36;
+            add(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, 0, 0, random(0.06, 0.14), 4,
+                    FLASH_ICE_COLORS);
+            particles.getLast().isOnTop = true;
+        }
+        final int COUNT = 130;
         for (int i = 0; i < COUNT; i++) {
             double angle = 2 * Math.PI * i / COUNT;
-            add(x, y, angle, radius / GROW_TIME, GROW_TIME, 2, RING_COLORS);
+            add(x, y, angle, radius / TIME, TIME, 2, RING_COLORS); // the white edge
             particles.getLast().isGrowing = true;
             particles.getLast().isOnTop = true;
-            add(x, y, angle, radius / GROW_TIME * random(0.5, 0.95), GROW_TIME * 1.2, 3, ICE_COLORS);
-            add(x, y, angle, random(150, 450), random(0.25, 0.5), 1 + i % 2, ICE_COLORS);
+            for (int k = 0; k < 2; k++) // the wave behind it gets thinner to the inside
+                add(x, y, angle + random(-0.03, 0.03), radius / TIME * (1 - 0.4 * Math.random() * Math.random()),
+                        TIME * random(0.9, 1.25), 3, WAVE_COLORS);
+            add(x, y, angle, random(200, 520), random(0.25, 0.5), 1 + i % 2, ICE_COLORS); // sparks
+            if (i % 2 == 0)
+                addDust(x, y, angle, radius * random(0.5, 1), TIME / radius);
         }
     }
 
-    // The floor breaks under his foot: cracks with blue light in them run to all sides
-    public void addCracks(double x, double y, double length) {
-        final int COUNT = 9;
-        for (int i = 0; i < COUNT; i++)
-            addCrack(x, y, 2 * Math.PI * (i + random(-0.3, 0.3)) / COUNT, length * random(0.6, 1));
+    // One cloud of dust. It appears when the wave gets there. secondsPerPixel: how fast the wave is
+    private void addDust(double x, double y, double angle, double distance, double secondsPerPixel) {
+        add(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, angle, random(20, 90), random(0.4, 0.9),
+                2 + (int) (Math.random() * 2), DUST_COLORS);
+        particles.getLast().age = -distance * secondsPerPixel; // below 0: it still waits
     }
 
-    // One crack. It runs in this direction, but it isn't straight.
-    private void addCrack(double x, double y, double angle, double length) {
+    // The floor breaks: cracks with blue light in them run to all sides. With a stretch above 0,
+    // the cracks in the direction of this angle are longer, and the ones behind are shorter.
+    // hasFire: blue fire shoots up out of them.
+    public void addCracks(double x, double y, double length, double angle, double stretch, boolean hasFire) {
+        final int COUNT = 11;
+        for (int i = 0; i < COUNT; i++) {
+            double direction = angle + 2 * Math.PI * (i + random(-0.3, 0.3)) / COUNT;
+            double crackLength = length * random(0.6, 1) * (1 + stretch * Math.cos(direction - angle));
+            addCrack(x, y, direction, crackLength, hasFire);
+        }
+    }
+
+    // One crack. It runs in this direction, but it isn't straight, and a long one has small cracks at its sides.
+    public void addCrack(double x, double y, double angle, double length, boolean hasFire) {
         double turn = 0;
         for (double way = 0; way < length; way += PIXEL) {
-            if (Math.random() < 0.3)
-                turn = random(-0.9, 0.9);
+            if (Math.random() < 0.25)
+                turn = random(-0.8, 0.8);
             x += Math.cos(angle + turn) * PIXEL;
             y += Math.sin(angle + turn) * PIXEL;
-            add(x, y, 0, 0, random(1, 1.6), way < length / 2 ? 2 : 1, ICE_COLORS);
+            addCrackPart(x, y, way < length * 0.6 ? 2 : 1);
+            if (length > 60 && way > length / 4 && Math.random() < 0.04)
+                addCrack(x, y, angle + random(-1.2, 1.2), length / 3, hasFire);
+            if (hasFire && Math.random() < 0.07)
+                addFountain(x, y);
+        }
+    }
+
+    // One square of a crack: a dark hole of this size, and a thin blue light in it. Wide cracks have a wider light.
+    // The light cools down first, then the hole closes.
+    public void addCrackPart(double x, double y, int size) {
+        add(x, y, 0, 0, random(2, 2.6), size, HOLE_COLORS);
+        add(x, y, 0, 0, random(1.3, 1.8), (size + 1) / 2, ICE_COLORS);
+        particles.getLast().isOnTop = true;
+    }
+
+    // Blue fire that shoots up out of a crack, when the spikes of ice break: one thin, tall jet.
+    // The flames come one after the other. They get colder and smaller on their way up.
+    private void addFountain(double x, double y) {
+        final int COUNT = 18;
+        double start = random(0.35, 0.6); // seconds
+        double speed = random(150, 260); // pixels per second
+        for (int i = 0; i < COUNT; i++) {
+            double angle = -Math.PI / 2 + random(-0.06, 0.06); // up
+            add(x + random(-3, 3), y, angle, speed * random(0.8, 1), random(0.25, 0.36), 3, ICE_COLORS);
+            particles.getLast().age = -start - i * 0.022; // below 0: it still waits
+            particles.getLast().isOnTop = true;
+        }
+    }
+
+    // Small stones jump out of the broken floor and fall down again
+    public void addStones(double x, double y, int count) {
+        final double GRAVITY = 650;
+        for (int i = 0; i < count; i++) {
+            double speed = random(120, 270);
+            double flyTime = 2 * speed / GRAVITY; // then it is back on the floor
+            add(x + random(-80, 80), y + random(-28, 28), -Math.PI / 2 + random(-0.35, 0.35), speed, flyTime, 1 + i % 2,
+                    STONE_COLORS);
+            particles.getLast().gravity = GRAVITY;
         }
     }
 
@@ -274,12 +341,17 @@ public class FireParticles {
 
     // The Frostfire Knight's sword hits the hero: small blue sparks fly away from a ring around the hero
     public void addIceHit(double x, double y) {
-        final int COUNT = 22;
+        addIceBurst(x, y, 0);
+    }
+
+    // The same for a slash that breaks on a wall. power: from 0 to 1, for a fast slash more ice flies further away.
+    public void addIceBurst(double x, double y, double power) {
         final double RING = 18; // pixels from the middle
-        for (int i = 0; i < COUNT; i++) {
-            double angle = 2 * Math.PI * i / COUNT;
-            add(x + Math.cos(angle) * RING, y + Math.sin(angle) * RING, angle, random(90, 260), random(0.2, 0.45),
-                    1 + i % 2, ICE_COLORS);
+        int count = (int) (22 + 50 * power);
+        for (int i = 0; i < count; i++) {
+            double angle = 2 * Math.PI * i / count;
+            add(x + Math.cos(angle) * RING, y + Math.sin(angle) * RING, angle, random(90, 260 + 300 * power),
+                    random(0.2, 0.45 + 0.25 * power), 1 + i % 2, ICE_COLORS);
         }
     }
 
@@ -329,6 +401,9 @@ public class FireParticles {
 
         for (Particle particle : particles) {
             particle.age += dt;
+            if (particle.age < 0)
+                continue; // it still waits
+            particle.speedY += particle.gravity * dt;
             particle.x += particle.speedX * dt;
             particle.y += particle.speedY * dt;
         }
@@ -340,7 +415,7 @@ public class FireParticles {
 
     private void draw(GraphicsContext gc, boolean isOnTop) {
         for (Particle particle : particles) {
-            if (particle.isOnTop != isOnTop)
+            if (particle.isOnTop != isOnTop || particle.age < 0)
                 continue;
             // The fire gets colder and smaller: white, yellow, orange, red
             double progress = particle.age / particle.lifeTime; // from 0 to 1
