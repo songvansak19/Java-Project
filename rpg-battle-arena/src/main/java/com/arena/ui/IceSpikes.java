@@ -48,6 +48,16 @@ public class IceSpikes {
         }
     }
 
+    // Some small ones around the feet of the crystal copy (see IceCopy)
+    public void startSmall(double x, double y, BattleView battleView) {
+        final int SMALL_COUNT = 6;
+        for (int i = 0; i < SMALL_COUNT; i++) {
+            double angle = 2 * Math.PI * (i + random(0, 0.5)) / SMALL_COUNT;
+            addSpike(x + Math.cos(angle) * 30, y + Math.sin(angle) * 11, random(0.35, 0.55), random(0, 0.05),
+                    battleView);
+        }
+    }
+
     private void addSpike(double x, double y, double scale, double wait, BattleView battleView) {
         Spike spike = new Spike();
         spike.shape = (int) (Math.random() * SHAPES);

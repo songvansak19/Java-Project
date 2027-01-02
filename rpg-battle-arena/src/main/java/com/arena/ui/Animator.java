@@ -97,6 +97,15 @@ public class Animator {
         showPicture();
     }
 
+    // The pixels of the picture that is shown now, in its small size
+    public int[] getPixels() {
+        int size = (int) shownImage.getHeight();
+        int[] pixels = new int[size * size];
+        shownImage.getPixelReader().getPixels(shownIndex * size, 0, size, size, PixelFormat.getIntArgbInstance(),
+                pixels, 0, size);
+        return pixels;
+    }
+
     private void showPicture() {
         Image image = images.get(currentName);
         if (image == shownImage && frameIndex == shownIndex)

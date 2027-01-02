@@ -70,7 +70,7 @@ public class WarriorEntity extends HeroEntity {
         slamEffect.start();
         battleView.shakeScreen(7, 0.3);
         for (MonsterEntity monster : battleView.getMonsters()) {
-            if (monster.canBeHit() && isInSlam(monster)) {
+            if (monster.canBeHit() && isInSlam(monster, SLAM_RADIUS)) {
                 data.specialAttack(monster.getData());
                 monster.showHit();
                 data.heal(); // 10 HP for each monster, up to full health
@@ -78,12 +78,23 @@ public class WarriorEntity extends HeroEntity {
         }
     }
 
+    // From two pictures before the hit on
+    @Override
+    public boolean isAboutToHit(MonsterEntity monster) {
+        int frame = animator.getFrameIndex();
+        if (isSlamming())
+            return frame >= SLAM_FRAME - 2 && frame < SLAM_FRAME
+                    && isInSlam(monster, SLAM_RADIUS + 20); // he may still walk closer
+        return isAttack && frame >= 1 && frame <= 4
+                && getAttackHitbox().getBoundsInParent().intersects(monster.getHitbox().getBoundsInParent());
+    }
+
     // True if the closest point of the monster is inside the circle
-    private boolean isInSlam(MonsterEntity monster) {
+    private boolean isInSlam(MonsterEntity monster, double radius) {
         Bounds body = monster.getHitbox().getBoundsInParent();
         double closestX = Math.max(body.getMinX(), Math.min(getCenterX(), body.getMaxX()));
         double closestY = Math.max(body.getMinY(), Math.min(getCenterY(), body.getMaxY()));
-        return Math.hypot(closestX - getCenterX(), closestY - getCenterY()) <= SLAM_RADIUS;
+        return Math.hypot(closestX - getCenterX(), closestY - getCenterY()) <= radius;
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.arena.ui;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import com.arena.model.Character;
 import com.arena.model.Mage;
@@ -296,6 +297,10 @@ public class BattleView extends Pane {
     }
 
     // ---- Used by the hero and the monsters ----
+
+    public List<FireBall> getFireBalls() {
+        return fireballs;
+    }
 
     public void addFireBall(FireBall fireBall) {
         fireballs.add(fireBall);

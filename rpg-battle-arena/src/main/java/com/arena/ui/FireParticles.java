@@ -355,6 +355,13 @@ public class FireParticles {
         }
     }
 
+    // The crystal copy of the Frostfire Knight bursts (see IceCopy): tiny pieces of ice fly in this direction
+    public void addIceSparks(double x, double y, double angle) {
+        for (int i = 0; i < 34; i++)
+            add(x + random(-22, 22), y + random(-45, 40), angle + random(-1.2, 1.2), random(90, 430),
+                    random(0.2, 0.55), 1, ICE_COLORS);
+    }
+
     // The Frostfire Knight's foot hits the floor: blue sparks fly away, and his footprint burns for a moment
     public void addFootprint(double x, double y) {
         for (int i = 0; i < 16; i++)

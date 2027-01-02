@@ -132,6 +132,11 @@ public class KnightSwing {
                 && battleView.canSee(knight.getCenterX(), knight.getCenterY(), heroX, heroY);
     }
 
+    // Called after the swing, to count his misses
+    public boolean hasHitHero() {
+        return hasHitHero;
+    }
+
     // True from the start until he has rested
     public boolean isActive() {
         return isActive;

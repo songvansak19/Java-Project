@@ -100,6 +100,22 @@ public class FireBall {
         return hitbox.getBoundsInParent().intersects(other.getBoundsInParent());
     }
 
+    // True if it touches this body in the next moment (in seconds), when the body doesn't move
+    public boolean willHit(Rectangle body, double seconds) {
+        final double STEP = 0.02; // seconds
+        for (double time = 0; time <= seconds; time += STEP) {
+            if (body.getBoundsInParent().intersects(hitbox.getLayoutX() + vx * time, hitbox.getLayoutY() + vy * time,
+                    hitbox.getWidth(), hitbox.getHeight()))
+                return true;
+        }
+        return false;
+    }
+
+    // It hits something that isn't a monster (see IceCopy)
+    public void explode() {
+        alive = false;
+    }
+
     // The middle of the flame's head
     public double getX() {
         return hitbox.getLayoutX() + hitbox.getWidth() / 2;

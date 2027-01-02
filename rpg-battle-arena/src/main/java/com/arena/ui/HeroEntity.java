@@ -201,6 +201,11 @@ public abstract class HeroEntity {
         movement.setMousePos(mouse.getX(), mouse.getY());
     }
 
+    // True in the last moment before the sword or the slam hits this monster. Fireballs know it themselves.
+    public boolean isAboutToHit(MonsterEntity monster) {
+        return false;
+    }
+
     // ---- Every frame ----
 
     public void update(long now, double dt) {

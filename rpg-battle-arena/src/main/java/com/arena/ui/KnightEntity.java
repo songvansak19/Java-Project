@@ -14,6 +14,7 @@ import javafx.scene.paint.Color;
 
 // The Frostfire Knight, a boss with a big sword. He walks to the hero and swings his sword from the side.
 // If the hero stays close to him for too long, he slams the floor and sends three slashes through the air.
+// If he misses the hero two times, or can't reach him, he dodges the hero's attacks for a while.
 // Like the Dragon, he can look in 8 directions. For now he is only in KnightTest, not in the normal game.
 public class KnightEntity extends MonsterEntity {
     // Directions: 0 is right, then clockwise in steps of 45 degrees.
@@ -43,7 +44,9 @@ public class KnightEntity extends MonsterEntity {
     private KnightSteps steps = new KnightSteps();
     private KnightSwing swing = new KnightSwing();
     private KnightSlashes slashes = new KnightSlashes();
+    private KnightDodge dodge = new KnightDodge();
     private boolean isAskedForSlashes = false; // by KnightTest
+    private boolean isAskedToDodge = false; // by KnightTest
 
     // When the new picture can't fit to the old one (he dies, or turns in an attack), the old one fades out
     private final double FADE_TIME = 0.1; // seconds
@@ -74,13 +77,18 @@ public class KnightEntity extends MonsterEntity {
         flashLeft -= dt;
         imageView.setEffect(flashLeft > 0 ? ICE : null);
 
-        if (isAlive() && !battleView.isDead())
+        if (!isAlive() || battleView.isDead())
+            dodge.stop();
+        dodge.update(dt, this, battleView); // before the sword can hit him
+        if (canBeHit() && !battleView.isDead())
             checkSword(hero, battleView);
         slashes.updateFlying(dt, battleView);
         if (!isAlive()) {
             if (!isDying)
                 die(battleView);
             updateDeath(now, battleView);
+        } else if (dodge.isGone()) {
+            steps.reset(); // he is nowhere, and does nothing
         } else if (slashes.isActive()) {
             slashes.update(dt, this, battleView);
             if (slashes.canTurn())
@@ -90,12 +98,15 @@ public class KnightEntity extends MonsterEntity {
         } else if (swing.isActive()) {
             slashes.updateNear(dt, this, battleView);
             swing.update(dt, this, battleView);
+            if (!swing.isActive())
+                dodge.countSwing(swing.hasHitHero());
             showPicture(swing.getPictureName(), swing.getPicture());
             steps.reset();
         } else {
             chooseAction(dt, battleView);
         }
         updateFade(dt);
+        imageView.setVisible(!isAlive() || !dodge.isInvisible());
     }
 
     // The attack is over at once, and the last picture fades into the first one of his death
@@ -104,6 +115,7 @@ public class KnightEntity extends MonsterEntity {
         startFade();
         swing.stop();
         slashes.stop();
+        dodge.stop();
         slashes.removeFlying(battleView);
     }
 
@@ -144,22 +156,42 @@ public class KnightEntity extends MonsterEntity {
         isAskedForSlashes = true;
     }
 
+    // The same for the dodging. He starts as soon as he doesn't attack.
+    public void startDodging() {
+        isAskedToDodge = true;
+    }
+
     // Stand, walk, or start an attack. When the hero is dead, he only stands.
     private void chooseAction(double dt, BattleView battleView) {
+        double heroDistance = getHeroDistance(battleView);
         swing.updateWait(dt);
         slashes.updateNear(dt, this, battleView);
-        boolean wantsSlashes = isAskedForSlashes || slashes.canStart(this, battleView);
+        dodge.updateFar(dt, heroDistance);
+        if (!battleView.isDead() && (isAskedToDodge || dodge.canStart(heroDistance))) {
+            isAskedToDodge = false;
+            dodge.start();
+        }
+        if (dodge.isReadyToSlam()) {
+            startAttack(true);
+            return;
+        }
+
+        // While he dodges, he doesn't attack
+        boolean isDodging = dodge.isActive();
+        boolean wantsSlashes = isAskedForSlashes || !isDodging && slashes.canStart(this, battleView);
         // When he walks, he starts to stop early enough, so he doesn't run into the hero
         double wayToStop = speed * steps.getTimeToStop();
         double range = wayToStop > 0 ? STOP_RANGE + wayToStop : WALK_RANGE;
         boolean isClose = swing.isHeroClose(range, this, battleView);
         boolean looksAtHero = !isHalfway && Math.abs(getHeroTurn(battleView)) <= 30;
-        boolean wantsToAttack = looksAtHero && !battleView.isDead() && (wantsSlashes || isClose && swing.isReady());
-        boolean wantsToWalk = !battleView.isDead() && !wantsSlashes && !isClose;
+        boolean wantsToSwing = !isDodging && isClose && swing.isReady();
+        boolean wantsToAttack = looksAtHero && !battleView.isDead() && (wantsSlashes || wantsToSwing);
+
+        boolean wantsToStand = battleView.isDead() || wantsSlashes;
 
         if (steps.canTurn())
             turnToHero(dt, battleView);
-        steps.update(dt, wantsToWalk, wantsToAttack);
+        steps.update(dt, wantsToStand ? 0 : chooseWay(isClose, wayToStop, battleView), wantsToAttack);
         if (!steps.canTurn())
             finishTurn();
         if (steps.isReady()) {
@@ -167,23 +199,72 @@ public class KnightEntity extends MonsterEntity {
             return;
         }
 
-        if (steps.getSpeed() > 0 && getHeroDistance(battleView) > CLOSEST) {
-            walkToHero(speed * steps.getSpeed() * dt, battleView);
-            moveTo(getX(), getY()); // the hitbox too
-        }
-        if (steps.hasStepped())
-            stamp(STEP_LENGTH, 1, battleView);
+        walk(dt, battleView);
         showPicture(steps.getPictureName(), steps.getPicture());
+    }
+
+    // Where does he want to walk? 1: to the hero, -1: backward, away from the hero, 0: he stands
+    private int chooseWay(boolean isClose, double wayToStop, BattleView battleView) {
+        if (!dodge.isActive())
+            return isClose ? 0 : 1;
+        int way = dodge.getWay(steps.getWay(), wayToStop, getHeroDistance(battleView));
+        return way < 0 && !hasSpaceBehind(battleView) ? 0 : way;
+    }
+
+    private void walk(double dt, BattleView battleView) {
+        double step = speed * steps.getSpeed() * dt;
+        if (steps.getWay() > 0 && getHeroDistance(battleView) > CLOSEST)
+            walkToHero(step, battleView);
+        else if (steps.getWay() < 0)
+            move(Math.toRadians(getHeroAngle(battleView) + 180), step, battleView);
+        moveTo(getX(), getY()); // the hitbox too
+        if (steps.hasStepped())
+            stamp(steps.getWay() * STEP_LENGTH, 1, battleView);
     }
 
     private void startAttack(boolean wantsSlashes) {
         finishTurn();
         isAskedForSlashes = false;
-        if (wantsSlashes)
+        dodge.stop();
+        if (wantsSlashes) {
+            dodge.forget();
             slashes.start();
-        else
+        } else {
             swing.start();
+        }
         showPicture(wantsSlashes ? slashes.getPictureName() : swing.getPictureName(), 0);
+    }
+
+    // Called by KnightDodge: in one moment he stands at another place and looks at the hero.
+    // calmTime: he stands there for so many seconds before he attacks. 0: he doesn't attack.
+    public void stepTo(Point2D place, double calmTime, BattleView battleView) {
+        moveTo(place.getX() - 100, place.getY() - 100);
+        updateDepth(); // the flash uses it
+        direction = getHeroDirection(battleView);
+        isHalfway = false;
+        if (calmTime > 0)
+            steps.standFor(calmTime);
+        else
+            steps.reset();
+        showPicture(steps.getPictureName(), steps.getPicture());
+        fadeLeft = 0; // his old picture doesn't fade out here
+    }
+
+    // x, y: the middle of his body
+    public boolean canStandAt(double x, double y, BattleView battleView) {
+        return !hitsWall(battleView, x - 100, y - 100);
+    }
+
+    private boolean hasSpaceBehind(BattleView battleView) {
+        final double SPACE = 15; // pixels
+        double angle = Math.toRadians(getHeroAngle(battleView) + 180);
+        return canStandAt(getCenterX() + Math.cos(angle) * SPACE, getCenterY() + Math.sin(angle) * SPACE, battleView);
+    }
+
+    // While he dodges, nothing can hit him for a moment
+    @Override
+    public boolean canBeHit() {
+        return super.canBeHit() && dodge.canBeHit();
     }
 
     // His foot hits the floor in front of him: the floor burns there, and the screen shakes
@@ -259,8 +340,12 @@ public class KnightEntity extends MonsterEntity {
     private void faceHero(BattleView battleView) {
         if (Math.abs(getHeroTurn(battleView)) <= 30)
             return;
-        direction = (int) Math.round(getHeroAngle(battleView) / 45 + 8) % 8;
+        direction = getHeroDirection(battleView);
         startFade();
+    }
+
+    private int getHeroDirection(BattleView battleView) {
+        return (int) Math.round(getHeroAngle(battleView) / 45 + 8) % 8;
     }
 
     // Pixels from his middle to the hero's middle
@@ -310,6 +395,16 @@ public class KnightEntity extends MonsterEntity {
             startFade(); // mirrored pictures don't fit, because his sword is on the other side
         animator.showFrame(name + "_" + view, index);
         imageView.setScaleX(side);
+    }
+
+    // For IceCopy and KnightBlink
+    public ImageView getImageView() {
+        return imageView;
+    }
+
+    // For IceCopy and KnightBlink: what we see of him now
+    public int[] getPixels() {
+        return animator.getPixels();
     }
 
     private boolean isLookingLeft() {

@@ -21,7 +21,7 @@ public class KnightTest extends DragonTest {
 
     @Override
     protected String getHelp() {
-        return super.getHelp() + "\nN: slam and three slashes";
+        return super.getHelp() + "\nN: slam and three slashes\nB: he starts to dodge";
     }
 
     @Override
@@ -30,6 +30,8 @@ public class KnightTest extends DragonTest {
         MonsterEntity boss = battleView.getMonsterSpawner().getBoss();
         if (key == KeyCode.N && boss instanceof KnightEntity knight)
             knight.startSlashes();
+        if (key == KeyCode.B && boss instanceof KnightEntity knight)
+            knight.startDodging();
     }
 
     public static void main(String[] args) {

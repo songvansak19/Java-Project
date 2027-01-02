@@ -1,6 +1,6 @@
 # Sak's part: game modes, battle and connecting the screens
 
-**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. A new boss, the Frostfire Knight, has a basic attack (he leans and swings his sword around him) and a special attack (slam, stun, dash backward, charging, and three flying slashes), but he is only in `KnightTest` so far. The modes aren't built yet.
+**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. A new boss, the Frostfire Knight, has a basic attack (he leans and swings his sword around him) a special attack (slam, stun, dash backward, charging, and three flying slashes), and he dodges the hero's attacks like a teleport, but he is only in `KnightTest` so far. The modes aren't built yet.
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
@@ -57,11 +57,13 @@ mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero, `I` makes the hero immortal (on or off).
 
 ## Testing the Frostfire Knight
-The same with `KnightLauncher.java`, or `-Dmain.class=com.arena.KnightTest`. The keys are the same too, but at half health nothing special happens yet. One more key: `N` starts his special attack as soon as he stands still. Without it, stay close to him for 6 seconds.
+The same with `KnightLauncher.java`, or `-Dmain.class=com.arena.KnightTest`. The keys are the same too, but at half health nothing special happens yet. Two more keys: `N` starts his special attack as soon as he stands still. Without it, stay close to him for 6 seconds. `B` starts his dodging. Without it, dodge his sword two times and stay close, or stay far away for 5 seconds.
 
 How to dodge the basic attack: he leans forward, and light fills his sword. Dash in any direction before the sword is full, also past him. Walking is often too slow. After the swing he is open for about 1 second.
 
 How to dodge the special attack: get away when he lifts his leg. If he catches you, wait until "Stunned!" disappears: dash to the side at once, and do the same for the other two slashes. Running far away doesn't help much, because the slashes get faster on their way. If he doesn't catch you, you can hit him while he charges, but watch his sword: when it is full, the slashes come. He is also open when he slowly stands up after the third one.
+
+How to fight him while he dodges: he avoids three attacks, and after the third one he stands right behind you and slams. So use three cheap attacks, not Q, turn around and get away at once. You can hit him again while he charges, and when he rests after the third slash. If you don't attack, the slam comes after 3 seconds.
 
 There are no signs on the floor for now. To see them again (a red circle, and a line that turns white), set `SHOW_WARNINGS` in `KnightSlashes.java` to `true`.
 

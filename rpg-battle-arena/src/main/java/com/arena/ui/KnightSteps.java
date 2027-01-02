@@ -1,7 +1,7 @@
 package com.arena.ui;
 
 // How the Frostfire Knight stands, starts to walk, walks and stops, so each picture fits to the one before:
-// standing -> start -> walking -> stop -> standing.
+// standing -> start -> walking -> stop -> standing. He can walk forward and backward.
 // He can only do something new at the end of a breath or a step. So every attack begins in the same pose.
 public class KnightSteps {
     private final int LOOP_PICTURES = 12; // standing (one breath) and walking (two steps)
@@ -15,39 +15,45 @@ public class KnightSteps {
     private final int[] STOP_PICTURES = { 8, 11, 2 }; // he can stop after these walking pictures: his feet fit there
 
     private String state = "Idle"; // or "Start", "Walk", "Stop": the names of the pictures
+    private int way = 1; // 1: he walks forward, -1: backward
     private double time = 0; // seconds since this state started
     private int stopRow = 0; // after which of the three walking pictures he stopped
     private boolean isReady = false;
     private boolean hasStepped = false;
 
-    // Called every frame while he doesn't attack
-    public void update(double dt, boolean wantsToWalk, boolean wantsToAttack) {
+    // Called every frame while he doesn't attack. wantedWay: 1 forward, -1 backward, 0 he wants to stand.
+    public void update(double dt, int wantedWay, boolean wantsToAttack) {
         isReady = false;
         hasStepped = false;
         int lastPicture = getPicture();
-        boolean isInHurry = state.equals("Idle") && (wantsToWalk || wantsToAttack);
+        boolean isInHurry = state.equals("Idle") && (wantedWay != 0 || wantsToAttack);
         time += isInHurry ? dt * HURRY : dt;
 
         if (state.equals("Walk")) {
             if (getPicture() != lastPicture)
-                finishWalkPicture(lastPicture, wantsToWalk);
+                finishWalkPicture(lastPicture, wantedWay == way);
         } else if (state.equals("Start")) {
             if (time >= SWITCH_PICTURES * SWITCH_TIME) {
                 change("Walk");
                 time = FIRST_PICTURE * WALK_TIME;
-                finishWalkPicture(FIRST_PICTURE - 1, wantsToWalk);
+                finishWalkPicture(FIRST_PICTURE - 1, wantedWay == way);
             }
         } else if (time >= getStandingTime()) { // the end of a breath, or he just stopped
-            if (wantsToAttack)
+            if (wantsToAttack) {
                 isReady = true;
-            else
-                change(wantsToWalk ? "Start" : "Idle");
+            } else if (wantedWay != 0) {
+                way = wantedWay;
+                change("Start");
+            } else {
+                change("Idle");
+            }
         }
     }
 
     // After a walking picture: does a foot hit the floor now? Can he stop here?
     private void finishWalkPicture(int picture, boolean wantsToWalk) {
-        hasStepped = (picture + 1) % (LOOP_PICTURES / 2) == 0;
+        int early = way > 0 ? 1 : 2; // backward, his foot is on the floor one picture earlier
+        hasStepped = (picture + early) % (LOOP_PICTURES / 2) == 0;
         int row = getStopRow(picture);
         if (!wantsToWalk && row >= 0) {
             stopRow = row;
@@ -76,6 +82,17 @@ public class KnightSteps {
     // After an attack he stands still, from the first picture on
     public void reset() {
         change("Idle");
+    }
+
+    // He stands at the end of a breath: after so many seconds an attack can begin
+    public void standFor(double seconds) {
+        change("Idle");
+        time = LOOP_PICTURES * STAND_TIME - seconds;
+    }
+
+    // Where does he walk now? 1: forward, -1: backward, 0: he stands
+    public int getWay() {
+        return state.equals("Idle") ? 0 : way;
     }
 
     // True in the moment when an attack can begin
@@ -116,7 +133,7 @@ public class KnightSteps {
     }
 
     public String getPictureName() {
-        return state;
+        return getWay() < 0 ? state + "Back" : state;
     }
 
     public int getPicture() {
