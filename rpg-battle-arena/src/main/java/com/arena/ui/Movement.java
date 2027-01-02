@@ -17,6 +17,8 @@ public class Movement {
     private ArrayList<Rectangle> walls;
 
     private final double BASE_SPEED = 100;
+    private final double SLOW_SPEED = 40; // in the flames of the Frostfire Knight
+    private double walkSpeed = BASE_SPEED;
     private double speed = BASE_SPEED;
 
     private final double BASE_SPRINT = 1500;
@@ -103,10 +105,10 @@ public class Movement {
         }
 
         if (isDashing) {
-            speed = Math.max(sprint -= 10000 * dt, BASE_SPEED);
+            speed = Math.max(sprint -= 10000 * dt, walkSpeed);
             if (sprint <= 0) {
                 sprint = BASE_SPRINT;
-                speed = BASE_SPEED;
+                speed = walkSpeed;
                 isDashing = false;
             }
         }
@@ -130,7 +132,14 @@ public class Movement {
     public void stopDash() {
         isDashing = false;
         sprint = BASE_SPRINT;
-        speed = BASE_SPEED;
+        speed = walkSpeed;
+    }
+
+    // Only walking gets slow, a dash is as fast as always
+    public void setSlow(boolean isSlow) {
+        walkSpeed = isSlow ? SLOW_SPEED : BASE_SPEED;
+        if (!isDashing)
+            speed = walkSpeed;
     }
 
     public boolean isDashing() {

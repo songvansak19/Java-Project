@@ -52,14 +52,17 @@ public abstract class HeroEntity {
     private final double ARC_LENGTH = 60; // degrees
     private Arc aimArc = new Arc(0, 0, ARC_RADIUS, ARC_RADIUS, 0, ARC_LENGTH);
 
-    // The Vampire's dash and the Dragon's leap stun the hero
+    // The Vampire's dash, the Dragon's leap and the Frostfire Knight's slam stun the hero
     private final double STUN_TIME = 1; // seconds
     private final double EARLY_DASH = 0.1; // the dash key already works this long before the stun ends
     private double stunTimeLeft = 0;
     private boolean isDashWaiting = false; // the dash key was pressed just before the end of the stun
     private Label stunLabel = new Label("Stunned!");
 
-    // The Dragon pushes the hero away
+    // The Frostfire Knight's flames hold the hero: walking is slow, but a dash works as always
+    private double slowTimeLeft = 0;
+
+    // The Dragon and the Frostfire Knight push the hero away
     private final double PUSH_SPEED = 600; // pixels per second
     private double pushLeft = 0; // pixels
     private double pushAngle = 0;
@@ -211,6 +214,7 @@ public abstract class HeroEntity {
             movement.update(dt, isAttack);
         updatePush(dt);
         updateStun(dt);
+        updateSlow(dt);
         dashStamina.update(dt);
         if (canRefillAttack())
             attackStamina.update(dt);
@@ -284,6 +288,25 @@ public abstract class HeroEntity {
         stunLabel.setVisible(isStunned() && !isDead);
         stunLabel.setLayoutX(getX() + 65);
         stunLabel.setLayoutY(getY() + 25); // above the HP bar
+    }
+
+    // Walk slowly for some time
+    public void slow(double seconds) {
+        slowTimeLeft = seconds;
+    }
+
+    private void updateSlow(double dt) {
+        slowTimeLeft -= dt;
+        boolean isSlow = slowTimeLeft > 0 && !isDead;
+        movement.setSlow(isSlow);
+        if (isSlow && Math.random() < 30 * dt) // about 30 small flames per second at the feet
+            battleView.getFloorFire().addBlueFlame(getCenterX() + Math.random() * 30 - 15,
+                    getCenterY() + HITBOX_HEIGHT / 2, true);
+    }
+
+    // All the dash energy is back at once
+    public void fillDash() {
+        dashStamina.fill();
     }
 
     // Push the hero in this direction. A Warrior who jumps for the slam can't be pushed.

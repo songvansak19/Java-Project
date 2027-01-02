@@ -34,6 +34,10 @@ public class Stamina {
         return true;
     }
 
+    public void fill() {
+        amount = MAX;
+    }
+
     public void update(double dt) {
         if (pause > 0) {
             pause -= dt;

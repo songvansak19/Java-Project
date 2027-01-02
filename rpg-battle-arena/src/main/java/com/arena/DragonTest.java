@@ -24,7 +24,7 @@ import javafx.stage.Stage;
 // Run it with: mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 public class DragonTest extends Application {
     private GameWindow window;
-    private BattleView battleView;
+    protected BattleView battleView;
     private Label help = BattleView.whiteLabel("");
     private boolean isImmortal = false; // stays on for the next battle
 
@@ -45,7 +45,7 @@ public class DragonTest extends Application {
         timer.start();
     }
 
-    // KnightTest changes these two
+    // KnightTest changes these
     protected String getBossName() {
         return "Dragon";
     }
@@ -55,8 +55,12 @@ public class DragonTest extends Application {
     }
 
     private void showHelp() {
-        help.setText("1: Mage\n2: Warrior\nR: " + getBossName() + " to half health\nH: heal the hero\nI: immortal "
-                + (isImmortal ? "(on)" : "(off)"));
+        help.setText(getHelp());
+    }
+
+    protected String getHelp() {
+        return "1: Mage\n2: Warrior\nR: " + getBossName() + " to half health\nH: heal the hero\nI: immortal "
+                + (isImmortal ? "(on)" : "(off)");
     }
 
     // An immortal hero still loses health, so we can see every hit. At half health it is filled up again.
@@ -95,7 +99,8 @@ public class DragonTest extends Application {
         window.show(scene);
     }
 
-    private void pressTestKey(KeyCode key) {
+    // KnightTest has one more key
+    protected void pressTestKey(KeyCode key) {
         if (key == KeyCode.DIGIT1)
             showBattle(new Mage("Mage", "test"));
         if (key == KeyCode.DIGIT2)

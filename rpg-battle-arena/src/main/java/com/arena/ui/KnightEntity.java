@@ -10,6 +10,7 @@ import javafx.scene.effect.ColorInput;
 import javafx.scene.paint.Color;
 
 // The Frostfire Knight, a boss with a big sword. He walks to the hero and swings his sword from the side.
+// If the hero stays close to him for too long, he slams the floor and sends three slashes through the air.
 // Like the Dragon, he can look in 8 directions. For now he is only in KnightTest, not in the normal game.
 public class KnightEntity extends MonsterEntity {
     // Directions: 0 is right, then clockwise in steps of 45 degrees.
@@ -26,7 +27,10 @@ public class KnightEntity extends MonsterEntity {
     private final long DEATH_TIME = 110; // milliseconds per picture
     private double time = 0; // seconds, for standing and walking
 
+    private final double SWORD_TOP = 120; // his raised sword is this far above the middle of his hitbox
+
     private KnightSwing swing = new KnightSwing();
+    private KnightSlashes slashes = new KnightSlashes();
 
     // He turns light blue for a moment after a hit
     private final double FLASH_TIME = 0.12; // seconds
@@ -49,13 +53,21 @@ public class KnightEntity extends MonsterEntity {
 
         if (isAlive() && !battleView.isDead())
             checkSword(hero, battleView);
+        slashes.updateFlying(now, dt, battleView);
         if (!isAlive()) {
-            swing.stop();
+            stopAttacks(battleView);
             updateDeath(now, battleView);
         } else if (battleView.isDead()) {
-            swing.stop();
+            stopAttacks(battleView);
             show("Idle", IDLE_PICTURES, IDLE_TIME);
+        } else if (slashes.isActive()) {
+            slashes.update(dt, this, battleView);
+            if (slashes.canTurn())
+                turnToHero(battleView);
+            showPicture(slashes.getPictureName(), slashes.getPicture());
+            time = 0;
         } else if (swing.isActive()) {
+            slashes.updateNear(dt, this, battleView);
             swing.update(dt, this, battleView);
             showPicture(swing.getPictureName(), swing.getPicture());
             time = 0; // after the swing he stands still, from the first picture on
@@ -64,10 +76,38 @@ public class KnightEntity extends MonsterEntity {
         }
     }
 
+    @Override
+    public void addToPane(BattleView battleView) {
+        super.addToPane(battleView);
+        battleView.getChildren().addAll(1, slashes.getWarnings()); // on the floor, under everyone
+    }
+
+    @Override
+    public void removeFromPane(long now) {
+        super.removeFromPane(now);
+        if (isRemoved())
+            pane.getChildren().removeAll(slashes.getWarnings());
+    }
+
+    private void stopAttacks(BattleView battleView) {
+        swing.stop();
+        slashes.stop();
+        slashes.removeFlying(battleView);
+    }
+
+    // Called by KnightTest, so we don't have to wait for it
+    public void startSlashes() {
+        swing.stop();
+        slashes.start();
+    }
+
     private void chooseAction(double dt, BattleView battleView) {
         swing.updateWait(dt);
+        slashes.updateNear(dt, this, battleView);
         turnToHero(battleView);
-        if (!swing.isHeroClose(this, battleView)) {
+        if (slashes.canStart(this, battleView)) {
+            slashes.start();
+        } else if (!swing.isHeroClose(this, battleView)) {
             walkToHero(speed * dt, battleView);
             moveTo(getX(), getY()); // the hitbox too
             show("Walk", WALK_PICTURES, WALK_TIME);
@@ -94,6 +134,13 @@ public class KnightEntity extends MonsterEntity {
         battleView.shakeScreen(shake, 0.12);
     }
 
+    // He pushes his back foot into the floor, and blue flames fly away behind him
+    public void blowFlames(double distance, double dt, BattleView battleView) {
+        Point2D place = getFloorPlace(180, distance);
+        double backward = Math.toRadians(direction * 45 + 180);
+        battleView.getFloorFire().addBlueWind(place.getX(), place.getY(), backward, dt);
+    }
+
     // A place on the floor around him. turn: 0 is in front of him, 90 is where his sword comes from.
     // His left pictures are mirrored, so there it comes from the other side.
     // We look at him from the side, so up and down are drawn shorter.
@@ -103,14 +150,24 @@ public class KnightEntity extends MonsterEntity {
                 getCenterY() + FEET + Math.sin(angle) * distance / 3);
     }
 
+    // Called by KnightSlashes: he slides away from the hero until they are this far apart. A wall stops him.
+    public void slideBack(double step, double distance, BattleView battleView) {
+        double angle = Math.toRadians(getHeroAngle(battleView));
+        double x = getX() - Math.cos(angle) * step;
+        double y = getY() - Math.sin(angle) * step;
+        if (getHeroDistance(battleView) >= distance || hitsWall(battleView, x, y))
+            return;
+        moveTo(x, y);
+        if (Math.random() < step / 5) // about one flame for every 5 pixels
+            battleView.getFloorFire().addBlueFlame(getCenterX(), getCenterY() + FEET, true);
+    }
+
     // Called by KnightSwing: a step in the direction he looks. He stops at a wall, and right in front of the hero.
     public void stepForward(double step, BattleView battleView) {
         double angle = Math.toRadians(direction * 45);
         double x = getX() + Math.cos(angle) * step;
         double y = getY() + Math.sin(angle) * step;
-        double heroDistance = Math.hypot(battleView.getHeroEntity().getCenterX() - getCenterX(),
-                battleView.getHeroEntity().getCenterY() - getCenterY());
-        if (heroDistance > 40 && !hitsWall(battleView, x, y))
+        if (getHeroDistance(battleView) > 40 && !hitsWall(battleView, x, y))
             moveTo(x, y);
     }
 
@@ -118,6 +175,21 @@ public class KnightEntity extends MonsterEntity {
     private void turnToHero(BattleView battleView) {
         if (Math.abs(getHeroTurn(battleView)) > 30)
             direction = (int) Math.round(getHeroAngle(battleView) / 45 + 8) % 8;
+    }
+
+    // Pixels from his middle to the hero's middle
+    public double getHeroDistance(BattleView battleView) {
+        return Math.hypot(battleView.getHeroEntity().getCenterX() - getCenterX(),
+                battleView.getHeroEntity().getCenterY() - getCenterY());
+    }
+
+    public boolean canSeeHero(BattleView battleView) {
+        return battleView.canSee(getCenterX(), getCenterY(), battleView.getHeroEntity().getCenterX(),
+                battleView.getHeroEntity().getCenterY());
+    }
+
+    public double getSwordTopY() {
+        return getCenterY() - SWORD_TOP;
     }
 
     // Degrees from him to the hero: 0 is right, 90 is down, -90 is up

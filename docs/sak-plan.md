@@ -1,6 +1,6 @@
 # Sak's part: game modes, battle and connecting the screens
 
-**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. A new boss, the Frostfire Knight, has his first attack, but he is only in `KnightTest` so far. The modes aren't built yet.
+**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. A new boss, the Frostfire Knight, has his sword swing and a special attack (slam, stun and three flying slashes), but he is only in `KnightTest` so far. The modes aren't built yet.
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
@@ -57,9 +57,13 @@ mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero, `I` makes the hero immortal (on or off).
 
 ## Testing the Frostfire Knight
-The same with `KnightLauncher.java`, or `-Dmain.class=com.arena.KnightTest`. The keys are the same too, but at half health nothing special happens yet.
+The same with `KnightLauncher.java`, or `-Dmain.class=com.arena.KnightTest`. The keys are the same too, but at half health nothing special happens yet. One more key: `N` starts his special attack at once. Without it, stay close to him for 6 seconds.
 
-Still to decide: his second attack, what he does at half health, and when he appears in the game.
+How to dodge the special attack: get away when he lifts his leg. If he catches you, wait for the pose that looks like a dash. He doesn't dash. When he starts the first cut and "Stunned!" disappears, dash to the side, and do the same for the other two slashes. He is open when he slowly stands up after the third one.
+
+There are no signs on the floor for now. To see them again (a red circle, and a line that turns white), set `SHOW_WARNINGS` in `KnightSlashes.java` to `true`.
+
+Still to decide: what he does at half health, and when he appears in the game.
 
 ## Later: a bigger map or bigger inner walls
 Not started. The Dragon's logic already works on other maps: simulated fights on 11 maps, up to 40x30 tiles and with walls up to 30 tiles wide, had no Dragon stuck or inside a wall. Before the map changes:

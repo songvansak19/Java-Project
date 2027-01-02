@@ -18,7 +18,7 @@ public class VampireDash {
     private boolean isDashing = false;
 
     // Red arrow on the floor that shows where the dash will go
-    private DashWarning warning = new DashWarning(MAX_LENGTH);
+    private DashWarning warning = new DashWarning(MAX_LENGTH, 20); // as wide as the Vampire
 
     public void updateWait(double dt) {
         waitTime -= dt;

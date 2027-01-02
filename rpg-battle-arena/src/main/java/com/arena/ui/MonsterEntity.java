@@ -190,7 +190,8 @@ public class MonsterEntity {
         hpBar.setVisible(false);
 
         for (String view : new String[] { "Right", "DownRight", "Down", "UpRight", "Up" }) {
-            for (String name : new String[] { "Idle", "Walk", "SwingAim", "SwingCut", "SwingEnd" })
+            for (String name : new String[] { "Idle", "Walk", "SwingAim", "SwingCut", "SwingEnd",
+                    "Slam", "Charge", "Full", "Lean", "Slashes", "Rest" })
                 addAnimation(name + "_" + view, "knight/Knight_" + name + "_" + view + ".png", FILE_SIZE);
         }
         addAnimation("death", "knight/Knight_Death.png", FILE_SIZE);

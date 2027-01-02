@@ -31,6 +31,8 @@ public class FireParticles {
     private final Color[] HIT_COLORS = { Color.WHITE, Color.web("#fff1c0"), Color.web("#cfc0a8") };
     private final Color[] ICE_COLORS = { Color.web("#e6fbff"), Color.web("#86dcfc"), Color.web("#3fa0f0"),
             Color.web("#2468cc"), Color.web("#163c8c") };
+    private final Color[] RING_COLORS = { Color.WHITE, Color.web("#e6fbff"), Color.web("#86dcfc"),
+            Color.web("#3fa0f0") };
     private final Color[] FOOTPRINT_COLORS = { Color.web("#3fa0f0"), Color.web("#3fa0f0"), Color.web("#2468cc"),
             Color.web("#2468cc"), Color.web("#163c8c") };
     private final Color[] SMOKE_COLORS = { Color.web("#8b7b88"), Color.web("#6b5a6b"), Color.web("#4a3d4d") };
@@ -185,6 +187,50 @@ public class FireParticles {
         }
     }
 
+    // Small pieces of ice that fly into the sword of the Frostfire Knight from all around
+    public void addIceInto(double x, double y, int count) {
+        for (int i = 0; i < count; i++) {
+            double angle = random(0, 2 * Math.PI);
+            double distance = random(60, 130);
+            double flyTime = random(0.25, 0.5);
+            add(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, angle + Math.PI, distance / flyTime,
+                    flyTime, 1 + i % 2, ICE_COLORS);
+        }
+    }
+
+    // The Frostfire Knight slams the floor: a ring of ice grows up to this size, and sparks fly out of it
+    public void addIceRing(double x, double y, double radius) {
+        final int COUNT = 110;
+        final double GROW_TIME = 0.26; // seconds
+        for (int i = 0; i < COUNT; i++) {
+            double angle = 2 * Math.PI * i / COUNT;
+            add(x, y, angle, radius / GROW_TIME, GROW_TIME, 2, RING_COLORS);
+            particles.getLast().isGrowing = true;
+            particles.getLast().isOnTop = true;
+            add(x, y, angle, radius / GROW_TIME * random(0.5, 0.95), GROW_TIME * 1.2, 3, ICE_COLORS);
+            add(x, y, angle, random(150, 450), random(0.25, 0.5), 1 + i % 2, ICE_COLORS);
+        }
+    }
+
+    // The floor breaks under his foot: cracks with blue light in them run to all sides
+    public void addCracks(double x, double y, double length) {
+        final int COUNT = 9;
+        for (int i = 0; i < COUNT; i++)
+            addCrack(x, y, 2 * Math.PI * (i + random(-0.3, 0.3)) / COUNT, length * random(0.6, 1));
+    }
+
+    // One crack. It runs in this direction, but it isn't straight.
+    private void addCrack(double x, double y, double angle, double length) {
+        double turn = 0;
+        for (double way = 0; way < length; way += PIXEL) {
+            if (Math.random() < 0.3)
+                turn = random(-0.9, 0.9);
+            x += Math.cos(angle + turn) * PIXEL;
+            y += Math.sin(angle + turn) * PIXEL;
+            add(x, y, 0, 0, random(1, 1.6), way < length / 2 ? 2 : 1, ICE_COLORS);
+        }
+    }
+
     // The Dragon breathes fire to the sky: a wide column, and sparks that rain down around it
     public void addFireColumn(double x, double y, double dt) {
         columnLeft += 260 * dt;
@@ -249,6 +295,15 @@ public class FireParticles {
     public void addBlueFlame(double x, double y, boolean isHot) {
         add(x + random(-3, 3), y + random(-4, 4), -Math.PI / 2, random(1, 10), random(0.8, 1.7),
                 Math.random() < 0.5 ? 1 : 2, isHot ? ICE_COLORS : FOOTPRINT_COLORS);
+    }
+
+    // Blue flames that blow over the floor in this direction, about 100 per second
+    public void addBlueWind(double x, double y, double angle, double dt) {
+        if (Math.random() < 50 * dt) {
+            for (int size = 1; size <= 2; size++)
+                add(x + random(-6, 6), y + random(-4, 4), angle + random(-0.3, 0.3), random(70, 230), random(0.25, 0.6),
+                        size, ICE_COLORS);
+        }
     }
 
     // One small cloud that rises
