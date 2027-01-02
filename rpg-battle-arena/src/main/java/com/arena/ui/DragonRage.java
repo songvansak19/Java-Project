@@ -3,25 +3,24 @@ package com.arena.ui;
 import java.util.List;
 
 import javafx.scene.Node;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
 
-// The movie scene when the Dragon gets angry. Everything else stands still (see BattleView).
+// The movie scene when the Dragon gets angry (see MovieScene).
 // The camera flies to the Dragon -> it wraps its wings around itself -> its chest beats like a heart,
 // and glowing cracks open in its skin -> it rips the wings open and roars -> it breathes fire to the sky
 // -> the camera flies back.
 // After the scene: a weak glow, embers in the whole arena and a burnt floor.
-public class DragonRage {
+public class DragonRage extends MovieScene {
     // Seconds since the scene started
     private final double WRAP = 1;
     private final double[] BEATS = { 2, 2.7, 3.25, 3.7, 4.05 }; // faster and faster
     private final double HOLD = 4.4; // dark and still
     private final double ROAR = 4.7;
     private final double SKY = 5.3; // it breathes fire to the sky
-    private final double BACK = 6.2;
-    private final double END = 7;
+    private static final double BACK = 6.2;
+    private static final double END = 7;
 
-    private final double FIRST_ZOOM = 1.8;
+    private static final double FIRST_ZOOM = 1.8;
+    private static final double FIRST_LOOK_UP = 15; // pixels above the middle of the Dragon
     private final double BEAT_ZOOM = 0.12; // each beat is this much closer
     private final double ROAR_ZOOM = 1.6; // back, to show everything
     private final double DARKNESS = 0.8; // from 0 to 1
@@ -29,45 +28,26 @@ public class DragonRage {
     private final double REACH = 110; // the roar pushes a hero who is closer than this
     private final double PUSH = 100;
 
-    private double time = 0;
-    private double closeness = 0; // where the camera is: 0 at the hero, 1 at the Dragon
-    private double backFrom = 1; // where it was before it flew back
-    private double cameraX, cameraY; // where it looked before the scene
-    private double zoom = FIRST_ZOOM; // at the Dragon
-    private double wantedZoom = FIRST_ZOOM; // it gets there quickly, but not at once
-    private double lookUp = 15; // pixels above the middle of the Dragon
-    private double wantedLookUp = 15;
     private double light = 0; // from 0 to 1
-    private double flash = 0;
     private double rays = 0; // from 0 to 1
     private boolean hasRoared = false;
-    private boolean isSkipped = false;
-    private boolean isActive = false;
 
-    private Rectangle darkness;
     private DragonGlow glow = new DragonGlow();
     private BurntFloor burntFloor = new BurntFloor();
     private LightRays lightRays = new LightRays();
     private FloatingStones stones = new FloatingStones();
     private DragonEntity dragon;
-    private BattleView battleView;
 
     public DragonRage(DragonEntity dragon) {
+        super(dragon, BACK, END, FIRST_ZOOM, FIRST_LOOK_UP);
         this.dragon = dragon;
-        darkness = new Rectangle(-1000, -1000, 3000, 3000); // bigger than the screen
-        darkness.setFill(Color.web("#08040a"));
-        darkness.setVisible(false);
     }
 
+    @Override
     public void start(BattleView battleView) {
-        this.battleView = battleView;
-        isActive = true;
-        cameraX = battleView.getCameraX();
-        cameraY = battleView.getCameraY();
-        darkness.setOpacity(0);
-        darkness.setVisible(true);
+        super.start(battleView);
         // From back to front: everyone else, the darkness, the light and the fire on the floor, the Dragon
-        for (Node node : List.of(darkness, glow.getCanvas(), lightRays.getCanvas(), stones.getCanvas(),
+        for (Node node : List.of(glow.getCanvas(), lightRays.getCanvas(), stones.getCanvas(),
                 battleView.getFloorFire().getCanvas())) {
             node.setViewOrder(BattleView.DARKNESS);
         }
@@ -75,31 +55,24 @@ public class DragonRage {
         dragon.startMovie();
     }
 
-    // The Space key: fly back at once
-    public void skip() {
-        if (time >= BACK)
-            return;
+    @Override
+    protected void jumpToEnd() {
         if (!hasRoared)
             roar();
-        flash = 0;
-        isSkipped = true;
         stones.hide();
-        backFrom = closeness;
-        time = BACK;
     }
 
-    public void update(double dt) {
-        double lastTime = time;
-        time += dt;
+    @Override
+    protected void play(double dt) {
         for (int i = 0; i < BEATS.length; i++) {
-            if (lastTime < BEATS[i] && time >= BEATS[i])
+            if (isNow(BEATS[i]))
                 beat(i);
         }
-        if (lastTime < HOLD && time >= HOLD)
+        if (isNow(HOLD))
             stones.fall();
         if (time >= ROAR && !hasRoared)
             roar();
-        if (lastTime < SKY && time >= SKY)
+        if (isNow(SKY))
             breatheToTheSky();
 
         showDragon(dt);
@@ -107,9 +80,6 @@ public class DragonRage {
         updateLight(dt);
         stones.update(dt, closeness * (0.5 + 0.5 * light));
         burntFloor.update(dt);
-        moveCamera(dt);
-        if (time >= END)
-            stop();
     }
 
     // number: 0 to 4. Each beat is stronger than the last one.
@@ -198,41 +168,17 @@ public class DragonRage {
         else
             rays = Math.max(rays - dt / 0.5, 0);
         lightRays.show(dragon.getCenterX(), dragon.getCenterY() - 20, rays, dt);
-        darkness.setOpacity(closeness * (time >= ROAR ? DARKNESS * 0.55 : DARKNESS));
+        setDarkness(time >= ROAR ? DARKNESS * 0.55 : DARKNESS);
     }
 
-    private void moveCamera(double dt) {
-        zoom += (wantedZoom - zoom) * Math.min(12 * dt, 1);
-        lookUp += (wantedLookUp - lookUp) * Math.min(12 * dt, 1);
-        if (time < WRAP)
-            closeness = smooth(time / WRAP);
-        else if (time < BACK)
-            closeness = 1;
-        else
-            closeness = backFrom * (1 - smooth(Math.min((time - BACK) / (END - BACK), 1)));
-
-        battleView.lookAt(cameraX + (dragon.getCenterX() - cameraX) * closeness,
-                cameraY + (dragon.getCenterY() - lookUp - cameraY) * closeness, 1 + (zoom - 1) * closeness);
-        battleView.showMovieBars(closeness, flash);
-    }
-
-    // From 0 to 1: slow at the start and at the end
-    private double smooth(double part) {
-        return part * part * (3 - 2 * part);
-    }
-
-    private void stop() {
-        isActive = false;
-        darkness.setVisible(false);
+    @Override
+    protected void stop() {
+        super.stop();
         lightRays.show(0, 0, 0, 0);
         stones.hide();
         glow.getCanvas().setViewOrder(0); // back to the floor
         battleView.getFloorFire().getCanvas().setViewOrder(0);
         dragon.pushCloseHero(battleView, REACH, PUSH);
-    }
-
-    public boolean isActive() {
-        return isActive;
     }
 
     // Called every frame after the scene, while the Dragon is alive
@@ -251,6 +197,7 @@ public class DragonRage {
 
     // Everything that it draws on the floor, from back to front
     public List<Node> getNodes() {
-        return List.of(burntFloor.getGroup(), darkness, glow.getCanvas(), lightRays.getCanvas(), stones.getCanvas());
+        return List.of(burntFloor.getGroup(), getDarkness(), glow.getCanvas(), lightRays.getCanvas(),
+                stones.getCanvas());
     }
 }

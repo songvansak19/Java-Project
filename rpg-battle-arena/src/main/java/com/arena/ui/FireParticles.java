@@ -229,6 +229,18 @@ public class FireParticles {
         }
     }
 
+    // The same wave, but flat on the floor, for the movie scene of the knight: there we see it from very close
+    public void addFloorWave(double x, double y, double radius) {
+        final double FLAT = 0.36;
+        int first = particles.size();
+        addShockWave(x, y, radius);
+        for (int i = first; i < particles.size(); i++) {
+            Particle particle = particles.get(i);
+            particle.y = y + (particle.y - y) * FLAT;
+            particle.speedY *= FLAT;
+        }
+    }
+
     // One cloud of dust. It appears when the wave gets there. secondsPerPixel: how fast the wave is
     private void addDust(double x, double y, double angle, double distance, double secondsPerPixel) {
         add(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, angle, random(20, 90), random(0.4, 0.9),

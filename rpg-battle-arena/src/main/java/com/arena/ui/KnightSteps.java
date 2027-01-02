@@ -90,6 +90,12 @@ public class KnightSteps {
         time = LOOP_PICTURES * STAND_TIME - seconds;
     }
 
+    // He has already stood there for so many seconds
+    public void standSince(double seconds) {
+        change("Idle");
+        time = seconds;
+    }
+
     // Where does he walk now? 1: forward, -1: backward, 0: he stands
     public int getWay() {
         return state.equals("Idle") ? 0 : way;

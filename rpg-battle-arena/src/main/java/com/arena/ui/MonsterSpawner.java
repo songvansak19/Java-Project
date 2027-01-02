@@ -31,15 +31,17 @@ public class MonsterSpawner {
     private double orcTimer = ORC_DELAY;
     private int kills = 0;
     private MonsterEntity boss; // null when there is no boss
-    private int nextBoss = VAMPIRE; // the Vampire and the Dragon take turns
+    private final int[] BOSSES = { VAMPIRE, DRAGON, KNIGHT }; // in this order, and then from the beginning again
+    private int nextBoss = 0; // its place in this list
 
     private int onlyBoss = 0; // used by DragonTest and KnightTest: no other monsters, only this boss
 
     public MonsterSpawner(BattleView battleView, ArrayList<MonsterEntity> monsters) {
         this.battleView = battleView;
         this.monsters = monsters;
-        // Load the Dragon's pictures now, so the game doesn't stop for a moment when it appears
+        // Load the pictures of the big bosses now, so the game doesn't stop for a moment when they appear
         new DragonEntity(battleService.createMonster(DRAGON), 0, 0);
+        new KnightEntity(battleService.createMonster(KNIGHT), 0, 0);
     }
 
     // For DragonTest: no other monsters, and a new Dragon comes when the last one dies
@@ -47,14 +49,16 @@ public class MonsterSpawner {
         onlyBoss = DRAGON;
     }
 
-    // The same for KnightTest
+    // The same for KnightTest. A new Knight comes when the body of the last one is gone.
     public void setOnlyKnight() {
         onlyBoss = KNIGHT;
     }
 
     public void update(double dt) {
         if (onlyBoss != 0) {
-            if (boss == null)
+            // A new Knight waits until the last one has disappeared, because his movie scene stops everything else
+            boolean mustWait = onlyBoss == KNIGHT && !monsters.isEmpty();
+            if (boss == null && !mustWait)
                 boss = spawn(onlyBoss);
             return;
         }
@@ -72,8 +76,8 @@ public class MonsterSpawner {
         }
 
         if (boss == null && kills >= KILLS_FOR_BOSS) {
-            boss = spawn(nextBoss);
-            nextBoss = nextBoss == VAMPIRE ? DRAGON : VAMPIRE;
+            boss = spawn(BOSSES[nextBoss]);
+            nextBoss = (nextBoss + 1) % BOSSES.length;
         }
     }
 
@@ -92,9 +96,9 @@ public class MonsterSpawner {
     }
 
     private MonsterEntity spawn(int type) {
-        // Free space for the body: the Dragon needs more, the others fit in the size of the Knight
-        double width = type == DRAGON ? 90 : 44;
-        double height = type == DRAGON ? 60 : 56;
+        // Free space for the body. The Knight needs the most, because of the half sphere in his movie scene.
+        double width = type == KNIGHT ? 200 : type == DRAGON ? 90 : 44;
+        double height = type == KNIGHT ? 100 : type == DRAGON ? 60 : 56;
         double x, y;
         int tries = 0;
         do { // pick again if the place is bad, but stop being picky after 50 tries

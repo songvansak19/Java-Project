@@ -6,6 +6,7 @@ import com.arena.model.Monster;
 import javafx.geometry.Point2D;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.effect.ColorInput;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -15,7 +16,8 @@ import javafx.scene.paint.Color;
 // The Frostfire Knight, a boss with a big sword. He walks to the hero and swings his sword from the side.
 // If the hero stays close to him for too long, he slams the floor and sends three slashes through the air.
 // If he misses the hero two times, or can't reach him, he dodges the hero's attacks for a while.
-// Like the Dragon, he can look in 8 directions. For now he is only in KnightTest, not in the normal game.
+// He appears in a movie scene (see KnightEntrance).
+// Like the Dragon, he can look in 8 directions. In the normal game he is the next boss after the Dragon.
 public class KnightEntity extends MonsterEntity {
     // Directions: 0 is right, then clockwise in steps of 45 degrees.
     // There are only 5 different pictures. The left ones are the right ones, mirrored.
@@ -40,6 +42,10 @@ public class KnightEntity extends MonsterEntity {
     private final double STOP_RANGE = 94; // he stops walking this close to the hero, or a bit closer
     private final double WALK_RANGE = 104; // he starts to walk when the hero is further away than this
     private final double CLOSEST = 45; // he never walks closer than this
+
+    private KnightEntrance entrance = new KnightEntrance(this);
+    private boolean hasAppeared = false; // the movie scene was shown
+    private final ColorAdjust shadow = new ColorAdjust(); // he is dark at the beginning of the scene
 
     private KnightSteps steps = new KnightSteps();
     private KnightSwing swing = new KnightSwing();
@@ -69,10 +75,16 @@ public class KnightEntity extends MonsterEntity {
         oldImage.setTranslateX(imageView.getTranslateX());
         oldImage.setTranslateY(imageView.getTranslateY());
         oldImage.setSmooth(false);
+        imageView.setVisible(false); // until the movie scene shows him
     }
 
     @Override
     public void update(long now, double dt, Character hero, BattleView battleView) {
+        if (!hasAppeared) {
+            hasAppeared = true;
+            battleView.startMovie(entrance); // he appears in there
+            return;
+        }
         animator.update(now);
         flashLeft -= dt;
         imageView.setEffect(flashLeft > 0 ? ICE : null);
@@ -109,6 +121,32 @@ public class KnightEntity extends MonsterEntity {
         imageView.setVisible(!isAlive() || !dodge.isInvisible());
     }
 
+    // ---- For the movie scene in KnightEntrance ----
+
+    public void appear() {
+        imageView.setVisible(true);
+        imageView.setViewOrder(BattleView.MOVIE);
+    }
+
+    // First he kneels, then he stands up, and then he just stands there.
+    // seconds: since he appeared. dark: how dark he is, from 0 to 1.
+    public void showRising(double seconds, double dark) {
+        final int PICTURES = 30;
+        final double PICTURE_TIME = 0.07;
+        direction = 1; // down and right
+        int picture = (int) (seconds / PICTURE_TIME);
+        if (picture < PICTURES) {
+            animator.showFrame("Rise", picture);
+        } else {
+            steps.standSince(seconds - PICTURES * PICTURE_TIME);
+            showPicture(steps.getPictureName(), steps.getPicture());
+        }
+        shadow.setBrightness(-dark);
+        imageView.setEffect(dark > 0 ? shadow : null);
+    }
+
+    // ---- In the battle ----
+
     // The attack is over at once, and the last picture fades into the first one of his death
     private void die(BattleView battleView) {
         isDying = true;
@@ -139,6 +177,7 @@ public class KnightEntity extends MonsterEntity {
     public void addToPane(BattleView battleView) {
         super.addToPane(battleView);
         battleView.getChildren().addAll(1, slashes.getFloorNodes()); // on the floor, under everyone
+        battleView.getChildren().addAll(1, entrance.getNodes());
         battleView.getChildren().add(oldImage);
     }
 
@@ -147,6 +186,7 @@ public class KnightEntity extends MonsterEntity {
         super.removeFromPane(now);
         if (isRemoved()) {
             pane.getChildren().removeAll(slashes.getFloorNodes());
+            pane.getChildren().removeAll(entrance.getNodes());
             pane.getChildren().remove(oldImage);
         }
     }

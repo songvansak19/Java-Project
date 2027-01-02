@@ -10,11 +10,12 @@ import javafx.scene.image.WritableImage;
 // on the floor, and his white figure. When he disappears, the figure shrinks into a thin line of light.
 // When he appears, it opens again.
 public class KnightBlink {
-    // First row: the star. Second row: its light on the floor. 8 pictures each.
-    private static final Image STAR_IMAGE = new Image("assets/monsters/knight/Knight_Star.png");
-    private final double SIZE = 256; // pixels of one picture
-    private final int PICTURES = 8;
-    private final double PICTURE_TIME = 0.022; // seconds
+    // First row: the star flashes. Second row: its light on the floor. Third row: a small star that twinkles,
+    // for KnightEntrance. 8 pictures each.
+    public static final Image STAR_IMAGE = new Image("assets/monsters/knight/Knight_Star.png");
+    public static final double SIZE = 256; // pixels of one picture
+    public static final int PICTURES = 8;
+    public static final double PICTURE_TIME = 0.022; // seconds
     private final double STAR_HEIGHT = 25; // the star is so far above the middle of his body
     private final double FEET = 30; // the floor is so far under it
     private final double FEET_IN_PICTURE = 62; // and so far under the middle of his picture

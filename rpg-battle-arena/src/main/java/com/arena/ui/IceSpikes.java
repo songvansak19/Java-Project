@@ -58,6 +58,18 @@ public class IceSpikes {
         }
     }
 
+    // A full ring of big ones, at the edge of the half sphere in the movie scene (see KnightEntrance)
+    public void startRing(double x, double y, double radiusX, double radiusY, BattleView battleView) {
+        final int RING_COUNT = 18;
+        for (int i = 0; i < RING_COUNT; i++) {
+            double angle = 2 * Math.PI * (i + random(0, 0.6)) / RING_COUNT;
+            addSpike(x + Math.cos(angle) * radiusX, y + Math.sin(angle) * radiusY, random(0.6, 1), random(0, 0.12),
+                    battleView);
+            // The lower ones stand in front of the half sphere, the others behind it
+            spikes.getLast().imageView.setViewOrder(BattleView.MOVIE - (Math.sin(angle) > 0 ? 0.02 : 0));
+        }
+    }
+
     private void addSpike(double x, double y, double scale, double wait, BattleView battleView) {
         Spike spike = new Spike();
         spike.shape = (int) (Math.random() * SHAPES);

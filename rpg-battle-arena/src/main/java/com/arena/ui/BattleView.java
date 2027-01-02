@@ -30,6 +30,7 @@ public class BattleView extends Pane {
     public static final double BARS = -3;
     public static final double DARKNESS = -3.5; // in a movie scene everyone is under it, except the Dragon
     public static final double MOVIE = -4;
+    public static final double IMPACT = -5; // covers everything
 
     private MapView mapView = new MapView();
     private HeroEntity heroEntity;
@@ -52,8 +53,11 @@ public class BattleView extends Pane {
     private VBox staminaBox;
 
     // The scene when the Dragon gets angry. null if no scene is running.
-    private DragonRage movie;
+    private MovieScene movie;
     private MovieBars movieBars = new MovieBars();
+
+    // When the Frostfire Knight stamps his foot in his scene. Everything stands still while it is active.
+    private ImpactFrame impactFrame = new ImpactFrame();
 
     // Screen shake
     private double shakeSize = 0; // pixels
@@ -76,6 +80,7 @@ public class BattleView extends Pane {
         heroEntity.addToPane();
         getChildren().add(fireParticles.getCanvas());
         fireParticles.getCanvas().setViewOrder(FLAMES);
+        getChildren().addAll(impactFrame.getNodes());
         staminaBox = heroEntity.getStaminaBox();
         getTransforms().add(shake);
     }
@@ -106,8 +111,10 @@ public class BattleView extends Pane {
         // add() returns false when the key is already held down
         boolean firstPress = heroEntity.getKeys().add(e.getCode());
         if (movie != null) {
-            if (e.getCode() == KeyCode.SPACE)
+            if (e.getCode() == KeyCode.SPACE) {
+                impactFrame.stop();
                 movie.skip();
+            }
             return; // held keys work again after the scene
         }
         if (e.getCode() == KeyCode.SHIFT && firstPress)
@@ -147,6 +154,10 @@ public class BattleView extends Pane {
             // Seconds since the last frame
             double dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.05);
             lastTime = now;
+            if (impactFrame.isActive())
+                impactFrame.update(dt);
+            if (impactFrame.isActive())
+                return; // everything else stands still, also the movie scene
             if (movie != null) {
                 updateMovie(dt);
                 return; // everything else stands still
@@ -234,9 +245,10 @@ public class BattleView extends Pane {
 
     // ---- Movie scene ----
 
-    // Called by the Dragon when it gets angry
-    public void startMovie(DragonRage scene) {
+    // Called by the Dragon when it gets angry, and by the Frostfire Knight when he appears
+    public void startMovie(MovieScene scene) {
         movie = scene;
+        movieBars.setFlashColor(scene.getFlashColor());
         movie.start(this);
     }
 
@@ -254,10 +266,15 @@ public class BattleView extends Pane {
 
     // See MovieBars. The labels and bars of the game fade out.
     public void showMovieBars(double amount, double flash) {
-        movieBars.show(amount, flash);
+        movieBars.show(amount, impactFrame.isActive() ? 0 : flash); // the flash comes after the impact frame
         bossBar.setOpacity(1 - amount);
         killLabel.setOpacity(1 - amount);
         staminaBox.setOpacity(1 - amount);
+    }
+
+    // See ImpactFrame. x, y: the place between the feet of the Frostfire Knight.
+    public void showImpactFrame(double x, double y) {
+        impactFrame.start(x, y);
     }
 
     // Count down after the hero dies, then show the Game Over screen
@@ -345,6 +362,7 @@ public class BattleView extends Pane {
     // Stop the whole battle (used by the menu)
     public void pause() {
         isPaused = true;
+        impactFrame.stop(); // it must not stay behind the menu
         heroEntity.releaseAll();
         loop.stop();
     }

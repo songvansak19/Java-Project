@@ -18,7 +18,6 @@ public class MovieBars extends StackPane {
     public MovieBars() {
         topBar.setStyle("-fx-background-color: black;");
         bottomBar.setStyle("-fx-background-color: black;");
-        flash.setStyle("-fx-background-color: #fff6dc;");
         StackPane.setAlignment(topBar, Pos.TOP_CENTER);
         StackPane.setAlignment(bottomBar, Pos.BOTTOM_CENTER);
         StackPane.setAlignment(skipLabel, Pos.BOTTOM_RIGHT);
@@ -27,6 +26,10 @@ public class MovieBars extends StackPane {
         getChildren().addAll(flash, topBar, bottomBar, skipLabel);
         setMouseTransparent(true); // clicks go through to the game
         show(0, 0);
+    }
+
+    public void setFlashColor(String color) {
+        flash.setStyle("-fx-background-color: " + color + ";");
     }
 
     // Both from 0 to 1. amount: how far the bars are on the screen. light: how bright the flash is.

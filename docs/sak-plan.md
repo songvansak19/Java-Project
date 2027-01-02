@@ -1,6 +1,6 @@
 # Sak's part: game modes, battle and connecting the screens
 
-**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. A new boss, the Frostfire Knight, has a basic attack (he leans and swings his sword around him) a special attack (slam, stun, dash backward, charging, and three flying slashes), and he dodges the hero's attacks like a teleport, but he is only in `KnightTest` so far. The modes aren't built yet.
+**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. A new boss, the Frostfire Knight, has a basic attack (he leans and swings his sword around him), a special attack (slam, stun, dash backward, charging, and three flying slashes), and he dodges the hero's attacks like a teleport. In the normal game he is the next boss after the Dragon, and appears in his own movie scene. His stamp in this scene has an impact frame: the game stands still for a moment, and we see him in black and white. The modes aren't built yet.
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
@@ -57,7 +57,7 @@ mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero, `I` makes the hero immortal (on or off).
 
 ## Testing the Frostfire Knight
-The same with `KnightLauncher.java`, or `-Dmain.class=com.arena.KnightTest`. The keys are the same too, but at half health nothing special happens yet. Two more keys: `N` starts his special attack as soon as he stands still. Without it, stay close to him for 6 seconds. `B` starts his dodging. Without it, dodge his sword two times and stay close, or stay far away for 5 seconds.
+The same with `KnightLauncher.java`, or `-Dmain.class=com.arena.KnightTest`. The keys are the same too, but at half health nothing special happens yet. It starts with his movie scene, and `Space` skips it. When he stamps his foot at the end of it, you see an impact frame. Two more keys: `N` starts his special attack as soon as he stands still. Without it, stay close to him for 6 seconds. `B` starts his dodging. Without it, dodge his sword two times and stay close, or stay far away for 5 seconds.
 
 How to dodge the basic attack: he leans forward, and light fills his sword. Dash in any direction before the sword is full, also past him. Walking is often too slow. After the swing he is open for about 1 second.
 
@@ -67,7 +67,7 @@ How to fight him while he dodges: he avoids three attacks, and after the third o
 
 There are no signs on the floor for now. To see them again (a red circle, and a line that turns white), set `SHOW_WARNINGS` in `KnightSlashes.java` to `true`.
 
-Still to decide: what he does at half health, and when he appears in the game.
+In the normal game he is the next boss after the Dragon. Still to decide: what he does at half health.
 
 ## Later: a bigger map or bigger inner walls
 Not started. The Dragon's logic already works on other maps: simulated fights on 11 maps, up to 40x30 tiles and with walls up to 30 tiles wide, had no Dragon stuck or inside a wall. Before the map changes:

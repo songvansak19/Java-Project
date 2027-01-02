@@ -200,6 +200,7 @@ public class MonsterEntity {
                 addAnimation(name + "_" + view, "knight/Knight_" + name + "_" + view + ".png", FILE_SIZE);
         }
         addAnimation("death", "knight/Knight_Death.png", FILE_SIZE);
+        addAnimation("Rise", "knight/Knight_Rise.png", FILE_SIZE); // for the movie scene
 
         imageView.setFitWidth(SIZE);
         imageView.setFitHeight(SIZE);
