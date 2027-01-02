@@ -5,6 +5,17 @@ import java.util.List;
 
 import com.arena.model.Character;
 import com.arena.model.Mage;
+import com.arena.ui.effect.FireParticles;
+import com.arena.ui.effect.MovieBars;
+import com.arena.ui.effect.MovieScene;
+import com.arena.ui.hero.FireBall;
+import com.arena.ui.hero.HeroEntity;
+import com.arena.ui.hero.MageEntity;
+import com.arena.ui.hero.WarriorEntity;
+import com.arena.ui.knight.ImpactFrame;
+import com.arena.ui.monster.BossBar;
+import com.arena.ui.monster.MonsterEntity;
+import com.arena.ui.monster.MonsterSpawner;
 
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Point2D;

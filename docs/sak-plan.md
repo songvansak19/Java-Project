@@ -4,7 +4,7 @@
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
-**Your files:** `MainApp.java`, `GameWindow.java`, `DragonTest.java`, `DragonLauncher.java`, `KnightTest.java`, `KnightLauncher.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and the hero (`HeroEntity.java`, `MageEntity.java`, `WarriorEntity.java`), monster, spawner and effect files in `ui/`
+**Your files:** `MainApp.java`, `GameWindow.java`, `DragonTest.java`, `DragonLauncher.java`, `KnightTest.java`, `KnightLauncher.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and everything in the folders `hero`, `monster`, `dragon`, `knight` and `effect` in `ui/`
 
 ## Order of work
 1. **Endless:** split the spawner, add the mode selection screen, and make monsters stronger and faster.
@@ -20,12 +20,12 @@ Mira's pictures, her video and the shop design are done.
 **New in `java/com/arena/ui/`**
 - `GameMode.java`: enum `ENDLESS`, `STORY`.
 - `ModeSelectView.java`: two cards, styled with the existing `hero-select.css` (page 7). Back goes to hero selection, and the chosen hero shows in the top right corner. "Your best" needs Lyfang's saved results, so leave it out until then.
-- `EndlessSpawner.java`: today's timers and boss rule (the Vampire and the Dragon take turns), plus the difficulty increase.
-- `StorySpawner.java`: wave lists, breaks and the win.
+- `monster/EndlessSpawner.java`: today's timers and boss rule (the Vampire and the Dragon take turns), plus the difficulty increase.
+- `monster/StorySpawner.java`: wave lists, breaks and the win.
 - `ShopStall.java`: stall picture, "E Open shop" message, and `isHeroNear()`.
 
 **Changed**
-- `ui/MonsterSpawner.java`: becomes the abstract parent of the two spawners. It keeps `spawn()` and `isTooClose()`, and `spawn()` also takes a strength (1.0 = normal).
+- `ui/monster/MonsterSpawner.java`: becomes the abstract parent of the two spawners. It keeps `spawn()` and `isTooClose()`, and `spawn()` also takes a strength (1.0 = normal).
 - `ui/BattleView.java`: takes a `GameMode` and creates the matching spawner. Adds the play time, the big wave text, Enter, showing and hiding the stall, and `setOnVictory()`, using the same 1 second delay as Game Over.
 - `ui/GameOverView.java`: also used for Victory, with a different title, color and first button. Adds the Change mode button. The new look with kills and time is done. Gold earned and total gold come after saving.
 - `MainApp.java`: adds the mode screen, keeps the mode on Restart, handles `E` and `I` for each mode, gets the shop items from Setha's code. In Story, `I` shows Setha's `InventoryView` directly.

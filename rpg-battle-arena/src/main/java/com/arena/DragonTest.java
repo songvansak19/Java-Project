@@ -5,8 +5,8 @@ import com.arena.model.Mage;
 import com.arena.model.Monster;
 import com.arena.model.Warrior;
 import com.arena.ui.BattleView;
-import com.arena.ui.MonsterEntity;
-import com.arena.ui.MonsterSpawner;
+import com.arena.ui.monster.MonsterEntity;
+import com.arena.ui.monster.MonsterSpawner;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;

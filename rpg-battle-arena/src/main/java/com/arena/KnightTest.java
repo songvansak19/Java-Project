@@ -1,8 +1,8 @@
 package com.arena;
 
-import com.arena.ui.KnightEntity;
-import com.arena.ui.MonsterEntity;
-import com.arena.ui.MonsterSpawner;
+import com.arena.ui.knight.KnightEntity;
+import com.arena.ui.monster.MonsterEntity;
+import com.arena.ui.monster.MonsterSpawner;
 
 import javafx.scene.input.KeyCode;
 
