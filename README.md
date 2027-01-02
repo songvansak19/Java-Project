@@ -95,6 +95,8 @@ rpg-battle-arena/
     │   │   ├── GameWindow.java      # The window: F11 for full screen
     │   │   ├── DragonTest.java      # Only for testing: a battle with only the Dragon
     │   │   ├── DragonLauncher.java  # 1-click VS Code Run/Debug entry point for DragonTest
+    │   │   ├── KnightTest.java      # Only for testing: a battle with only the Frostfire Knight
+    │   │   ├── KnightLauncher.java  # 1-click VS Code Run/Debug entry point for KnightTest
     │   │   ├── model/
     │   │   │   ├── User.java
     │   │   │   ├── Character.java    # Abstract class (Encapsulation + Abstraction)
@@ -133,6 +135,8 @@ rpg-battle-arena/
     │   │       ├── DragonRage.java  # Movie scene when it gets angry
     │   │       ├── DragonGlow.java  # Orange light around the angry Dragon
     │   │       ├── LightRays.java   # Rays of light behind the roaring Dragon
+    │   │       ├── KnightEntity.java # Frostfire Knight boss: 8 directions (not in the normal game yet)
+    │   │       ├── KnightSwing.java # His sword swing
     │   │       ├── FloatingStones.java # Stones that lift off in the movie scene
     │   │       ├── BurntFloor.java  # Burnt place where it got angry
     │   │       ├── MovieBars.java   # Black bars and flash of the movie scene
@@ -183,12 +187,13 @@ rpg-battle-arena/
 - **`AuthService.java`** *(Security)* — Uses `HashMap<String, User>` for fast lookup and duplicate username checks. Implements `hashPassword()` (SHA-256 via `MessageDigest`), `register()`, and `login()` with a **3-attempt lockout**.
 - **`HeroService.java`** *(Hero CRUD + Leaderboard)* — Uses `ArrayList<Character>`. Implements `createHero()` (duplicate name check), `getHeroesByUser()`, `updateHeroName()`, `equipItem()`, `deleteHero()`, and `getLeaderboard()` (sorted by wins descending).
 - **`ItemService.java`** *(Item CRUD + Basic & Advanced Search)* — Uses `HashMap<String, Item>`. Implements `addItem()` (duplicate ID/name check), `viewAllItems()`, `updateItem()`, `deleteItem()`, basic search (`searchById`, `searchByName`, `searchByCategory`), `advancedSearch(category, minPrice, maxPrice, minAtk)`, and `buyItem(hero, itemId)`.
-- **`BattleService.java`** *(Gameplay + Factory Pattern)* — Implements `createMonster(difficulty)` factory (`1` Skeleton, `2` Orc, `3` Dragon, `4` Vampire) and battle rules (`playerAttack()`, `playerSpecialSkill()`, `monsterAttack()`, `victoryRewards()`). The real-time loop itself is in `BattleView`.
+- **`BattleService.java`** *(Gameplay + Factory Pattern)* — Implements `createMonster(difficulty)` factory (`1` Skeleton, `2` Orc, `3` Dragon, `4` Vampire, `5` Frostfire Knight) and battle rules (`playerAttack()`, `playerSpecialSkill()`, `monsterAttack()`, `victoryRewards()`). The real-time loop itself is in `BattleView`.
 
 ### 5. `src/main/java/com/arena/ui/` & `MainApp.java` — JavaFX GUI
 - **`MainApp.java`** — Extends JavaFX `Application`, initializes `FileManager` and services, loads `style.css`, and switches scenes between views.
 - **`GameWindow.java`** — The window of the game. `F11` switches to full screen and back, `Esc` leaves it. All screens are made for 800 x 600, and in full screen everything gets bigger until it fits the height of the monitor. New screens need nothing special: use `window.createScene(screen)` and `window.show(scene)`.
 - **`DragonTest.java`** — Only for testing: opens a battle against the Dragon, without login and without other monsters. Keys: `1` Mage, `2` Warrior, `R` Dragon to half health (starts the movie scene), `H` heal, `I` immortal on or off (the health bar still goes down, but fills up again at half health). Open `DragonLauncher.java` and click **Run**, or use `mvn compile javafx:run -Dmain.class=com.arena.DragonTest`.
+- **`KnightTest.java`** — The same test for the Frostfire Knight, with the same keys. Open `KnightLauncher.java` and click **Run**, or use `mvn compile javafx:run -Dmain.class=com.arena.KnightTest`.
 - **`LoginView.java`** — Login & Register form using `PasswordField` (hidden password typing), friendly error/success labels, and 3-attempt lockout feedback.
 - **`DashboardView.java`** — Displays the player's heroes (with sprites & stats), Hero CRUD dialogs (Create/Rename/Delete), Leaderboard `TableView`, and navigation buttons to Shop and Battle Arena.
 - **`ShopView.java`** — `TableView` of shop items with Basic Search bar, Advanced Search multi-filter controls (Category, Price range, Min ATK), Buy button, and Shop CRUD form.
@@ -207,6 +212,8 @@ rpg-battle-arena/
 - **`DragonRage.java`** — The movie scene at half health (7 seconds, `Space` skips it). Everything else stands still and nobody can get hurt. Black bars slide in, it gets dark, and the camera flies to the Dragon. It wraps its wings around itself, and its chest beats like a heart, five times and faster and faster. With each beat glowing cracks spread over its body, stones lift off and the camera jumps closer. Then it rips its wings open, roars with a flash, rays of light and a ring of fire, and breathes a column of fire into the sky. The roar pushes a close hero away. After the scene, embers float through the arena until the Dragon is dead, and its body keeps a few weak cracks (the pictures in `assets/monsters/dragon/rage/`).
 - **`DragonGlow.java`** — The orange light on the floor: strong in the scene, and weak under the angry Dragon after it.
 - **`LightRays.java`** — The wide rays of light behind the roaring Dragon.
+- **`KnightEntity.java`** — The Frostfire Knight (`extends MonsterEntity`): 700 HP. Like the Dragon, he looks in 8 directions (5 pictures, the left ones are mirrored). He holds his sword straight up with both hands and walks to the hero with heavy steps: each one shakes the screen a little and leaves a burning blue footprint (only for the looks, no damage). Then he swings his sword. When he dies, he falls on one knee and burns to ash, and only his sword stays. For now he only appears in `KnightTest`.
+- **`KnightSwing.java`** — His attack, one huge sword cut: slow, very fast, and slow again. He stands tall and slowly pulls the sword back, and light fills the blade as the warning (it starts about 0.7 seconds before the hit). Then he stamps his foot on the floor, and in about a tenth of a second the sword flies around him in a wide circle (20 damage and a push). After that it swings out slowly, and he stands there for a moment. He can't turn during the swing, so the hero can walk away in time, or dash to any side. The light and the arc of fire and ice are in the pictures. Under the sword, a blue line burns on the floor for about a second (only for the looks, no damage).
 - **`FloatingStones.java`** — The small stones in the scene: they lift off with each heartbeat, fall down, and fly away at the roar.
 - **`BurntFloor.java`** — The burnt place with glowing cracks where the Dragon got angry. It stays until the Dragon's body disappears.
 - **`MovieBars.java`** — The black bars, the white flash and "Space: skip" on the screen.
@@ -220,7 +227,7 @@ rpg-battle-arena/
 - **`BossBar.java`** — The name and the wide purple health bar of the Vampire or the Dragon at the top of the screen. It turns orange-red when the Dragon gets angry.
 - **`Animator.java`** — Shows the right picture of an animation at the right time. For the heroes and monsters it also enlarges each picture itself (`makeSharp()`), because JavaFX makes small pictures blurry when it enlarges them.
 - **`FireBallType.java`** — The three kinds of Mage fireballs (normal, blue, big) with their picture, size and flame colors.
-- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, the Fire Ring blast, the Dragon's breath and burst, its column of fire in the movie scene, embers and smoke, and the sparks and the hit of its tail. There are three of them: in front of everyone, right in front of the Dragon, and on the floor under the hero.
+- **`FireParticles.java`** — Small pixel flames: trails behind fireballs, explosions when they hit, the Fire Ring blast, the Dragon's breath and burst, its column of fire in the movie scene, embers and smoke, the sparks and the hit of its tail, and the Frostfire Knight's burning footprints, the line under his sword, and the sparks of his hit. There are three of them: in front of everyone, right in front of the Dragon, and on the floor under the hero.
 - **`SlamEffect.java`** — The circle on the floor for the Warrior's ground slam: in the air, the reach fills up; on landing, a flash, two shockwaves, and pixel-style glowing cracks, rocks, dust and sparks.
 - **`BlueFireEffect.java`** — The blinking outline, the magic circle and the sparks around the Mage during the blue fire.
 - **`DashWarning.java`** — The pixel-style arrow on the floor that shows where the Vampire will dash.
@@ -230,7 +237,7 @@ rpg-battle-arena/
 
 ### 6. `src/main/resources/` — Styles & Assets
 - **`style.css`** — Fonts, dark RPG theme colors, button hover styles, and table styling.
-- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. The pictures in `monsters/dragon/` are based on a dragon design that our team made with an AI tool. An AI assistant wrote the code that redrew it for all directions. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it), and so is `fonts/VT323.ttf`, used for numbers. `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/setha-plan.md](docs/setha-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
+- **`assets/`** — PNG sprites for heroes, monsters, items, and arena background (from Kenney.nl / itch.io). `Mage_Idle.png`, `Fire_Spell_Blue.png`, `Soldier_Slam.png`, `Mage_Death.png`, `Mage_Special.png`, `Skeleton_Hurt.png` and `Vampire_Hurt.png` were made for this project from the original sprites. The Mage pictures also got a shadow like the Warrior's. The pictures in `monsters/dragon/` are based on a dragon design that our team made with an AI tool. An AI assistant wrote the code that redrew it for all directions. The pictures in `monsters/knight/` were made in the same way: his design comes from AI pictures (the rules of the tools still have to be checked), and an AI assistant wrote the code that draws him as a 3D model, picture by picture. `fonts/PixelifySans.ttf` is from Google Fonts (SIL Open Font License, included next to it), and so is `fonts/VT323.ttf`, used for numbers. `Mira_Faces.png` (her faces for blinking and talking) was edited from her original portraits; how to use it is in [docs/setha-plan.md](docs/setha-plan.md). `shop/` has Mira, the shop seller (by [theholocl](https://theholocl.itch.io), free to use in games, not to be shared as an asset pack).
 
 ---
 

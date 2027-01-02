@@ -27,7 +27,7 @@ public class MonsterEntity {
     private ProgressBar hpBar = new ProgressBar(1.0);
     private boolean isAttack, isSpecAttack, isDead, wasHit, hasHitHero;
 
-    // These are different for each monster (see loadOrc, loadSkeleton, loadVampire and loadDragon)
+    // These are different for each monster (see loadOrc, loadSkeleton, loadVampire, loadDragon and loadKnight)
     protected double speed; // pixels per second, the player walks at 100
     private int hitFrame; // the attack frame where the weapon hits
     private long attackFrameTime; // milliseconds per attack frame
@@ -39,6 +39,7 @@ public class MonsterEntity {
 
     private final double ATTACK_RADIUS = 30; // how far in front the attack hits
     protected static final double DRAGON_Y = -74; // puts the body of the Dragon image into the hitbox
+    private static final double KNIGHT_Y = -60; // the same for the Knight image
     private double SCALEX;
 
     private long lastTime = 0;
@@ -61,6 +62,8 @@ public class MonsterEntity {
             loadVampire();
         } else if (data.getName().equals("Dragon")) {
             loadDragon();
+        } else if (data.getName().equals("Frostfire Knight")) {
+            loadKnight();
         } else {
             loadOrc();
         }
@@ -175,6 +178,27 @@ public class MonsterEntity {
         imageView.setFitHeight(SIZE);
         imageView.setTranslateX((200 - SIZE) / 2);
         imageView.setTranslateY(DRAGON_Y);
+    }
+
+    // Boss with a big sword. What he does is in KnightEntity.
+    private void loadKnight() {
+        final double SIZE = 256; // on the screen
+        final double FILE_SIZE = 256;
+        speed = 85;
+        hitboxWidth = 44;
+        hitboxHeight = 56;
+        hpBar.setVisible(false);
+
+        for (String view : new String[] { "Right", "DownRight", "Down", "UpRight", "Up" }) {
+            for (String name : new String[] { "Idle", "Walk", "SwingAim", "SwingCut", "SwingEnd" })
+                addAnimation(name + "_" + view, "knight/Knight_" + name + "_" + view + ".png", FILE_SIZE);
+        }
+        addAnimation("death", "knight/Knight_Death.png", FILE_SIZE);
+
+        imageView.setFitWidth(SIZE);
+        imageView.setFitHeight(SIZE);
+        imageView.setTranslateX((200 - SIZE) / 2);
+        imageView.setTranslateY(KNIGHT_Y);
     }
 
     private void addAnimation(String name, String fileName, double size) {

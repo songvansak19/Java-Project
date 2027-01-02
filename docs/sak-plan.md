@@ -1,10 +1,10 @@
 # Sak's part: game modes, battle and connecting the screens
 
-**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. The modes aren't built yet.
+**Status:** both heroes, four monsters (the newest is the Dragon: it bites and uses its tail when you are near, breathes fire from far away, leaps away when you stay close, and gets angry at half health), the special attacks and the effects work. The new Game Over screen is done. A new boss, the Frostfire Knight, has his first attack, but he is only in `KnightTest` so far. The modes aren't built yet.
 
 The rules of both modes are in [game-modes-plan.md](game-modes-plan.md). **Design:** pages 3, 7 to 10, 15 and 16 of [UI-Design.pdf](UI-Design.pdf).
 
-**Your files:** `MainApp.java`, `GameWindow.java`, `DragonTest.java`, `DragonLauncher.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and the hero (`HeroEntity.java`, `MageEntity.java`, `WarriorEntity.java`), monster, spawner and effect files in `ui/`
+**Your files:** `MainApp.java`, `GameWindow.java`, `DragonTest.java`, `DragonLauncher.java`, `KnightTest.java`, `KnightLauncher.java`, `Character.java`, `Warrior.java`, `Mage.java`, `Monster.java`, `BattleService.java`, `BattleView.java`, `HeroSelectView.java`, `GameOverView.java`, and the hero (`HeroEntity.java`, `MageEntity.java`, `WarriorEntity.java`), monster, spawner and effect files in `ui/`
 
 ## Order of work
 1. **Endless:** split the spawner, add the mode selection screen, and make monsters stronger and faster.
@@ -55,6 +55,11 @@ mvn compile javafx:run -Dmain.class=com.arena.DragonTest
 ```
 
 Keys: `1` Mage, `2` Warrior, `R` puts the Dragon at half health (rage), `H` heals the hero, `I` makes the hero immortal (on or off).
+
+## Testing the Frostfire Knight
+The same with `KnightLauncher.java`, or `-Dmain.class=com.arena.KnightTest`. The keys are the same too, but at half health nothing special happens yet.
+
+Still to decide: his second attack, what he does at half health, and when he appears in the game.
 
 ## Later: a bigger map or bigger inner walls
 Not started. The Dragon's logic already works on other maps: simulated fights on 11 maps, up to 40x30 tiles and with walls up to 30 tiles wide, had no Dragon stuck or inside a wall. Before the map changes:

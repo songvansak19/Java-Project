@@ -6,6 +6,7 @@ import com.arena.model.Monster;
 import com.arena.model.Warrior;
 import com.arena.ui.BattleView;
 import com.arena.ui.MonsterEntity;
+import com.arena.ui.MonsterSpawner;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
@@ -29,7 +30,7 @@ public class DragonTest extends Application {
 
     @Override
     public void start(Stage stage) {
-        window = new GameWindow(stage, "Dragon Test");
+        window = new GameWindow(stage, getBossName() + " Test");
         showBattle(new Mage("Mage", "test"));
         stage.show();
 
@@ -44,8 +45,17 @@ public class DragonTest extends Application {
         timer.start();
     }
 
+    // KnightTest changes these two
+    protected String getBossName() {
+        return "Dragon";
+    }
+
+    protected void chooseBoss(MonsterSpawner spawner) {
+        spawner.setOnlyDragon();
+    }
+
     private void showHelp() {
-        help.setText("1: Mage\n2: Warrior\nR: Dragon to half health (rage)\nH: heal the hero\nI: immortal "
+        help.setText("1: Mage\n2: Warrior\nR: " + getBossName() + " to half health\nH: heal the hero\nI: immortal "
                 + (isImmortal ? "(on)" : "(off)"));
     }
 
@@ -61,7 +71,7 @@ public class DragonTest extends Application {
             battleView.pause(); // stop the old battle
 
         battleView = new BattleView(hero);
-        battleView.getMonsterSpawner().setOnlyDragon();
+        chooseBoss(battleView.getMonsterSpawner());
         battleView.setMinSize(battleView.getMapWidth(), battleView.getMapHeight());
         battleView.setMaxSize(battleView.getMapWidth(), battleView.getMapHeight());
 
@@ -91,7 +101,7 @@ public class DragonTest extends Application {
         if (key == KeyCode.DIGIT2)
             showBattle(new Warrior("Warrior", "test"));
         if (key == KeyCode.R)
-            weakenDragon();
+            weakenBoss();
         if (key == KeyCode.H && !battleView.isDead())
             battleView.getHero().restoreHp();
         if (key == KeyCode.I) {
@@ -106,12 +116,12 @@ public class DragonTest extends Application {
         return new Warrior("Warrior", "test");
     }
 
-    // Down to half health, so the scene starts and it gets angry
-    private void weakenDragon() {
-        MonsterEntity dragon = battleView.getMonsterSpawner().getBoss();
-        if (dragon == null)
+    // Down to half health, so the scene of the Dragon starts and it gets angry
+    private void weakenBoss() {
+        MonsterEntity boss = battleView.getMonsterSpawner().getBoss();
+        if (boss == null)
             return;
-        Monster data = dragon.getData();
+        Monster data = boss.getData();
         int damage = data.getHp() - data.getMaxHp() / 2;
         if (damage > 0)
             data.takeDamage(damage);

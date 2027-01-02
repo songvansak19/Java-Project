@@ -12,6 +12,7 @@ public class MonsterSpawner {
     private final int ORC = 2;
     private final int DRAGON = 3;
     private final int VAMPIRE = 4;
+    private final int KNIGHT = 5;
 
     // Seconds between two monsters of the same type
     private final double SKELETON_DELAY = 5;
@@ -32,7 +33,7 @@ public class MonsterSpawner {
     private MonsterEntity boss; // null when there is no boss
     private int nextBoss = VAMPIRE; // the Vampire and the Dragon take turns
 
-    private boolean isOnlyDragon = false; // used by DragonTest
+    private int onlyBoss = 0; // used by DragonTest and KnightTest: no other monsters, only this boss
 
     public MonsterSpawner(BattleView battleView, ArrayList<MonsterEntity> monsters) {
         this.battleView = battleView;
@@ -43,13 +44,18 @@ public class MonsterSpawner {
 
     // For DragonTest: no other monsters, and a new Dragon comes when the last one dies
     public void setOnlyDragon() {
-        isOnlyDragon = true;
+        onlyBoss = DRAGON;
+    }
+
+    // The same for KnightTest
+    public void setOnlyKnight() {
+        onlyBoss = KNIGHT;
     }
 
     public void update(double dt) {
-        if (isOnlyDragon) {
+        if (onlyBoss != 0) {
             if (boss == null)
-                boss = spawn(DRAGON);
+                boss = spawn(onlyBoss);
             return;
         }
 
@@ -86,9 +92,9 @@ public class MonsterSpawner {
     }
 
     private MonsterEntity spawn(int type) {
-        // Free space for the body: the Dragon needs more, the others fit in the size of the Vampire
-        double width = type == DRAGON ? 90 : 40;
-        double height = type == DRAGON ? 60 : 52;
+        // Free space for the body: the Dragon needs more, the others fit in the size of the Knight
+        double width = type == DRAGON ? 90 : 44;
+        double height = type == DRAGON ? 60 : 56;
         double x, y;
         int tries = 0;
         do { // pick again if the place is bad, but stop being picky after 50 tries
@@ -98,7 +104,13 @@ public class MonsterSpawner {
         } while (battleView.hitsWall(x, y, width, height) || (tries < 50 && isTooClose(x, y)));
 
         Monster data = battleService.createMonster(type);
-        MonsterEntity monster = type == DRAGON ? new DragonEntity(data, x, y) : new MonsterEntity(data, x, y, 1, 1);
+        MonsterEntity monster;
+        if (type == DRAGON)
+            monster = new DragonEntity(data, x, y);
+        else if (type == KNIGHT)
+            monster = new KnightEntity(data, x, y);
+        else
+            monster = new MonsterEntity(data, x, y, 1, 1);
         monsters.add(monster);
         monster.addToPane(battleView);
         return monster;

@@ -20,6 +20,9 @@ public class BattleService {
             case 4 -> {
                 return new Monster("Vampire", 400, 15, 150);
             }
+            case 5 -> {
+                return new Monster("Frostfire Knight", 700, 20, 200);
+            }
             default -> {
                 return new Monster("Skeleton", 50, 5, 25);
             }

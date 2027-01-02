@@ -7,7 +7,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 // Small squares of fire: trails behind fireballs, explosions, the Fire Ring blast,
-// the breath, burst, embers and smoke of the Dragon, and the hit of its tail.
+// the breath, burst, embers and smoke of the Dragon, the hit of its tail, and the steps of the Frostfire Knight.
 // They are all drawn on one canvas that covers the map.
 public class FireParticles {
     private final double PIXEL = 4; // all squares stay on a grid of this size
@@ -29,6 +29,10 @@ public class FireParticles {
     private final Color[] COLUMN_COLORS = { Color.WHITE, YELLOW, YELLOW, ORANGE, DEEP_ORANGE, RED };
     private final Color[] EMBER_COLORS = { YELLOW, ORANGE, RED };
     private final Color[] HIT_COLORS = { Color.WHITE, Color.web("#fff1c0"), Color.web("#cfc0a8") };
+    private final Color[] ICE_COLORS = { Color.web("#e6fbff"), Color.web("#86dcfc"), Color.web("#3fa0f0"),
+            Color.web("#2468cc"), Color.web("#163c8c") };
+    private final Color[] FOOTPRINT_COLORS = { Color.web("#3fa0f0"), Color.web("#3fa0f0"), Color.web("#2468cc"),
+            Color.web("#2468cc"), Color.web("#163c8c") };
     private final Color[] SMOKE_COLORS = { Color.web("#8b7b88"), Color.web("#6b5a6b"), Color.web("#4a3d4d") };
 
     private final Canvas canvas;
@@ -220,6 +224,31 @@ public class FireParticles {
             add(x, y, 2 * Math.PI * i / COUNT, random(90, 250), random(0.2, 0.4), 1 + i % 3,
                     isFire ? EMBER_COLORS : HIT_COLORS);
         }
+    }
+
+    // The Frostfire Knight's sword hits the hero: small blue sparks fly away from a ring around the hero
+    public void addIceHit(double x, double y) {
+        final int COUNT = 22;
+        final double RING = 18; // pixels from the middle
+        for (int i = 0; i < COUNT; i++) {
+            double angle = 2 * Math.PI * i / COUNT;
+            add(x + Math.cos(angle) * RING, y + Math.sin(angle) * RING, angle, random(90, 260), random(0.2, 0.45),
+                    1 + i % 2, ICE_COLORS);
+        }
+    }
+
+    // The Frostfire Knight's foot hits the floor: blue sparks fly away, and his footprint burns for a moment
+    public void addFootprint(double x, double y) {
+        for (int i = 0; i < 16; i++)
+            addBlueFlame(x + random(-9, 9), y, false);
+        for (int i = 0; i < 6; i++)
+            add(x, y, random(-Math.PI, 0), random(40, 110), random(0.15, 0.3), 1, ICE_COLORS);
+    }
+
+    // One small blue flame on the floor, for the steps and the sword of the Frostfire Knight. A hot one starts white.
+    public void addBlueFlame(double x, double y, boolean isHot) {
+        add(x + random(-3, 3), y + random(-4, 4), -Math.PI / 2, random(1, 10), random(0.8, 1.7),
+                Math.random() < 0.5 ? 1 : 2, isHot ? ICE_COLORS : FOOTPRINT_COLORS);
     }
 
     // One small cloud that rises
